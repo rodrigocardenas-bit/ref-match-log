@@ -339,20 +339,24 @@ function info(g, now=Date.now()){
 }
 function stateOf(g, i){
   if(i.paused) return 'paused';
-  if(i.seg.k==='break') return i.rem<=30 ? 'breakwarn' : 'break';
+  if(i.seg.k==='break') return i.rem<=0 ? 'go' : i.rem<=30 ? 'breakwarn' : 'break';
   if(i.rem<=0) return 'over';
   if(i.rem<=120) return 'danger';
   if(i.rem<=300) return 'warn';
   if(g.clock.i>0 && i.el<15) return 'go';
   return 'play';
 }
-/* Breaks end on the schedule: kickoff + the planned lengths. Extra time or pauses come out of the next break
-   (never shorter than MIN_BREAK); ending a period early makes the break longer, by up to 5 minutes. */
+/* Breaks: halftime 15 min, water break 5 min (from the game's times). Extra time added to the period just played
+   (+1, pauses, stoppage) comes off the break that follows, never below MIN_BREAK. A break never starts play by itself:
+   at 0:00 it counts the time over until the referee taps Start. */
 const MIN_BREAK = 60;
 function schedEndOf(g, idx){ let t = g.kickoff; for(let j=0; j<=idx; j++) t += g.segs[j].len*1000; return t; }
-function enterSeg(g, startMs){
-  const c = g.clock, seg = g.segs[c.i]; c.add = 0;
-  if(seg && seg.k==='break' && g.kickoff){ const eff = Math.min(seg.len + 300, Math.max(MIN_BREAK, (schedEndOf(g, c.i) - startMs)/1000)); c.add = Math.round(eff - seg.len); }
+function enterSeg(g, startMs, prevStart){
+  const c = g.clock, seg = g.segs[c.i], prev = g.segs[c.i-1]; c.add = 0;
+  if(seg && seg.k==='break' && prev && prev.k==='play' && prevStart){
+    const over = Math.max(0, (startMs - prevStart)/1000 - prev.len);
+    c.add = -Math.round(Math.min(over, Math.max(0, seg.len - MIN_BREAK)));
+  }
 }
 function advance(g, now){
   let changed = false;
@@ -361,9 +365,9 @@ function advance(g, now){
     if(!seg || c.pauseAt) break;
     const el = (now - c.start - c.paused)/1000, len = seg.len + c.add;
     if(el < len) break;
-    if(seg.k==='play' && seg.endsHalf) break;          // end of a half: count stoppage, wait for referee
+    if(seg.k==='break' || (seg.k==='play' && seg.endsHalf)) break;   // end of a half or a break: count the time over, wait for referee
     const endT = c.start + c.paused + len*1000;
-    seg.actual = len; c.i++; c.start = endT; c.paused = 0; c.al = {}; enterSeg(g, endT);
+    const ps = c.start; seg.actual = len; c.i++; c.start = endT; c.paused = 0; c.al = {}; enterSeg(g, endT, ps);
     changed = true;
     if(now - endT < 10000) buzz(seg.k==='break' ? [900] : [400,150,400,150,400]);
   }
@@ -375,7 +379,7 @@ function endPeriod(g){
   if(c.pauseAt){ c.paused += now - c.pauseAt; c.pauseAt = null; }
   seg.actual = Math.max(0,(now - c.start - c.paused)/1000);
   c.prev = {start:c.start, paused:c.paused, add:c.add};
-  c.i++; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now);
+  const ps = c.start; c.i++; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps);
   if(c.i >= g.segs.length){ g.status = 'final'; g.endedAt = now; if(S.liveId===g.id) S.liveId = null; touchMeta(); touchGame(g); keepAwake(false); go('report', g.id); return; }
   touchGame(g); renderLive();
 }
@@ -505,8 +509,7 @@ function newDraft(){
     cfg:{halfLen:S.settings.halfLen, breakAt:S.settings.breakAt, breakLen:S.settings.breakLen, htLen:S.settings.htLen}, status:'setup', events:[], hidden:{A:[],B:[]}};
 }
 function effectiveCfg(d){
-  // no water breaks: the first-half break time moves into halftime, so the 2nd half still starts on schedule
-  const c = d.cfg; return d.wb ? {...c} : {...c, breakAt:0, htLen:c.htLen + (c.breakAt>0 && c.breakAt<c.halfLen ? c.breakLen : 0)};
+  const c = d.cfg; return d.wb ? {...c} : {...c, breakAt:0};
 }
 function schedPreview(){
   if(!draft || !draft.sched) return '';
@@ -656,12 +659,12 @@ function renderLive(){
 }
 let lastInfoKey = '';
 function halfEndAt(g, now, i){
-  // when the current half will end: after this part, the break that follows (it ends on schedule), then the rest of the half
+  // when the current half will end: after this part, the water break that follows, then the rest of the half
   if(i.seg.k!=='play' || i.seg.endsHalf) return null;
   const c = g.clock; let j = c.i+1; while(j<g.segs.length && !g.segs[j].endsHalf) j++;
   if(j>=g.segs.length) return null;
   const partEnd = now + i.rem*1000;
-  const brEnd = Math.max(schedEndOf(g, c.i+1), partEnd + MIN_BREAK*1000);
+  const brEnd = partEnd + Math.max(MIN_BREAK, g.segs[c.i+1].len - Math.max(0, c.add))*1000;
   return brEnd + g.segs[j].len*1000;
 }
 function renderClock(force){
@@ -678,11 +681,11 @@ function renderClock(force){
   const nextWord = i.next==='water break' ? 'water break' : i.next==='halftime' ? 'half ends' : i.next==='full time' ? 'game ends' : i.next;
   $('#clocksub').innerHTML = i.seg.k==='play'
     ? (i.rem>=0 ? `<b>${i.label}</b> · ${nextWord} at <b>${fmtTOD(endAt)}</b>${hEnd?' · half ends '+fmtTOD(hEnd):''}` : `<b>${i.label}</b> · stoppage · was due ${fmtTOD(endAt)}`)
-    : `${i.seg.ht?'Halftime':'Water break'} · <b>${i.next} at ${fmtTOD(endAt)}</b>`;
+    : `${i.seg.ht?'Halftime':'Water break'} · <b>${i.next} ${i.rem>0?'at':'was due'} ${fmtTOD(endAt)}</b>${i.rem>0?'':' · '+fmtMS(-i.rem)+' over'}`;
   const pb = $('#pauseBtn'); pb.textContent = i.paused ? 'RESUME' : 'PAUSE'; pb.classList.toggle('on', i.paused);
   let t, btn = '';
   if(i.paused){ t = `PAUSED ${fmtMS(i.pausedFor)}`; btn = '<button class="mini" data-act="pause">Resume</button>'; }
-  else if(i.seg.k==='break'){ t = i.rem<=30 ? `${i.seg.label} · GET READY` : `${i.seg.label} · played ${fmtMS(i.played)}`; btn = `<button class="mini" data-act="endPeriod">${i.seg.ht?'Start 2nd half':'End break'}</button>`; }
+  else if(i.seg.k==='break'){ t = i.rem<=0 ? `${i.seg.label} OVER BY ${fmtMS(-i.rem)}` : i.rem<=30 ? `${i.seg.label} · GET READY` : `${i.seg.label} · played ${fmtMS(i.played)}`; btn = `<button class="mini" data-act="endPeriod">${i.seg.ht?'Start 2nd half':'Restart play'}</button>`; }
   else if(i.rem<=0){ t = `TIME · stoppage +${fmtMS(-i.rem)}`; btn = `<button class="mini" data-act="endPeriod">${i.next==='full time'?'End game':i.next==='halftime'?'End 1st half':'Start break'}</button>`; }
   else if(st==='go'){ t = 'PLAY ON'; }
   else { t = `${i.half===1?'1st':'2nd'} half · played ${fmtMS(i.played)}`; }
@@ -698,6 +701,7 @@ function renderClock(force){
   }
   if(i.seg.k==='play' && i.rem<=0 && i.rem>-10 && !al.a0){ al.a0 = 1; buzz(bigEnd ? [2000,300,2000,300,2500] : [700,200,700]); }
   if(i.seg.k==='break' && i.rem<=30 && i.rem>20 && !al.b30){ al.b30 = 1; buzz([200,100,200]); }
+  if(i.seg.k==='break' && i.rem<=0 && i.rem>-10 && !al.b0){ al.b0 = 1; buzz([800,200,800]); }
 }
 function renderStatus(){
   const el = $('#status'); if(!el) return; const g = liveGame(); if(!g) return;
@@ -891,10 +895,10 @@ function clockSheet(){
     <h2>Jump to</h2>
     <div class="perlist">${g.segs.map((s,j)=>`<button class="btn ${j===cur?'pri':''} ${s.k==='break'?'brk':''}" data-act="jump" data-i="${j}">${j===cur?'● ':''}${esc(segName(g,j))}</button>`).join('')}
       <button class="btn danger" data-act="jump" data-i="${g.segs.length}">End game</button></div>
-    <p class="mute" style="margin:0;font-size:13px">A period you jump to starts now with its full time. Breaks still end on the schedule.</p>
+    <p class="mute" style="margin:0;font-size:13px">A period you jump to starts now with its full time. Breaks wait for you to tap Start; time added to a half comes off the next break.</p>
     <h2>Water breaks</h2>
     <div class="row2"><button class="btn" data-act="skipWB" ${waterBreaksLeft(g).length?'':'disabled style="opacity:.4"'}>Skip water break${waterBreaksLeft(g).length>1?'s':''}</button><button class="btn" data-act="addWB" ${halvesWithoutBreak(g).length?'':'disabled style="opacity:.4"'}>Add water break</button></div>
-    <p class="mute" style="margin:0;font-size:12px">Skip removes the water breaks still to come. Add puts one at ${Math.round(breakPoint(g)/60)}' of each half still to play. The 2nd half start time stays the same.</p>
+    <p class="mute" style="margin:0;font-size:12px">Skip removes the water breaks still to come. Add puts one at ${Math.round(breakPoint(g)/60)}' of each half still to play.</p>
     <h2>Adjust time left</h2>
     <div class="form3"><button class="btn" data-act="adj" data-s="-60">−1 min</button><button class="btn" data-act="adj" data-s="-10">−10 s</button><button class="btn" data-act="adj" data-s="10">+10 s</button><button class="btn" data-act="adj" data-s="60">+1 min</button></div>
     <button class="btn" data-act="closeSheet">Done</button>`);
@@ -924,7 +928,6 @@ function skipWaterBreaks(g){
     const h = breakHalf(g, j);
     prev.len += next.len; prev.endsHalf = true; delete prev.actual;
     g.segs.splice(j, 2);
-    if(h===1){ const ht = g.segs.find(x=>x.ht); if(ht) ht.len += s.len; }   // keeps the 2nd half start time the same
   }
   touchGame(g);
 }
@@ -936,7 +939,6 @@ function addWaterBreaks(g){
     const seg = g.segs[p];
     const first = {k:'play', half:h, len:at}, br = {k:'break', label:'WATER BREAK', len:bl, half:h}, second = {k:'play', half:h, len:seg.len-at, endsHalf:true};
     g.segs.splice(p, 1, first, br, second);
-    if(h===1){ const ht = g.segs.find(x=>x.ht); if(ht) ht.len = Math.max(300, ht.len - bl); }   // keeps the 2nd half start time the same
   }
   if(!(g.cfg.breakAt>0)) g.cfg.breakAt = at/60;
   if(!(g.cfg.breakLen>0)) g.cfg.breakLen = bl/60;
@@ -950,7 +952,7 @@ function jumpTo(g, idx){
   for(let j=0;j<idx;j++) if(g.segs[j].actual==null) g.segs[j].actual = (j===c.i ? Math.max(0,(now-c.start-c.paused)/1000) : g.segs[j].len);
   for(let j=idx;j<g.segs.length;j++) delete g.segs[j].actual;
   c.prev = {start:c.start, paused:c.paused, add:c.add};
-  c.i = idx; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now);
+  const ps = idx===c.i+1 ? c.start : null; c.i = idx; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps);
   touchGame(g); renderLive();
 }
 function liveMenu(){
