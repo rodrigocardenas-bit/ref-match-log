@@ -239,7 +239,7 @@ const COLORS = [
   ['Blue','#2563eb'],['White','#f5f5f5'],['Red','#dc2626'],['Black','#111827'],['Yellow','#facc15'],['Green','#16a34a'],['Orange','#f97316'],
   ['Purple','#7c3aed'],['Sky','#38bdf8'],['Maroon','#7f1d1d'],['Gray','#9ca3af'],['Pink','#ec4899'],['Navy','#1e3a8a'],['Teal','#0d9488']];
 const DEF = {halfLen:40, breakAt:20, breakLen:5, htLen:15, win:3, draw:1, loss:0, yellowLimit:3,
-  reasons:['Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full'};
+  reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full'};
 
 function defaultState(){
   return {v:1, settings:{...DEF}, teams:Array.from({length:9},(_,i)=>({id:'t'+(i+1), name:'Team '+(i+1), color:COLORS[i][1], players:{}})),
@@ -413,7 +413,7 @@ function endPeriod(g){
 /* ================= Cloud backup (db) ================= */
 const cloud = {col:null, st:'connecting', last:0, dirty:new Set(), busy:false, timer:null};
 function markDirty(k){ cloud.dirty.add(k); clearTimeout(cloud.timer); cloud.timer = setTimeout(flush, 2500); }
-function metaBody(){ return {teams:S.teams, settings:S.settings, deleted:S.deleted, schedule:S.schedule||[], liveId:S.liveId, updatedAt:S.metaUpdated||0}; }
+function metaBody(){ return {teams:S.teams, settings:S.settings, deleted:S.deleted, schedule:S.schedule||[], schedDeleted:S.schedDeleted||[], liveId:S.liveId, updatedAt:S.metaUpdated||0}; }
 async function flush(){
   if(!cloud.col || cloud.busy || !cloud.dirty.size) return;
   cloud.busy = true;
@@ -443,7 +443,7 @@ async function initCloud(){
       const data = d.data(); if(!data) continue;
       if(d.id==='meta'){
         seenMeta = true;
-        if((data.updatedAt||0) > (S.metaUpdated||0)){ S.teams = data.teams||S.teams; S.settings = {...DEF, ...(data.settings||{})}; S.deleted = data.deleted||[]; S.schedule = data.schedule||S.schedule||[]; S.metaUpdated = data.updatedAt; if(!S.liveId && data.liveId) S.liveId = data.liveId; changed = true; }
+        if((data.updatedAt||0) > (S.metaUpdated||0)){ S.teams = data.teams||S.teams; S.settings = {...DEF, ...(data.settings||{})}; S.deleted = data.deleted||[]; S.schedule = data.schedule||S.schedule||[]; S.schedDeleted = data.schedDeleted||S.schedDeleted||[]; S.metaUpdated = data.updatedAt; if(!S.liveId && data.liveId) S.liveId = data.liveId; changed = true; }
         else if((S.metaUpdated||0) > (data.updatedAt||0)) cloud.dirty.add('meta');
       } else if(d.id.startsWith('g_')){
         const gid = d.id.slice(2); seen.add(gid);
@@ -457,7 +457,7 @@ async function initCloud(){
     for(const g of S.games) if(!seen.has(g.id)) cloud.dirty.add('g_'+g.id);
     if(!seenMeta) cloud.dirty.add('meta');
     cloud.st = 'ok'; cloud.last = Date.now();
-    if(changed){ saveLocal(); rerender(); }
+    if(changed){ ensureReasons(); saveLocal(); rerender(); }
     renderSync(); flush();
   }catch(e){ cloud.st = 'retry'; renderSync(); }
 }
@@ -516,6 +516,7 @@ function renderHome(){
       ${todays.length ? todays.map(gameRow).join('') : '<p class="mute" style="margin:0">No games yet today.</p>'}
       ${todays.length ? `<div class="row2"><button class="btn pri" data-act="sendDay" data-date="${today}">Send today's report</button><button class="btn" data-act="copyDay" data-date="${today}">Copy today's report</button></div>` : ''}
     </section>
+    ${comingUpHTML()}
     <nav class="nav">
       <button class="btn" data-act="go" data-v="standings">Standings</button>
       <button class="btn" data-act="go" data-v="susp">Suspensions</button>
@@ -1003,9 +1004,37 @@ function liveMenu(){
 }
 
 /* ================= Schedule (games filled in ahead of time) ================= */
+/* Built-in schedule: Pahokee high school games 2026-27 (from the "Pahokee Soccer 27" doc). Added once; deleting one keeps it deleted. */
+const PRESET_SCHEDULE = [
+  ['hs-1130g','2026-11-30','16:00','Pahokee (G)','Glades Day (G)'], ['hs-1130b','2026-11-30','18:00','Pahokee (B)','Glades Day (B)'],
+  ['hs-1203g','2026-12-03','18:00','Pahokee (G)','Dreyfoos (G)'],   ['hs-1203b','2026-12-03','20:00','Pahokee (B)','Dreyfoos (B)'],
+  ['hs-1207b','2026-12-07','17:00','Pahokee (B)','Moore Haven (B)'], ['hs-1207g','2026-12-07','18:30','Pahokee (G)','Moore Haven (G)'],
+  ['hs-1210g','2026-12-10','16:00','Pahokee (G)','Glades Central (G)'], ['hs-1210b','2026-12-10','18:00','Pahokee (B)','Glades Central (B)'],
+  ['hs-0105b','2027-01-05','16:00','Pahokee (B)','SLAM (B)'],
+  ['hs-0106b','2027-01-06','16:30','Pahokee (B)','Palm Beach Christian Prep (B)'],
+  ['hs-0111b','2027-01-11','16:00','Pahokee (B)','Boynton Beach (B)'], ['hs-0111g','2027-01-11','17:30','Pahokee (G)','Boynton Beach (G)'],
+  ['hs-0114g','2027-01-14','16:00','Pahokee (G)','Atlantic Christian (G)'],
+  ['hs-0121b','2027-01-21','17:00','Pahokee (B)','Seminole Ridge (B)'], ['hs-0121g','2027-01-21','18:30','Pahokee (G)','Seminole Ridge (G)'],
+];
+function ensureReasons(){
+  // put the equipment reasons first, also for phones that saved the old list
+  const r = S.settings.reasons || []; const want = ['No shin guards','Equipment'];
+  const rest = r.filter(x=>!want.includes(x)); const next = [...want, ...rest];
+  if(next.join('|') !== r.join('|')){ S.settings.reasons = next; touchMeta(); }
+}
+function mergePresets(){
+  S.schedule = S.schedule || []; S.schedDeleted = S.schedDeleted || [];
+  let added = 0;
+  for(const [id,date,time,A,B] of PRESET_SCHEDULE){
+    if(S.schedule.some(f=>f.id===id) || S.schedDeleted.includes(id)) continue;
+    S.schedule.push({id, date, time, A, B}); added++;
+  }
+  if(added) touchMeta();
+}
+
 const COLOR_WORDS = {red:'#dc2626',rojo:'#dc2626',roja:'#dc2626',blue:'#2563eb',azul:'#2563eb',white:'#f5f5f5',blanco:'#f5f5f5',blanca:'#f5f5f5',black:'#111827',negro:'#111827',negra:'#111827',
   yellow:'#facc15',amarillo:'#facc15',green:'#16a34a',verde:'#16a34a',orange:'#f97316',naranja:'#f97316',purple:'#7c3aed',morado:'#7c3aed',sky:'#38bdf8',celeste:'#38bdf8',
-  maroon:'#7f1d1d',vino:'#7f1d1d',gray:'#9ca3af',grey:'#9ca3af',gris:'#9ca3af',pink:'#ec4899',rosa:'#ec4899',navy:'#1e3a8a',teal:'#0d9488'};
+  maroon:'#7f1d1d',vino:'#7f1d1d',pahokee:'#1e3a8a',gray:'#9ca3af',grey:'#9ca3af',gris:'#9ca3af',pink:'#ec4899',rosa:'#ec4899',navy:'#1e3a8a',teal:'#0d9488'};
 function colorFor(name){
   const key = (name||'').trim().toLowerCase(); if(!key) return null;
   for(const g of [...S.games].sort((a,b)=>kickTime(b)-kickTime(a))) for(const sd of ['A','B']) if(teamKey(g, sd)===key) return teamOf(g, sd).color;
@@ -1031,6 +1060,39 @@ function parseSchedule(text, defDate){
     out.push({id:uid(), date, time, A:parts[0], B:parts.slice(1).join(' - ')});
   }
   return out;
+}
+function recentReds(key, nGames){
+  // red cards for this team in its last nGames finished games
+  const gs = finals().filter(g=>sideOfKey(g, key)).sort((a,b)=>kickTime(b)-kickTime(a)).slice(0, nGames);
+  const out = [];
+  for(const g of gs){ const s = sideOfKey(g, key); for(const e of g.events) if(e.type==='red' && e.side===s) out.push({g, e}); }
+  return out;
+}
+function redLine(g, e){
+  const nm = e.num ? playerName(g, e.side, e.num) : '';
+  const ban = allBans().find(b=>b.e.id===e.id);
+  const left = ban ? (ban.left ? `<b style="color:#ff9b9b">${ban.left} game${ban.left>1?'s':''} left</b>` : 'ban served') : '';
+  return `<div style="font-size:14px;padding-left:22px">RED ${esc(numLabel(e.num||'?'))}${nm?' '+esc(nm):''} · ${esc(fmtDate(g.date))}${e.reason?' · '+esc(e.reason):''}${left?' · '+left:''}</div>`;
+}
+function comingUpHTML(){
+  const today = todayStr();
+  const fx = (S.schedule||[]).filter(f=>f.date>today && !f.gameId).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0, 6);
+  let h = '';
+  if(fx.length){
+    h += `<section class="card"><h2>Coming up · games you'll probably ref next</h2>` + fx.map(f=>{
+      const reds = [f.A, f.B].flatMap(n=>recentReds(n.trim().toLowerCase(), 3).map(x=>({...x, team:n})));
+      return `<div style="display:flex;flex-direction:column;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)">
+        <div><span class="sw" style="background:${colorFor(f.A)||'#2563eb'}"></span> <b>${esc(fmtDate(f.date))}${f.time?' · '+fmt12(f.time):''}</b> ${esc(f.A)} vs ${esc(f.B)} <span class="sw" style="background:${colorFor(f.B)||'#f5f5f5'}"></span></div>
+        ${reds.length ? reds.map(x=>`<div style="font-size:13px;color:var(--mute);padding-left:22px">${esc(x.team)}:</div>`+redLine(x.g, x.e)).join('') : '<div class="mute" style="font-size:13px;padding-left:22px">No red cards in their last 3 games</div>'}
+      </div>`; }).join('') + `</section>`;
+  }
+  // red cards from the last 3 game days, all teams
+  const days = [...new Set(finals().map(g=>g.date))].sort().slice(-3);
+  const reds = finals().filter(g=>days.includes(g.date)).flatMap(g=>g.events.filter(e=>e.type==='red').map(e=>({g,e}))).sort((a,b)=>kickTime(b.g)-kickTime(a.g));
+  if(reds.length){
+    h += `<section class="card"><h2>Red cards · last ${days.length} game day${days.length>1?'s':''}</h2>` + reds.map(x=>`<div style="font-size:13px;color:var(--mute)"><span class="sw" style="background:${teamOf(x.g,x.e.side).color}"></span> ${esc(teamOf(x.g,x.e.side).name)}</div>` + redLine(x.g, x.e)).join('') + `</section>`;
+  }
+  return h;
 }
 function todaySchedHTML(){
   const today = todayStr(); const fx = (S.schedule||[]).filter(f=>f.date===today && !f.gameId).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
@@ -1414,7 +1476,7 @@ const ACT = {
   schedAdd: () => { const fx = parseSchedule($('#scText').value, $('#scDate').value || nextGameDay());
     if(!fx.length){ toast('Write games like: 1:10 Red vs White'); return; }
     S.schedule = (S.schedule||[]).concat(fx); touchMeta(); renderSched(); toast(fx.length + ' game' + (fx.length>1?'s':'') + ' added'); },
-  schedDel: el => { S.schedule = (S.schedule||[]).filter(f=>f.id!==el.dataset.id); touchMeta(); renderSched(); },
+  schedDel: el => { const id = el.dataset.id; S.schedule = (S.schedule||[]).filter(f=>f.id!==id); if(id.startsWith('hs-')){ S.schedDeleted = S.schedDeleted||[]; S.schedDeleted.push(id); } touchMeta(); renderSched(); },
   schedCopyLast: () => { const today = todayStr();
     const days = [...new Set(S.games.filter(g=>g.status!=='setup' && !g.pensOnly && g.date<=today).map(g=>g.date))].sort();
     const d = days[days.length-1]; if(!d){ toast('No past games to copy yet'); return; }
@@ -1525,6 +1587,7 @@ setInterval(()=>{
 }, 250);
 
 /* ================= Boot ================= */
+mergePresets(); ensureReasons();
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
 if(liveGame()) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go('home');
 initCloud();
