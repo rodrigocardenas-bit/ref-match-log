@@ -1015,7 +1015,11 @@ const PRESET_SCHEDULE = [
   ['hs-0111b','2027-01-11','16:00','Pahokee (B)','Boynton Beach (B)'], ['hs-0111g','2027-01-11','17:30','Pahokee (G)','Boynton Beach (G)'],
   ['hs-0114g','2027-01-14','16:00','Pahokee (G)','Atlantic Christian (G)'],
   ['hs-0121b','2027-01-21','17:00','Pahokee (B)','Seminole Ridge (B)'], ['hs-0121g','2027-01-21','18:30','Pahokee (G)','Seminole Ridge (G)'],
+  // Belle Glade League (Pioneer Park, Sunday) · master schedule Nov 17
+  ['bg-1206a','2026-12-06','17:00','Cañeros','Muck City'], ['bg-1206b','2026-12-06','19:00','Clewiston Tigers','Grenadye Alaso'],
+  ['bg-1213a','2026-12-13','15:00','Muck City','Clewiston Tigers'], ['bg-1213b','2026-12-13','17:00','Cañeros','Duda'], ['bg-1213c','2026-12-13','19:00','Mauro','SNM'],
 ];
+const TEAM_COLORS = {'grenadye alaso':'#2563eb','clewiston tigers':'#dc2626','snm':'#f97316','muck city':'#facc15','duda':'#dc2626','mauro':'#111827','cañeros':'#f5f5f5','caneros':'#f5f5f5'};
 function ensureReasons(){
   // put the equipment reasons first, also for phones that saved the old list
   const r = S.settings.reasons || []; const want = ['No shin guards','Equipment'];
@@ -1038,6 +1042,7 @@ const COLOR_WORDS = {red:'#dc2626',rojo:'#dc2626',roja:'#dc2626',blue:'#2563eb',
 function colorFor(name){
   const key = (name||'').trim().toLowerCase(); if(!key) return null;
   for(const g of [...S.games].sort((a,b)=>kickTime(b)-kickTime(a))) for(const sd of ['A','B']) if(teamKey(g, sd)===key) return teamOf(g, sd).color;
+  if(TEAM_COLORS[key]) return TEAM_COLORS[key];
   for(const w of key.split(/[^a-záéíóúñ]+/)) if(COLOR_WORDS[w]) return COLOR_WORDS[w];
   return null;
 }
