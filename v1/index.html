@@ -138,6 +138,14 @@ textarea{min-height:90px;resize:vertical}
 .mods.reasons{display:flex;overflow-x:auto;gap:6px;min-height:48px}
 .mods.reasons .mod{flex:none;padding:0 16px;white-space:nowrap;min-height:48px;font-size:15px;background:var(--fg);color:#111}
 .mod{border:1px solid var(--line);border-radius:10px;padding:0 4px;min-height:40px;font-weight:700;font-size:13px;background:var(--panel)}
+.thead .tl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:3px 0}
+.thead .tl .tname{max-width:100%}
+.subBtn{flex:none;border-radius:7px;padding:3px 9px;background:rgba(0,0,0,.24);color:inherit;font:800 14px/1 var(--f-num);letter-spacing:.04em;min-height:26px}
+.subBtn.at{background:var(--yel);color:#2a2200}.subBtn.over{background:var(--red);color:#fff}
+.dot.sub{background:#a78bfa;border-radius:50%;height:10px}
+.chkgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center;font-size:14px}
+.chkgrid .ck{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:800}
+.chkgrid .ck.ok{background:var(--goal);color:#05240f;border-color:transparent}.chkgrid .ck.no{background:var(--red);color:#fff;border-color:transparent}
 .mod.mic.on{background:var(--red);color:#fff;border-color:transparent}
 .mod.on{background:var(--fg);color:#111;border-color:transparent}
 .log{display:flex;flex-direction:column;gap:4px}
@@ -249,7 +257,7 @@ const COLORS = [
   ['Blue','#2563eb'],['White','#f5f5f5'],['Red','#dc2626'],['Black','#111827'],['Yellow','#facc15'],['Green','#16a34a'],['Orange','#f97316'],
   ['Purple','#7c3aed'],['Sky','#38bdf8'],['Maroon','#7f1d1d'],['Gray','#9ca3af'],['Pink','#ec4899'],['Navy','#1e3a8a'],['Teal','#0d9488']];
 const DEF = {halfLen:40, breakAt:20, breakLen:5, htLen:15, win:3, draw:1, loss:0, yellowLimit:3,
-  reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full', lastReason:'', fineY:0, fineR:50, fineR2:25, fineOff:[], fineOn:[]};
+  reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full', lastReason:'', fineY:0, fineR:50, fineR2:25, fineOff:[], fineOn:[], subLimit:6};
 
 function defaultState(){
   return {v:1, settings:{...DEF}, teams:Array.from({length:9},(_,i)=>({id:'t'+(i+1), name:'Team '+(i+1), color:COLORS[i][1], players:{}})),
@@ -647,6 +655,10 @@ function renderSetup(){
       <div class="row2"><button class="btn ${draft.wb?'pri':''}" data-act="setWB" data-v="1">Yes, water breaks</button><button class="btn ${draft.wb?'':'pri'}" data-act="setWB" data-v="0">No water breaks</button></div>
       <p class="mute" id="schedPrev" style="margin:0;font-size:13px">${esc(schedPreview())}</p>
       <p class="mute" style="margin:0;font-size:12px">You can add or skip water breaks during the game: tap the period name under the time.</p></section>
+    <section class="card"><h2>Pre-game check (optional)</h2>
+      <div class="chkgrid"><span></span><b style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(draftName('A'))}</b><b style="text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(draftName('B'))}</b>
+      ${CHECKS.map(([k,l])=>`<span>${l}</span>${['A','B'].map(sd=>{ const v = ((draft.check||{})[sd]||{})[k]||''; return `<button class="ck ${v}" data-act="chk" data-side="${sd}" data-k="${k}" aria-label="${l} ${esc(draftName(sd))}">${v==='ok'?'✓ OK':v==='no'?'✗ NO':'–'}</button>`; }).join('')}`).join('')}</div>
+      <p class="mute" style="margin:0;font-size:12px">Tap once = OK, twice = problem. Goes in the report.</p></section>
     <datalist id="pastTeams">${past.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
     <div id="warns">${warningsHTML()}</div>
     <section class="card"><h2>Times for this game (minutes)</h2>
@@ -747,10 +759,35 @@ function chipHTML(g, side, n){
 function teamCol(g, side, sc){
   const t = teamOf(g, side); const nums = numbersFor(g, side);
   return `<div class="tcol" style="--cb:${t.color};--cf:${textOn(t.color)}">
-    <div class="thead"><span class="tname">${esc(t.name)}</span><span class="tscore">${sc}</span></div>
+    <div class="thead"><span class="tl"><span class="tname">${esc(t.name)}</span>${subBtnHTML(g, side)}</span><span class="tscore">${sc}</span></div>
     <div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}<button class="chip add ${nums.length?'':'wide'}" data-act="addPlayer" data-side="${side}" aria-label="Add a number to ${esc(t.name)}">${nums.length?'+':'+ Number'}</button></div></div>`;
 }
+/* Sub counter: tap SUB in a team's bar each time that team subs; warns at the league limit (6). */
+const subCount = (g, side) => g.events.filter(e=>e.type==='sub' && e.side===side).length;
+function subBtnHTML(g, side){
+  const n = subCount(g, side), L = S.settings.subLimit||0;
+  return `<button class="subBtn ${L && n>L ? 'over' : L && n===L ? 'at' : ''}" data-act="sub" data-side="${side}" aria-label="Log a substitution for ${esc(teamOf(g,side).name)}">SUB ${n}${L?'/'+L:''}</button>`;
+}
+function logSub(side){
+  const g = liveGame(); if(!g) return; const i = info(g); const now = Date.now();
+  const e = {id:uid(), type:'sub', side, half:i?i.half:1, min:i?i.label:"0'", n:i?i.n:0, at:now};
+  g.events.push(e); const n = subCount(g, side), L = S.settings.subLimit||0; const t = esc(teamOf(g,side).name);
+  let html = `✓ SUB ${t} · ${ordinal(n)}${L?' of '+L:''} · ${esc(e.min)}`, kind = 'note';
+  if(L && n===L){ html += '<br><b>Last sub allowed</b>'; kind = 'yellow'; buzz([70,70,70]); }
+  else if(L && n>L){ html = `<b>${ordinal(n)} SUB · ${t} · OVER THE LIMIT (${L})</b>`; kind = 'redcard'; buzz([300,100,300]); }
+  else buzz([60]);
+  flash = {html, kind, undo:true, ids:[e.id], until:now+5000};
+  touchGame(g); renderLive();
+}
+function subsLine(g){ const a = subCount(g,'A'), b = subCount(g,'B'); return a||b ? `Subs: ${teamOf(g,'A').name} ${a} · ${teamOf(g,'B').name} ${b}` : ''; }
+/* Pre-game check: tap each box once = OK, twice = problem, three times = not checked */
+const CHECKS = [['jer','Numbered jerseys'],['gk','Goalie shirt'],['shin','Shin guards']];
+function checkLines(g){
+  if(!g.check) return [];
+  return ['A','B'].map(s=>{ const c = g.check[s]||{}; const bits = CHECKS.filter(([k])=>c[k]).map(([k,l])=>`${l.toLowerCase()} ${c[k]==='ok'?'OK':'NO'}`); return bits.length ? `${teamOf(g,s).name}: ${bits.join(', ')}` : ''; }).filter(Boolean);
+}
 function evText(g, e){
+  if(e.type==='sub') return `Substitution · ${teamOf(g, e.side).name}`;
   const nm = e.num ? who(g, e.side, e.num) : '';
   if(e.type==='goal') return e.og ? `Own goal by ${nm} → ${teamOf(g,other(e.side)).name}` : `Goal · ${nm}${e.pk?' (PK)':''}`;
   if(e.type==='yellow') return `Yellow · ${nm}${e.reason?' · '+e.reason:''}`;
@@ -1050,7 +1087,7 @@ function editEvSheet(id){
   sheetCtx = {gid:g.id, id};
   const reasons = [...new Set(['', ...S.settings.reasons, 'Second yellow', e.reason||''])];
   openSheet(`<h3>Fix entry</h3>
-    <div class="row2"><label class="f">Type<select id="eType">${['goal','yellow','red','note'].map(t=>`<option ${t===e.type?'selected':''}>${t}</option>`).join('')}</select></label>
+    <div class="row2"><label class="f">Type<select id="eType">${['goal','yellow','red','note','sub'].map(t=>`<option ${t===e.type?'selected':''}>${t}</option>`).join('')}</select></label>
     <label class="f">Team<select id="eSide"><option value="">—</option>${['A','B'].map(s=>`<option value="${s}" ${s===e.side?'selected':''}>${esc(teamOf(g,s).name)}</option>`).join('')}</select></label></div>
     <div class="row2"><label class="f">Number or name<input type="text" id="eNum" value="${esc(e.num||'')}"></label><label class="f">Minute<input type="text" id="eMin" value="${esc(e.min)}"></label></div>
     <div class="row2"><label class="chk"><input type="checkbox" id="ePk" ${e.pk?'checked':''}> Penalty</label><label class="chk"><input type="checkbox" id="eOg" ${e.og?'checked':''}> Own goal</label></div>
@@ -1443,6 +1480,8 @@ function shortGameText(g){
   }
   const cards = ev.filter(e=>e.type==='yellow' || e.type==='red');
   if(cards.length){ L.push(''); for(const e of cards) L.push(`${e.type==='yellow'?'Yellow':'Red'} for ${pl(e)} ${teamOf(g,e.side).name}${e.reason?' ('+e.reason+')':''}`); }
+  const sl = subsLine(g); if(sl) L.push('', sl);
+  const ck = checkLines(g); if(ck.length) L.push('', ...ck.map(x=>'Check '+x));
   const notes = ev.filter(e=>e.type==='note');
   if(notes.length){ L.push(''); for(const e of notes) L.push(`Note: ${e.num?who(g,e.side,e.num)+': ':''}${e.text}`); }
   if(pt){ L.push('', ...pt.rows); }
@@ -1461,6 +1500,8 @@ function fullGameText(g, withTimeline = S.settings.timeline2){
   L.push('', 'CARDS');
   for(const [s,t] of [['A',A],['B',B]]){ const ls = cardLines(g,s); if(ls.length) L.push(t.name, ...ls); else L.push(`${t.name}: none`); }
   if(pt){ L.push('', 'PENALTIES', ...pt.rows.map(r=>'  '+r)); }
+  const sl = subsLine(g); if(sl) L.push('', sl.toUpperCase().slice(0,5) + sl.slice(5));
+  const ck = checkLines(g); if(ck.length) L.push('', 'PRE-GAME CHECK', ...ck.map(x=>'  '+x));
   const notes = g.events.filter(e=>e.type==='note').sort((x,y)=>x.at-y.at);
   if(notes.length){ L.push('', 'NOTES'); for(const e of notes) L.push(`  ${e.num?who(g,e.side,e.num)+': ':''}${e.text}`); }
   if(withTimeline){
@@ -1682,7 +1723,8 @@ function renderSettings(){
     <section class="card"><h2>Default game times (minutes)</h2>
       <div class="form3"><label class="f">Half<input type="number" id="cHalf" value="${s.halfLen}"></label><label class="f">Water break at<input type="number" id="cBrAt" value="${s.breakAt}"></label><label class="f">Break length<input type="number" id="cBrLen" value="${s.breakLen}"></label><label class="f">Halftime<input type="number" id="cHt" value="${s.htLen}"></label></div></section>
     <section class="card"><h2>Points</h2>
-      <div class="form3"><label class="f">Win<input type="number" id="cW" value="${s.win}"></label><label class="f">Tie<input type="number" id="cD" value="${s.draw}"></label><label class="f">Loss<input type="number" id="cL" value="${s.loss}"></label><label class="f">Yellow limit<input type="number" id="cY" value="${s.yellowLimit}"></label></div></section>
+      <div class="form3"><label class="f">Win<input type="number" id="cW" value="${s.win}"></label><label class="f">Tie<input type="number" id="cD" value="${s.draw}"></label><label class="f">Loss<input type="number" id="cL" value="${s.loss}"></label><label class="f">Yellow limit<input type="number" id="cY" value="${s.yellowLimit}"></label></div>
+      <label class="f" style="max-width:50%">Subs per team (0 = no limit)<input type="number" id="cSub" value="${s.subLimit??6}"></label></section>
     <section class="card"><h2>Card reasons (one per line)</h2><textarea id="cR">${esc(s.reasons.join('\n'))}</textarea></section>
     <section class="card"><h2>Vibration</h2><label class="chk"><input type="checkbox" id="cV" ${s.vibrate?'checked':''}> Vibrate at water break, 5 min, 2 min and time up</label>
       <button class="btn" data-act="testVib">Test vibration</button>
@@ -1698,7 +1740,7 @@ function saveSettings(){
   const n = (id,d) => { const v = parseFloat($(id).value); return isFinite(v) ? v : d; };
   const s = S.settings;
   s.halfLen = n('#cHalf',40)||40; s.breakAt = n('#cBrAt',20); s.breakLen = n('#cBrLen',5); s.htLen = n('#cHt',15);
-  s.win = n('#cW',3); s.draw = n('#cD',1); s.loss = n('#cL',0); s.yellowLimit = n('#cY',3);
+  s.win = n('#cW',3); s.draw = n('#cD',1); s.loss = n('#cL',0); s.yellowLimit = n('#cY',3); s.subLimit = n('#cSub',6);
   s.reasons = $('#cR').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!s.reasons.length) s.reasons = [...DEF.reasons];
   s.vibrate = $('#cV').checked;
   touchMeta(); toast('Settings saved');
@@ -1787,6 +1829,8 @@ const ACT = {
   penSend: () => sendText(gameText(gameById(viewArg))),
   penCopy: () => copyText(gameText(gameById(viewArg))),
   jump: el => { const g = liveGame(); closeSheet(); if(g) jumpTo(g, Number(el.dataset.i)); },
+  sub: el => logSub(el.dataset.side),
+  chk: el => { readSetup(); const c = draft.check || (draft.check = {A:{},B:{}}); const t = c[el.dataset.side] || (c[el.dataset.side] = {}); const k = el.dataset.k; t[k] = !t[k] ? 'ok' : t[k]==='ok' ? 'no' : ''; renderSetup(); },
   setupColor: el => { readSetup(); draft.tm[el.dataset.side].color = el.dataset.c; draft.tm[el.dataset.side].picked = true; renderSetup(); },
   sendGame: () => sendText(gameText(gameById(viewArg))),
   sendDay: el => sendText(dayText(el.dataset.date)),
