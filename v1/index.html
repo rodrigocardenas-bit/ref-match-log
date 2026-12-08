@@ -83,8 +83,16 @@ textarea{min-height:90px;resize:vertical}
 .bigclock{font:800 clamp(88px,29vw,128px)/.84 var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--clock)}
 .sub{font-size:14px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
 .sub b{color:var(--fg);font-weight:700}
-.info{min-height:44px;border-radius:10px;background:var(--panel);display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;font:700 15px var(--f-ui);letter-spacing:.03em}
-.info .t{flex:1;min-width:0}
+.info{min-height:62px;border-radius:10px;background:var(--panel);display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;font:700 15px var(--f-ui);letter-spacing:.03em}
+.info .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* Next: hold 1 second, then let go */
+.nextBtn{position:relative;overflow:hidden;flex:none;min-width:44%;height:54px;border-radius:10px;background:#fff;color:#111;padding:0 12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.nextBtn .fill{position:absolute;inset:0;background:var(--goal);transform:scaleX(0);transform-origin:left}
+.nextBtn.holding .fill{transform:scaleX(1);transition:transform 1s linear}
+.nextBtn .lbl{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1}
+.nextBtn b{font:800 21px/1 var(--f-num);letter-spacing:.03em;white-space:nowrap}
+.nextBtn small{font:700 11px/1.2 var(--f-ui);opacity:.7;margin-top:3px}
+.nextBtn.ready{background:var(--goal)}
 .info .mini{background:#fff;color:#111}
 .mini{border-radius:8px;padding:8px 12px;font-weight:800;font-size:14px;background:rgba(255,255,255,.16);flex:none}
 .teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
@@ -122,14 +130,15 @@ textarea{min-height:90px;resize:vertical}
 .status.s-note{background:#173a5c}
 .status.s-plain{color:var(--mute)}
 .actions{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px}
-.act{border-radius:12px;padding:0;height:60px;font:800 24px var(--f-num);letter-spacing:.05em;color:#111}
+.act{border-radius:12px;padding:0;height:76px;font:800 29px var(--f-num);letter-spacing:.05em;color:#111}
 .act.goal{background:var(--goal)} .act.yellow{background:var(--yel)} .act.red{background:var(--red);color:#fff}
 .actions.armed .act:not(.on){opacity:.35}
 .act.on{box-shadow:inset 0 0 0 4px #fff,0 0 0 2px #000}
-.mods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;min-height:44px}
-.mods.reasons{display:flex;overflow-x:auto;gap:6px}
-.mods.reasons .mod{flex:none;padding:0 14px;white-space:nowrap}
-.mod{border:1px solid var(--line);border-radius:10px;padding:0 4px;min-height:44px;font-weight:700;font-size:14px;background:var(--panel)}
+.mods{display:grid;grid-template-columns:repeat(var(--mc,4),1fr);gap:6px;min-height:40px}
+.mods.reasons{display:flex;overflow-x:auto;gap:6px;min-height:48px}
+.mods.reasons .mod{flex:none;padding:0 16px;white-space:nowrap;min-height:48px;font-size:15px;background:var(--fg);color:#111}
+.mod{border:1px solid var(--line);border-radius:10px;padding:0 4px;min-height:40px;font-weight:700;font-size:13px;background:var(--panel)}
+.mod.mic.on{background:var(--red);color:#fff;border-color:transparent}
 .mod.on{background:var(--fg);color:#111;border-color:transparent}
 .log{display:flex;flex-direction:column;gap:4px}
 .ev{display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel);border-radius:10px;padding:9px 10px;border-left:6px solid var(--cb,#666);font-size:14px;width:100%}
@@ -227,6 +236,7 @@ td.pts{font:800 18px var(--f-num)}
   <section id="v-settings" class="view"></section>
   <section id="v-pens" class="view"></section>
   <section id="v-sched" class="view"></section>
+  <section id="v-fines" class="view"></section>
 </div>
 <div id="sheet" hidden><div class="scrim" data-act="closeSheet"></div><div class="panel" id="sheetBody"></div></div>
 <div id="toast" hidden></div>
@@ -239,7 +249,7 @@ const COLORS = [
   ['Blue','#2563eb'],['White','#f5f5f5'],['Red','#dc2626'],['Black','#111827'],['Yellow','#facc15'],['Green','#16a34a'],['Orange','#f97316'],
   ['Purple','#7c3aed'],['Sky','#38bdf8'],['Maroon','#7f1d1d'],['Gray','#9ca3af'],['Pink','#ec4899'],['Navy','#1e3a8a'],['Teal','#0d9488']];
 const DEF = {halfLen:40, breakAt:20, breakLen:5, htLen:15, win:3, draw:1, loss:0, yellowLimit:3,
-  reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full'};
+  reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full', lastReason:'', fineY:0, fineR:0, fineOff:[], fineOn:[]};
 
 function defaultState(){
   return {v:1, settings:{...DEF}, teams:Array.from({length:9},(_,i)=>({id:'t'+(i+1), name:'Team '+(i+1), color:COLORS[i][1], players:{}})),
@@ -283,6 +293,7 @@ function kickTime(g){ return g.kickoff || dateObj(g.date).getTime(); }
 function playerName(g, side, num){ const t = teamOf(g, side); return (t.players && t.players[num] && t.players[num].name) || ''; }
 function who(g, side, num, withTeam=true){ const nm = playerName(g, side, num); return (withTeam ? teamOf(g,side).name+' ' : '') + numLabel(num) + (nm && isNum(num) ? ' '+nm : ''); }
 function buzz(p){ if(!S.settings.vibrate) return; try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+function ordinal(n){ const s = ['th','st','nd','rd'], v = n%100; return n + (s[(v-20)%10] || s[v] || s[0]); }
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(()=>t.hidden=true, 1800); }
 
 /* ================= Scores & stats ================= */
@@ -399,15 +410,48 @@ function advance(g, now){
   }
   return changed;
 }
-function endPeriod(g){
+function endPeriod(g, opts={}){
   const c = g.clock, seg = g.segs[c.i], now = Date.now();
   if(!seg) return;
   if(c.pauseAt){ c.paused += now - c.pauseAt; c.pauseAt = null; }
   seg.actual = Math.max(0,(now - c.start - c.paused)/1000);
   c.prev = {start:c.start, paused:c.paused, add:c.add};
   const ps = c.start; c.i++; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps);
-  if(c.i >= g.segs.length){ g.status = 'final'; g.endedAt = now; if(S.liveId===g.id) S.liveId = null; touchMeta(); touchGame(g); keepAwake(false); go('report', g.id); return; }
+  if(c.i >= g.segs.length){ g.status = 'final'; g.endedAt = now; if(S.liveId===g.id) S.liveId = null; touchMeta(); touchGame(g); keepAwake(false);
+    if(!opts.noCopy) autoCopyFinal(g);
+    if(!opts.noGo) go('report', g.id); return; }
   touchGame(g); renderLive();
+}
+/* What the big Next button does right now */
+function nextLabelOf(g, i){
+  if(i.seg.k==='break') return i.seg.ht ? 'START 2ND HALF' : 'RESTART PLAY';
+  if(!i.seg.endsHalf) return 'WATER BREAK';
+  return i.half===1 ? 'END 1ST HALF' : 'END GAME';
+}
+function nextAction(){
+  const g = liveGame(); if(!g) return; const i = info(g); if(!i) return;
+  const snap = JSON.stringify({segs:g.segs, clock:g.clock});
+  const what = i.seg.k==='break' ? (i.seg.ht ? '2nd half started' : 'Play restarted') : !i.seg.endsHalf ? 'Water break started' : i.half===1 ? 'Halftime started' : '';
+  buzz([200]);
+  endPeriod(g);
+  if(g.status==='live'){ flash = {html:`✓ ${what} · ${esc(fmtTOD(Date.now()))}`, kind:'note', undo:true, nextSnap:snap, until:Date.now()+8000}; renderLive(); }
+}
+/* At the end of a game the report goes on the clipboard by itself.
+   Last game of the day (nothing else left on today's schedule, 2+ games played): all of today's games instead. */
+let autoCopy = null;
+function nextFixtureToday(date){
+  // games on that day not started yet; today, ignore ones whose time passed more than an hour ago (not reffed)
+  const back = new Date(Date.now()-60*60000), hmBack = pad(back.getHours())+':'+pad(back.getMinutes());
+  return (S.schedule||[]).filter(f=>f.date===date && !f.gameId && (!f.time || date!==todayStr() || f.time>=hmBack))
+    .sort((a,b)=>(a.time||'').localeCompare(b.time||''))[0] || null;
+}
+function autoCopyFinal(g){
+  const n = S.games.filter(x=>x.date===g.date && x.status==='final' && !x.pensOnly).length;
+  const day = !nextFixtureToday(g.date) && n>=2;
+  const text = day ? dayText(g.date) : gameText(g);
+  const ac = autoCopy = {gid:g.id, day, n, ok:null};
+  const done = ok => { ac.ok = ok; if(ok) toast(day ? `Copied all ${n} games today` : 'Report copied · paste it in your text'); if(view==='report' && viewArg===g.id) rerender(); };
+  try{ navigator.clipboard.writeText(text).then(()=>done(true), ()=>done(false)); }catch(e){ ac.ok = false; }
 }
 
 /* ================= Cloud backup (db) ================= */
@@ -489,7 +533,7 @@ function go(v, arg){
   rerender(); window.scrollTo(0,0);
 }
 function rerender(){
-  ({home:renderHome, setup:renderSetup, live:renderLive, report:renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched})[view]();
+  ({home:renderHome, setup:renderSetup, live:renderLive, report:renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines})[view]();
 }
 function liveGame(){ const g = S.liveId && gameById(S.liveId); return g && g.status==='live' ? g : null; }
 
@@ -521,8 +565,9 @@ function renderHome(){
       <button class="btn" data-act="go" data-v="standings">Standings</button>
       <button class="btn" data-act="go" data-v="susp">Suspensions</button>
       <button class="btn" data-act="go" data-v="history">All games</button>
-      <button class="btn" data-act="go" data-v="settings">Settings &amp; backup</button>
-      <button class="btn" data-act="go" data-v="sched" style="grid-column:1/-1">Schedule (fill games in advance)</button>
+      <button class="btn" data-act="go" data-v="fines">Fines</button>
+      <button class="btn" data-act="go" data-v="sched">Schedule</button>
+      <button class="btn" data-act="go" data-v="settings" style="grid-column:1/-1">Settings &amp; backup</button>
     </nav>
     <p class="sync" data-sync></p>`;
   renderSync();
@@ -679,7 +724,7 @@ function renderLive(){
       <div class="tod"><span id="tod"></span><button class="perBtn" id="period" data-act="clockSheet" aria-label="Change period"></button></div>
       <button class="pauseBtn" id="pauseBtn" data-act="pause">PAUSE</button><button class="plusBtn" data-act="plus1" aria-label="Add one minute">+1</button></div>
     <button class="clockWrap" data-act="clockSheet" aria-label="Adjust clock"><span class="bigclock" id="bigclock">0:00</span><span class="sub" id="clocksub"></span></button>
-    <div class="info" id="info"></div>
+    <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>
     <div class="teams ${sel?'has-sel':''}">${teamCol(g,'A',sa)}${teamCol(g,'B',sb)}</div>
     <div class="status" id="status"></div>
     <div class="actions ${armed?'armed':''}">
@@ -719,14 +764,15 @@ function renderClock(force){
   const pb = $('#pauseBtn'); pb.textContent = i.paused ? 'RESUME' : 'PAUSE'; pb.classList.toggle('on', i.paused);
   let t, btn = '';
   if(i.paused){ t = `PAUSED ${fmtMS(i.pausedFor)}`; btn = '<button class="mini" data-act="pause">Resume</button>'; }
-  else if(i.seg.k==='break'){ t = i.rem<=0 ? `${i.seg.label} OVER BY ${fmtMS(-i.rem)}` : i.rem<=30 ? `${i.seg.label} · GET READY` : `${i.seg.label} · played ${fmtMS(i.played)}`; btn = `<button class="mini" data-act="endPeriod">${i.seg.ht?'Start 2nd half':'Restart play'}</button>`; }
-  else if(i.rem<=0){ t = `TIME · stoppage +${fmtMS(-i.rem)}`; btn = `<button class="mini" data-act="endPeriod">${i.next==='full time'?'End game':i.next==='halftime'?'End 1st half':'Start break'}</button>`;
-    if(i.next==='full time'){ const [sa,sb] = score(g); if(sa===sb) btn += '<button class="mini" data-act="pensFromLive">Penalties</button>'; } }
+  else if(i.seg.k==='break'){ t = i.rem<=0 ? `${i.seg.label} OVER BY ${fmtMS(-i.rem)}` : i.rem<=30 ? `${i.seg.label} · GET READY` : `${i.seg.label} · ${fmtMS(i.rem)} left`; }
+  else if(i.rem<=0){ t = `TIME +${fmtMS(-i.rem)}`;
+    if(i.next==='full time'){ const [sa,sb] = score(g); if(sa===sb) btn += '<button class="mini" data-act="pensFromLive">Pens</button>'; } }
   else if(st==='go'){ t = 'PLAY ON'; }
-  else { t = `${i.half===1?'1st':'2nd'} half · played ${fmtMS(i.played)}`; }
-  const key = t.replace(/\d+:\d\d/g,'') + '|' + btn;
-  if(force || key !== lastInfoKey){ $('#info').innerHTML = `<span class="t"></span>${btn}`; lastInfoKey = key; }
-  const ti = $('#info .t'); if(ti) ti.textContent = t;
+  else { t = `${i.half===1?'1st':'2nd'} half · ${fmtMS(i.played)}`; }
+  const key = btn;
+  if(force || key !== lastInfoKey){ const b = $('#infoB'); if(b) b.innerHTML = btn; lastInfoKey = key; }
+  const ti = $('#infoT'); if(ti && ti.textContent !== t) ti.textContent = t;
+  const nl = $('#nextL'), nt = nextLabelOf(g, i); if(nl && nl.textContent !== nt) nl.textContent = nt;
   // vibration: before the end of each half at 3, 2, 1 min and 30 s; long buzz at 0:00 (never on catch-up)
   const al = g.clock.al || (g.clock.al = {});
   const bigEnd = i.seg.k==='play' && i.seg.endsHalf;
@@ -771,12 +817,62 @@ function renderStatus(){
 function renderMods(){
   const el = $('#mods'); if(!el) return;
   if(reasonFor && Date.now() < reasonFor.until){
-    el.className = 'mods reasons';
-    el.innerHTML = S.settings.reasons.map(r=>`<button class="mod" data-act="reason" data-r="${esc(r)}">${esc(r)}</button>`).join('');
+    el.className = 'mods reasons'; el.style.removeProperty('--mc');
+    const last = S.settings.lastReason; const rs = last && S.settings.reasons.includes(last) ? [last, ...S.settings.reasons.filter(r=>r!==last)] : S.settings.reasons;
+    el.innerHTML = rs.map(r=>`<button class="mod" data-act="reason" data-r="${esc(r)}">${esc(r)}</button>`).join('');
+    el.scrollLeft = 0;
     return;
   }
-  el.className = 'mods';
-  el.innerHTML = `<button class="mod ${mods.pk?'on':''}" data-act="mod" data-m="pk">PK</button><button class="mod ${mods.og?'on':''}" data-act="mod" data-m="og">Own goal</button><button class="mod" data-act="note">Note</button><button class="mod" data-act="undo">Undo</button>`;
+  el.className = 'mods'; el.style.setProperty('--mc', voiceOK ? 5 : 4);
+  el.innerHTML = `<button class="mod ${mods.pk?'on':''}" data-act="mod" data-m="pk">PK</button><button class="mod ${mods.og?'on':''}" data-act="mod" data-m="og">Own goal</button><button class="mod" data-act="note">Note</button><button class="mod" data-act="undo">Undo</button>${voiceOK?`<button class="mod mic ${voice.on?'on':''}" data-act="voice" aria-label="Log by voice">🎤 Voice</button>`:''}`;
+}
+/* Voice (experimental): "goal blue 10", "yellow white 7", "red card Tigers 4", "own goal red 3", "penalty goal blue 9". */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voiceOK = !!SR;
+const voice = {on:false, rec:null};
+const NUMW = {zero:0,one:1,won:1,two:2,to:2,too:2,three:3,four:4,for:4,five:5,six:6,seven:7,eight:8,ate:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,
+  uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,veinte:20};
+const COLOR_SAY = {blue:['blue','azul'],white:['white','blanco','blanca'],red:['red','rojo','roja'],black:['black','negro','negra'],yellow:['yellow','amarillo','amarilla'],green:['green','verde'],orange:['orange','naranja'],
+  purple:['purple','morado'],sky:['sky','light blue','celeste'],maroon:['maroon','vino'],gray:['gray','grey','gris'],pink:['pink','rosa'],navy:['navy','dark blue'],teal:['teal']};
+function parseVoice(g, text){
+  let s = ' ' + text.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/g,' ').trim() + ' ';
+  const out = {pk:false, og:false};
+  if(/ (own goal|autogol) /.test(s)){ out.type = 'goal'; out.og = true; s = s.replace(/ (own goal|autogol) /,' '); }
+  if(/ (penalty|pk|penal|penalti) /.test(s)){ out.pk = true; s = s.replace(/ (penalty kick|penalty|pk|penal|penalti) /g,' '); }
+  if(!out.type){
+    if(/ (goal|goals|gol|gold) /.test(s)){ out.type = 'goal'; s = s.replace(/ (goal|goals|gol|gold) /,' '); }
+    else { const m = s.match(/ (yellow|amarilla|amarillo|red|roja|rojo)( card| tarjeta)? /);   // the first card word is the card
+      if(m){ out.type = /yellow|amarill/.test(m[1]) ? 'yellow' : 'red'; s = s.replace(m[0],' '); } }
+  }
+  s = s.replace(/ (card|tarjeta|number|numero|número|team|equipo|for|para|to) /g,' ');
+  // player number: digits, or words like "twenty one"
+  const toks = s.trim().split(' '); let num = null;
+  for(let k=0;k<toks.length && num==null;k++){
+    const w = toks[k];
+    if(/^\d{1,3}$/.test(w)) num = String(+w);
+    else if(w in NUMW && !(w==='to'||w==='too'||w==='for') ){ let v = NUMW[w]; if((v===20||v===30||v===40) && toks[k+1] in NUMW && NUMW[toks[k+1]]<10) v += NUMW[toks[k+1]]; num = String(v); }
+  }
+  // team: by shirt color or a word of the team name
+  const pts = {A:0, B:0};
+  for(const side of ['A','B']){ const t = teamOf(g, side);
+    const cn = colorName(t.color).toLowerCase(); for(const w of (COLOR_SAY[cn]||[cn])) if(s.includes(' '+w+' ')) pts[side] += 2;
+    for(const w of (t.name||'').toLowerCase().split(/[^a-z0-9áéíóúñ]+/)) if(w.length>=3 && s.includes(' '+w+' ')) pts[side] += 3; }
+  out.side = pts.A>pts.B ? 'A' : pts.B>pts.A ? 'B' : null; out.num = num;
+  return out;
+}
+function startVoice(){
+  if(!voiceOK){ toast('Voice does not work in this browser'); return; }
+  if(voice.on){ try{ voice.rec.abort(); }catch(e){} voice.on = false; renderMods(); return; }
+  const rec = new SR(); voice.rec = rec; rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 5;
+  rec.onresult = ev => {
+    const g = liveGame(); if(!g) return; const alts = [...ev.results[0]].map(a=>a.transcript);
+    for(const a of alts){ const p = parseVoice(g, a); if(p.type && p.side && p.num){ mods = {pk:p.pk, og:p.og}; sel = null; armed = null; doLog(p.type, p.side, p.num); if(flash) flash.html = '🎤 ' + flash.html; renderStatus(); return; } }
+    const p = parseVoice(g, alts[0]||''); const miss = [!p.type&&'goal/yellow/red', !p.side&&'team color', !p.num&&'number'].filter(Boolean).join(', ');
+    flash = {html:`🎤 Heard "${esc(alts[0]||'')}" · missing ${esc(miss)}. Try: goal blue 10`, kind:'warn', undo:false, until:Date.now()+5000}; renderStatus();
+  };
+  rec.onerror = ev => { toast(ev.error==='not-allowed' ? 'Allow the microphone to use voice' : ev.error==='no-speech' ? 'Did not hear anything' : 'Voice error: '+ev.error); };
+  rec.onend = () => { voice.on = false; renderMods(); };
+  try{ rec.start(); voice.on = true; buzz([40]); flash = {html:'🎤 Listening… say: goal blue 10', kind:'note', undo:false, until:Date.now()+6000}; renderStatus(); renderMods(); }catch(e){ toast('Could not start voice'); }
 }
 function doLog(type, side, num){
   const g = liveGame(); if(!g) return;
@@ -787,7 +883,7 @@ function doLog(type, side, num){
   if(type==='goal'){
     out.push({...base, id:uid(), type:'goal', pk:mods.pk, og:mods.og});
     html = mods.og ? `✓ OWN GOAL by ${nm} → ${esc(teamOf(g,other(side)).name)} · ${esc(base.min)}` : `✓ GOAL ${nm}${mods.pk?' (PK)':''} · ${esc(base.min)}`;
-    buzz([80]);
+    buzz([150]);   // goal: one buzz
   } else if(type==='yellow'){
     const st = pStats(g, side, num);
     if(st.y >= 1 && !st.r){
@@ -795,20 +891,31 @@ function doLog(type, side, num){
       out.push({...base, id:uid(), type:'yellow', grp, reason:''});
       out.push({...base, id:uid(), type:'red', grp, reason:'Second yellow'});
       html = `2nd YELLOW → RED · ${nm} · ${esc(base.min)}`; kind = 'redcard'; buzz([300,100,300]);
-    } else { out.push({...base, id:uid(), type:'yellow', reason:''}); html = `✓ YELLOW ${nm} · ${esc(base.min)}`; buzz([80]); }
+    } else { out.push({...base, id:uid(), type:'yellow', reason:''}); html = `✓ YELLOW ${nm} · ${esc(base.min)}`; buzz([70,70,70]); }   // yellow: two short
   } else {
-    out.push({...base, id:uid(), type:'red', reason:''}); html = `✓ RED ${nm} · ${esc(base.min)}`; buzz([80]);
+    out.push({...base, id:uid(), type:'red', reason:''}); html = `✓ RED ${nm} · ${esc(base.min)}`; buzz([400]);   // red: one long
   }
   g.events.push(...out);
+  // yellow card warning: season total for this player (second yellow in one game counts as a red, not here)
+  if(type==='yellow' && out.length===1 && S.settings.yellowLimit>0){
+    const L = S.settings.yellowLimit, c = seasonYellows(teamKey(g, side))[num] || 0;
+    if(c >= L-1 && c >= 2){ html += `<br><b>${ordinal(c)} yellow this season${c>=L ? ` · AT THE LIMIT (${L})` : ` · one more = ${L}`}</b>`; if(c>=L){ kind = 'redcard'; setTimeout(()=>buzz([300,100,300,100,300]), 400); } }
+  }
   const cardEv = out.find(e=>e.type!=='goal' && !e.reason);
-  reasonFor = cardEv ? {id:cardEv.id, until:now+8000} : null;
+  reasonFor = cardEv ? {id:cardEv.id, until:now+3000} : null;
   flash = {html, kind, undo:true, ids:out.map(e=>e.id), until:now+(cardEv?8000:4000)};
   sel = null; armed = null; mods = {pk:false, og:false};
   touchGame(g);
   renderLive();
 }
 function undo(){
-  const g = liveGame(); if(!g || !g.events.length){ return; }
+  const g = liveGame();
+  if(g && flash && flash.nextSnap && Date.now() < flash.until){
+    const s = JSON.parse(flash.nextSnap); g.segs = s.segs; g.clock = s.clock;
+    flash = {html:'Undone · clock is back where it was', kind:'plain', undo:false, until:Date.now()+2500};
+    touchGame(g); renderLive(); return;
+  }
+  if(!g || !g.events.length){ return; }
   let ids;
   if(flash && flash.ids && Date.now() < flash.until) ids = flash.ids;
   else { const last = [...g.events].sort((a,b)=>b.at-a.at)[0]; ids = last.grp ? g.events.filter(e=>e.grp===last.grp).map(e=>e.id) : [last.id]; }
@@ -1303,8 +1410,14 @@ function renderReport(){
   const banHTML = reds.length ? `<section class="card"><h2>Red card bans</h2>${reds.map(e=>`<div><b>${esc(who(g,e.side,e.num||'?'))}</b> · ${esc(e.min)}${e.reason?' · '+esc(e.reason):''}
       <div class="pill" style="margin-top:6px">${[0,1,2,3,4,5,6].map(n=>`<button class="${(e.ban??null)===n?'on':''}" data-act="setBan" data-id="${e.id}" data-n="${n}">${n===0?'No ban':n+' game'+(n>1?'s':'')}</button>`).join('')}</div></div>`).join('')}
       <p class="mute" style="margin:0;font-size:13px">Until you pick, the app counts 1 game.</p></section>` : '';
+  const ac = autoCopy && autoCopy.gid===g.id && g.status==='final' ? autoCopy : null;
+  const acHTML = !ac ? '' : ac.ok===true ? `<div class="warnbox ok" style="color:#d3f9df;background:#0f4d25"><b>✓ ${ac.day ? `All ${ac.n} games from today copied` : 'Report copied'}</b>Paste it in your text message.</div>`
+    : ac.ok===false ? `<div class="warnbox y">Could not copy by itself on this phone. Use Copy below.</div>` : '';
+  const nf = g.status==='final' && g.date===todayStr() ? nextFixtureToday(g.date) : null;
+  const nfHTML = nf ? `<button class="btn big pri" data-act="schedStart" data-id="${nf.id}" style="display:flex;flex-direction:column;gap:2px">Start next game ›<span style="font:700 15px var(--f-ui)">${nf.time?esc(fmt12(nf.time))+' · ':''}${esc(nf.A)} vs ${esc(nf.B)}</span></button>` : '';
   $('#v-report').innerHTML = `
     <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button>${g.status==='live'?'<button class="btn sm" data-act="openLive">Back to clock</button>':'<button class="btn sm" data-act="reopen">Reopen game</button>'}</div>
+    ${acHTML}${nfHTML}
     <div class="final"><div class="fteam" style="--cb:${A.color};--cf:${textOn(A.color)}">${esc(A.name)}</div><div class="fscore">${a}–${b}</div><div class="fteam" style="--cb:${B.color};--cf:${textOn(B.color)}">${esc(B.name)}</div></div>
     <p class="mute center" style="margin:0">Halftime ${ha}–${hb} · ${esc(fmtDateLong(g.date))} · ${g.kickoff?fmtTOD(g.kickoff):''}${g.status==='live'?' · in progress':''}</p>
     ${(()=>{ const ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
@@ -1366,6 +1479,7 @@ function renderSusp(){
   $('#v-susp').innerHTML = `
     <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button></div>
     <h1>Suspensions</h1>
+    <button class="btn" data-act="go" data-v="fines">Fines owed ›</button>
     <p class="mute" style="margin:0;font-size:13px">Teams are matched by the name you type for each game.</p>
     <section class="card"><h2>Red cards</h2>
     ${bans.length ? bans.map(b=>{ const t = teamOf(b.g, b.e.side); const nm = playerName(b.g, b.e.side, b.num);
@@ -1377,6 +1491,65 @@ function renderSusp(){
     <section class="card"><h2>Yellow card watch (limit ${yl})</h2>
       ${watch.length ? watch.map(w=>`<div><span class="sw" style="background:${w.t.color}"></span> ${esc(w.t.name)} ${esc(numLabel(w.num))} ${esc(w.nm)} · <b>${w.c}</b> yellow${w.c>1?'s':''}</div>`).join('') : '<p class="mute" style="margin:0">Nobody close to the limit.</p>'}
       <p class="mute" style="margin:0;font-size:13px">A second yellow in one game counts as a red, not toward this total.</p></section>`;
+}
+
+/* ================= Fines ================= */
+/* One line per card. A second yellow in one game counts as one red (the yellow that went with it is not charged).
+   High school teams (names ending in "(B)" or "(G)") are left out unless you turn them on. */
+function fineTeamOn(key){ const s = S.settings; if((s.fineOn||[]).includes(key)) return true; if((s.fineOff||[]).includes(key)) return false; return !/\((b|g)\)\s*$/i.test(key); }
+function fineCards(){
+  const teams = {};
+  for(const g of [...S.games].sort((a,b)=>kickTime(a)-kickTime(b))){
+    if(g.status==='setup' || g.pensOnly) continue;
+    for(const e of g.events){
+      if(e.type==='red' || (e.type==='yellow' && !e.grp)){
+        const key = teamKey(g, e.side); const t = teamOf(g, e.side);
+        const T = teams[key] || (teams[key] = {key, name:t.name, color:t.color, cards:[]}); T.name = t.name; T.color = t.color;
+        T.cards.push({g, e});
+      }
+    }
+  }
+  return Object.values(teams);
+}
+const money = n => '$' + (Math.round(n*100)/100).toString();
+function fineSum(cards){
+  const s = S.settings, y = cards.filter(c=>c.e.type==='yellow').length, r = cards.filter(c=>c.e.type==='red').length;
+  const parts = [], amt = y*(s.fineY||0) + r*(s.fineR||0);
+  if(y) parts.push(s.fineY ? `${y} yellow × ${money(s.fineY)} = ${money(y*s.fineY)}` : `${y} yellow`);
+  if(r) parts.push(s.fineR ? `${r} red × ${money(s.fineR)} = ${money(r*s.fineR)}` : `${r} red`);
+  return {y, r, amt, txt:parts.join(' + ')};
+}
+function cardLabel(c){ const nm = c.e.num ? (playerName(c.g, c.e.side, c.e.num) || nameIn(teamKey(c.g, c.e.side), c.e.num)) : ''; return `${c.e.type==='red'?'Red':'Yellow'} ${numLabel(c.e.num||'?')}${nm?' '+nm:''} · ${fmtDate(c.g.date)}${c.e.reason?' · '+c.e.reason:''}`; }
+function renderFines(){
+  const s = S.settings; const all = fineCards();
+  const on = all.filter(t=>fineTeamOn(t.key)), off = all.filter(t=>!fineTeamOn(t.key));
+  const owed = on.map(t=>({...t, unpaid:t.cards.filter(c=>!c.e.paid), paid:t.cards.filter(c=>c.e.paid)})).sort((a,b)=>fineSum(b.unpaid).amt-fineSum(a.unpaid).amt || b.unpaid.length-a.unpaid.length);
+  const total = owed.reduce((a,t)=>a+fineSum(t.unpaid).amt, 0);
+  $('#v-fines').innerHTML = `
+    <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button><button class="btn sm pri" data-act="copyFines">Copy fines list</button></div>
+    <h1>Fines</h1>
+    <section class="card"><h2>Fine per card</h2>
+      <div class="row2"><label class="f">Yellow ($)<input type="number" id="fY" inputmode="decimal" value="${s.fineY||''}" placeholder="not set"></label><label class="f">Red ($)<input type="number" id="fR" inputmode="decimal" value="${s.fineR||''}" placeholder="not set"></label></div>
+      <p class="mute" style="margin:0;font-size:13px">A second yellow counts as one red. Tap a card when the team pays.</p></section>
+    ${owed.length ? owed.map(t=>{ const u = fineSum(t.unpaid);
+      return `<section class="card"><div style="display:flex;align-items:center;gap:8px"><span class="sw" style="background:${t.color}"></span><b style="flex:1">${esc(t.name)}</b><b style="font:800 24px var(--f-num)">${s.fineY||s.fineR ? money(u.amt) : t.unpaid.length+' card'+(t.unpaid.length===1?'':'s')}</b></div>
+        ${u.txt ? `<div class="mute" style="font-size:13px">${esc(u.txt)}</div>` : '<div class="mute" style="font-size:13px">All paid</div>'}
+        ${t.cards.map(c=>`<button class="ev" data-act="finePaid" data-gid="${c.g.id}" data-id="${c.e.id}" style="--cb:${c.e.type==='red'?'var(--red)':'var(--yel)'};${c.e.paid?'opacity:.5':''}"><span class="tx">${esc(cardLabel(c))}</span><span class="tag ${c.e.paid?'final':'live'}">${c.e.paid?'Paid':'Owes'}</span></button>`).join('')}
+        <button class="btn sm" data-act="fineTeam" data-k="${esc(t.key)}" data-v="0">Not a league team · leave out</button></section>`; }).join('')
+      : '<p class="mute">No cards yet.</p>'}
+    ${owed.length && (s.fineY||s.fineR) ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Total owed ${money(total)}</p>` : ''}
+    ${off.length ? `<section class="card"><h2>Left out</h2>${off.map(t=>`<div style="display:flex;align-items:center;gap:8px"><span class="sw" style="background:${t.color}"></span><span style="flex:1">${esc(t.name)} · ${t.cards.length} card${t.cards.length===1?'':'s'}</span><button class="btn sm" data-act="fineTeam" data-k="${esc(t.key)}" data-v="1">Count</button></div>`).join('')}</section>` : ''}`;
+}
+function finesText(){
+  const s = S.settings; const owed = fineCards().filter(t=>fineTeamOn(t.key)).map(t=>({...t, unpaid:t.cards.filter(c=>!c.e.paid)})).filter(t=>t.unpaid.length);
+  const L = [`FINES OWED – ${fmtDateLong(todayStr())}`];
+  if(s.fineY || s.fineR) L.push(`Yellow ${s.fineY?money(s.fineY):'–'} · Red ${s.fineR?money(s.fineR):'–'}`);
+  if(!owed.length){ L.push('', 'Nothing owed.'); return L.join('\n'); }
+  let total = 0;
+  for(const t of owed){ const u = fineSum(t.unpaid); total += u.amt;
+    L.push('', `${t.name}${s.fineY||s.fineR?': '+money(u.amt):''}`, `  ${u.txt}`, ...t.unpaid.map(c=>'  '+cardLabel(c))); }
+  if(s.fineY || s.fineR) L.push('', `TOTAL: ${money(total)}`);
+  return L.join('\n');
 }
 
 /* ================= Teams ================= */
@@ -1469,7 +1642,11 @@ const ACT = {
   noteFor: () => { const {side, num} = sheetCtx; closeSheet(); noteSheet(side, num); },
   noteReport: () => noteSheet(null, null),
   saveNote: saveNote,
-  reason: el => { const g = liveGame(); const e = g && reasonFor && g.events.find(x=>x.id===reasonFor.id); if(e){ e.reason = el.dataset.r; touchGame(g); } reasonFor = null; if(flash) flash.until = Date.now()+1500; renderLive(); },
+  reason: el => { const g = liveGame(); const e = g && reasonFor && g.events.find(x=>x.id===reasonFor.id); if(e){ e.reason = el.dataset.r; touchGame(g); S.settings.lastReason = el.dataset.r; touchMeta(); } reasonFor = null; if(flash) flash.until = Date.now()+1500; renderLive(); },
+  voice: () => startVoice(),
+  copyFines: () => copyText(finesText()),
+  finePaid: el => { const g = gameById(el.dataset.gid); const e = g && g.events.find(x=>x.id===el.dataset.id); if(!e) return; e.paid = !e.paid; touchGame(g); renderFines(); },
+  fineTeam: el => { const k = el.dataset.k, s = S.settings; s.fineOn = (s.fineOn||[]).filter(x=>x!==k); s.fineOff = (s.fineOff||[]).filter(x=>x!==k); (el.dataset.v==='1' ? s.fineOn : s.fineOff).push(k); touchMeta(); renderFines(); },
   addPlayer: el => addPlayerSheet(el.dataset.side),
   key: el => { const k = el.dataset.k; if(k==='del') sheetCtx.val = sheetCtx.val.slice(0,-1); else if(sheetCtx.val.length<3) sheetCtx.val += k; $('#kdisp').innerHTML = sheetCtx.val ? '#'+sheetCtx.val : '&nbsp;'; },
   addNumOk: el => addNumOk(el.dataset.type),
@@ -1501,7 +1678,7 @@ const ACT = {
       tm:{A:{name:A, color:sheetCtx.cA, players:{}}, B:{name:B, color:sheetCtx.cB, players:{}}}, names:{A, B}, colors:{A:sheetCtx.cA, B:sheetCtx.cB},
       cfg:{halfLen:40, breakAt:0, breakLen:5, htLen:15}, events:[], hidden:{A:[],B:[]}, pens:{first:null, kicks:[]}};
     S.games.push(g); touchGame(g); closeSheet(); go('pens', g.id); },
-  pensFromLive: () => { closeSheet(); confirmSheet('End the game now and go to the penalty shootout?', 'End game & penalties', () => { const g = liveGame(); if(!g) return; g.clock.i = g.segs.length-1; endPeriod(g); go('pens', g.id); }); },
+  pensFromLive: () => { closeSheet(); confirmSheet('End the game now and go to the penalty shootout?', 'End game & penalties', () => { const g = liveGame(); if(!g) return; g.clock.i = g.segs.length-1; endPeriod(g, {noCopy:true, noGo:true}); go('pens', g.id); }); },
   penFirst: el => { const g = gameById(viewArg); g.pens = g.pens || {first:null, kicks:[]}; g.pens.first = el.dataset.side; touchGame(g); renderPens(); },
   penFirstReset: () => { const g = gameById(viewArg); if(g.pens && !g.pens.kicks.length){ g.pens.first = null; touchGame(g); renderPens(); } },
   penFill: el => { const g = gameById(viewArg); const st = penState(g); const n = el.dataset.n; $('#pkNum').value = n; const k = [...g.pens.kicks].reverse().find(x=>x.side===st.next && x.num===n); $('#pkName').value = (k && k.name) || playerName(g, st.next, n) || ''; },
@@ -1569,8 +1746,29 @@ document.addEventListener('click', e=>{
   const a = e.target.closest('[data-act]'); if(!a) return;
   const fn = ACT[a.dataset.act]; if(fn){ e.preventDefault(); fn(a, e); }
 });
+/* hold-to-confirm buttons (Next): fill for 1 s, buzz, then it fires when you let go (letting go counts as a tap, so copying works) */
+const HOLD_MS = 1000; let hold = null;
+const HOLD = {next: nextAction};
+function holdReset(){ if(!hold) return; clearTimeout(hold.timer); hold.el.classList.remove('holding','ready'); const sm = hold.el.querySelector('small'); if(sm) sm.textContent = 'hold 1 sec'; hold = null; }
+document.addEventListener('pointerdown', e=>{
+  const h = e.target.closest('[data-hold]'); if(!h) return;
+  holdReset(); hold = {el:h, t0:Date.now(), ready:false};
+  h.classList.add('holding');
+  hold.timer = setTimeout(()=>{ if(!hold || !hold.el.isConnected) return; hold.ready = true; hold.el.classList.add('ready'); const sm = hold.el.querySelector('small'); if(sm) sm.textContent = 'let go ✓'; buzz([60]); }, HOLD_MS);
+});
+document.addEventListener('pointerup', e=>{
+  if(!hold) return; const h = hold;
+  const over = document.elementFromPoint(e.clientX, e.clientY); const still = over && over.closest('[data-hold]')===h.el;
+  const ok = h.ready && still && h.el.isConnected; const fn = HOLD[h.el.dataset.hold];
+  holdReset();
+  if(ok && fn) fn(h.el); else if(still && Date.now()-h.t0 < HOLD_MS) toast('Hold the button for 1 second');
+});
+document.addEventListener('pointercancel', holdReset);
+document.addEventListener('keydown', e=>{ const h = e.target.closest && e.target.closest('[data-hold]'); if(h && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); const fn = HOLD[h.dataset.hold]; fn && fn(h); } });
+
 document.addEventListener('change', e=>{
   if(e.target.id==='tlChk'){ S.settings.timeline2 = e.target.checked; touchMeta(); rerender(); }
+  if(e.target.id==='fY' || e.target.id==='fR'){ const v = parseFloat(e.target.value); S.settings[e.target.id==='fY'?'fineY':'fineR'] = isFinite(v) && v>0 ? v : 0; touchMeta(); renderFines(); }
   if(view==='setup' && ['sNameA','sNameB','sDate','sTime','sHalf','sBrAt','sBrLen','sHt'].includes(e.target.id)){
     readSetup();
     const side = e.target.id==='sNameA' ? 'A' : e.target.id==='sNameB' ? 'B' : null;
@@ -1595,6 +1793,19 @@ setInterval(()=>{
 mergePresets(); ensureReasons();
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
 if(liveGame()) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go('home');
+/* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
+function autoOpenCheck(){
+  if(liveGame() || view!=='home') return;
+  let seen = []; try{ seen = JSON.parse(sessionStorage.getItem('refAutoOpened')||'[]'); }catch(e){}
+  const now = Date.now(), today = todayStr();
+  const f = (S.schedule||[]).filter(x=>x.date===today && !x.gameId && x.time && !seen.includes(x.id)).sort((a,b)=>a.time.localeCompare(b.time))
+    .find(x=>{ const [h,m] = x.time.split(':').map(Number); const d = dateObj(today); d.setHours(h,m,0,0); return now >= d.getTime()-15*60000 && now <= d.getTime()+20*60000; });
+  if(!f) return;
+  seen.push(f.id); try{ sessionStorage.setItem('refAutoOpened', JSON.stringify(seen)); }catch(e){}
+  draft = null; newDraft(); fillFromFixture(f); go('setup'); toast('Next game filled in from your schedule');
+}
+autoOpenCheck();
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') autoOpenCheck(); });
 initCloud();
 </script>
 
