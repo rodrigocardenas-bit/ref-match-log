@@ -249,7 +249,7 @@ const COLORS = [
   ['Blue','#2563eb'],['White','#f5f5f5'],['Red','#dc2626'],['Black','#111827'],['Yellow','#facc15'],['Green','#16a34a'],['Orange','#f97316'],
   ['Purple','#7c3aed'],['Sky','#38bdf8'],['Maroon','#7f1d1d'],['Gray','#9ca3af'],['Pink','#ec4899'],['Navy','#1e3a8a'],['Teal','#0d9488']];
 const DEF = {halfLen:40, breakAt:20, breakLen:5, htLen:15, win:3, draw:1, loss:0, yellowLimit:3,
-  reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full', lastReason:'', fineY:0, fineR:0, fineOff:[], fineOn:[]};
+  reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full', lastReason:'', fineY:0, fineR:50, fineR2:25, fineOff:[], fineOn:[]};
 
 function defaultState(){
   return {v:1, settings:{...DEF}, teams:Array.from({length:9},(_,i)=>({id:'t'+(i+1), name:'Team '+(i+1), color:COLORS[i][1], players:{}})),
@@ -501,7 +501,7 @@ async function initCloud(){
     for(const g of S.games) if(!seen.has(g.id)) cloud.dirty.add('g_'+g.id);
     if(!seenMeta) cloud.dirty.add('meta');
     cloud.st = 'ok'; cloud.last = Date.now();
-    if(changed){ ensureReasons(); saveLocal(); rerender(); }
+    if(changed){ ensureReasons(); ensureFines(); saveLocal(); rerender(); }
     renderSync(); flush();
   }catch(e){ cloud.st = 'retry'; renderSync(); }
 }
@@ -1127,6 +1127,8 @@ const PRESET_SCHEDULE = [
   ['bg-1213a','2026-12-13','15:00','Muck City','Clewiston Tigers'], ['bg-1213b','2026-12-13','17:00','Cañeros','Duda'], ['bg-1213c','2026-12-13','19:00','Mauro','SNM'],
 ];
 const TEAM_COLORS = {'grenadye alaso':'#2563eb','clewiston tigers':'#dc2626','snm':'#f97316','muck city':'#facc15','duda':'#dc2626','mauro':'#111827','cañeros':'#f5f5f5','caneros':'#f5f5f5'};
+/* League fines (Dec 8): straight red $50, second-yellow red $25, no fine for a yellow. Set once; edit on the Fines screen. */
+function ensureFines(){ const s = S.settings; if(s.finesV2) return; s.fineR = 50; s.fineR2 = 25; s.fineY = 0; s.finesV2 = true; touchMeta(); }
 function ensureReasons(){
   // put the equipment reasons first, also for phones that saved the old list
   const r = S.settings.reasons || []; const want = ['No shin guards','Equipment'];
@@ -1502,7 +1504,7 @@ function fineCards(){
   for(const g of [...S.games].sort((a,b)=>kickTime(a)-kickTime(b))){
     if(g.status==='setup' || g.pensOnly) continue;
     for(const e of g.events){
-      if(e.type==='red' || (e.type==='yellow' && !e.grp)){
+      if(e.type==='red' || (e.type==='yellow' && !e.grp && S.settings.fineY>0)){   // yellows only when a yellow has a fine
         const key = teamKey(g, e.side); const t = teamOf(g, e.side);
         const T = teams[key] || (teams[key] = {key, name:t.name, color:t.color, cards:[]}); T.name = t.name; T.color = t.color;
         T.cards.push({g, e});
@@ -1512,14 +1514,18 @@ function fineCards(){
   return Object.values(teams);
 }
 const money = n => '$' + (Math.round(n*100)/100).toString();
+const anyFine = () => !!(S.settings.fineY || S.settings.fineR || S.settings.fineR2);
+/* straight red = fineR ($50), red from a second yellow = fineR2 ($25), yellow = fineY (0 = no fine) */
 function fineSum(cards){
-  const s = S.settings, y = cards.filter(c=>c.e.type==='yellow').length, r = cards.filter(c=>c.e.type==='red').length;
-  const parts = [], amt = y*(s.fineY||0) + r*(s.fineR||0);
-  if(y) parts.push(s.fineY ? `${y} yellow × ${money(s.fineY)} = ${money(y*s.fineY)}` : `${y} yellow`);
-  if(r) parts.push(s.fineR ? `${r} red × ${money(s.fineR)} = ${money(r*s.fineR)}` : `${r} red`);
-  return {y, r, amt, txt:parts.join(' + ')};
+  const s = S.settings;
+  const y = cards.filter(c=>c.e.type==='yellow').length, r = cards.filter(c=>c.e.type==='red' && !c.e.grp).length, r2 = cards.filter(c=>c.e.type==='red' && c.e.grp).length;
+  const amt = y*(s.fineY||0) + r*(s.fineR||0) + r2*(s.fineR2||0);
+  const part = (n, word, fee) => !n ? null : fee ? `${n} ${word} × ${money(fee)} = ${money(n*fee)}` : `${n} ${word}`;
+  const parts = [part(r,'red',s.fineR), part(r2,'2nd-yellow red',s.fineR2), part(y,'yellow',s.fineY)].filter(Boolean);
+  return {y, r, r2, amt, txt:parts.join(' + ')};
 }
-function cardLabel(c){ const nm = c.e.num ? (playerName(c.g, c.e.side, c.e.num) || nameIn(teamKey(c.g, c.e.side), c.e.num)) : ''; return `${c.e.type==='red'?'Red':'Yellow'} ${numLabel(c.e.num||'?')}${nm?' '+nm:''} · ${fmtDate(c.g.date)}${c.e.reason?' · '+c.e.reason:''}`; }
+function cardLabel(c){ const nm = c.e.num ? (playerName(c.g, c.e.side, c.e.num) || nameIn(teamKey(c.g, c.e.side), c.e.num)) : ''; const kind = c.e.type==='red' ? (c.e.grp ? '2nd-yellow red' : 'Red') : 'Yellow';
+  return `${kind} ${numLabel(c.e.num||'?')}${nm?' '+nm:''} · ${fmtDate(c.g.date)}${c.e.reason && !c.e.grp?' · '+c.e.reason:''}`; }
 function renderFines(){
   const s = S.settings; const all = fineCards();
   const on = all.filter(t=>fineTeamOn(t.key)), off = all.filter(t=>!fineTeamOn(t.key));
@@ -1529,26 +1535,26 @@ function renderFines(){
     <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button><button class="btn sm pri" data-act="copyFines">Copy fines list</button></div>
     <h1>Fines</h1>
     <section class="card"><h2>Fine per card</h2>
-      <div class="row2"><label class="f">Yellow ($)<input type="number" id="fY" inputmode="decimal" value="${s.fineY||''}" placeholder="not set"></label><label class="f">Red ($)<input type="number" id="fR" inputmode="decimal" value="${s.fineR||''}" placeholder="not set"></label></div>
-      <p class="mute" style="margin:0;font-size:13px">A second yellow counts as one red. Tap a card when the team pays.</p></section>
+      <div class="form3" style="grid-template-columns:repeat(3,1fr)"><label class="f">Red ($)<input type="number" id="fR" inputmode="decimal" value="${s.fineR||''}" placeholder="none"></label><label class="f">2nd-yellow red ($)<input type="number" id="fR2" inputmode="decimal" value="${s.fineR2||''}" placeholder="none"></label><label class="f">Yellow ($)<input type="number" id="fY" inputmode="decimal" value="${s.fineY||''}" placeholder="none"></label></div>
+      <p class="mute" style="margin:0;font-size:13px">A second yellow is charged once, at the 2nd-yellow red price. Tap a card when the team pays.</p></section>
     ${owed.length ? owed.map(t=>{ const u = fineSum(t.unpaid);
-      return `<section class="card"><div style="display:flex;align-items:center;gap:8px"><span class="sw" style="background:${t.color}"></span><b style="flex:1">${esc(t.name)}</b><b style="font:800 24px var(--f-num)">${s.fineY||s.fineR ? money(u.amt) : t.unpaid.length+' card'+(t.unpaid.length===1?'':'s')}</b></div>
+      return `<section class="card"><div style="display:flex;align-items:center;gap:8px"><span class="sw" style="background:${t.color}"></span><b style="flex:1">${esc(t.name)}</b><b style="font:800 24px var(--f-num)">${anyFine() ? money(u.amt) : t.unpaid.length+' card'+(t.unpaid.length===1?'':'s')}</b></div>
         ${u.txt ? `<div class="mute" style="font-size:13px">${esc(u.txt)}</div>` : '<div class="mute" style="font-size:13px">All paid</div>'}
         ${t.cards.map(c=>`<button class="ev" data-act="finePaid" data-gid="${c.g.id}" data-id="${c.e.id}" style="--cb:${c.e.type==='red'?'var(--red)':'var(--yel)'};${c.e.paid?'opacity:.5':''}"><span class="tx">${esc(cardLabel(c))}</span><span class="tag ${c.e.paid?'final':'live'}">${c.e.paid?'Paid':'Owes'}</span></button>`).join('')}
         <button class="btn sm" data-act="fineTeam" data-k="${esc(t.key)}" data-v="0">Not a league team · leave out</button></section>`; }).join('')
       : '<p class="mute">No cards yet.</p>'}
-    ${owed.length && (s.fineY||s.fineR) ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Total owed ${money(total)}</p>` : ''}
+    ${owed.length && anyFine() ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Total owed ${money(total)}</p>` : ''}
     ${off.length ? `<section class="card"><h2>Left out</h2>${off.map(t=>`<div style="display:flex;align-items:center;gap:8px"><span class="sw" style="background:${t.color}"></span><span style="flex:1">${esc(t.name)} · ${t.cards.length} card${t.cards.length===1?'':'s'}</span><button class="btn sm" data-act="fineTeam" data-k="${esc(t.key)}" data-v="1">Count</button></div>`).join('')}</section>` : ''}`;
 }
 function finesText(){
   const s = S.settings; const owed = fineCards().filter(t=>fineTeamOn(t.key)).map(t=>({...t, unpaid:t.cards.filter(c=>!c.e.paid)})).filter(t=>t.unpaid.length);
   const L = [`FINES OWED – ${fmtDateLong(todayStr())}`];
-  if(s.fineY || s.fineR) L.push(`Yellow ${s.fineY?money(s.fineY):'–'} · Red ${s.fineR?money(s.fineR):'–'}`);
+  if(anyFine()) L.push(`Red ${s.fineR?money(s.fineR):'–'} · 2nd-yellow red ${s.fineR2?money(s.fineR2):'–'} · Yellow ${s.fineY?money(s.fineY):'none'}`);
   if(!owed.length){ L.push('', 'Nothing owed.'); return L.join('\n'); }
   let total = 0;
   for(const t of owed){ const u = fineSum(t.unpaid); total += u.amt;
-    L.push('', `${t.name}${s.fineY||s.fineR?': '+money(u.amt):''}`, `  ${u.txt}`, ...t.unpaid.map(c=>'  '+cardLabel(c))); }
-  if(s.fineY || s.fineR) L.push('', `TOTAL: ${money(total)}`);
+    L.push('', `${t.name}${anyFine()?': '+money(u.amt):''}`, `  ${u.txt}`, ...t.unpaid.map(c=>'  '+cardLabel(c))); }
+  if(anyFine()) L.push('', `TOTAL: ${money(total)}`);
   return L.join('\n');
 }
 
@@ -1768,7 +1774,7 @@ document.addEventListener('keydown', e=>{ const h = e.target.closest && e.target
 
 document.addEventListener('change', e=>{
   if(e.target.id==='tlChk'){ S.settings.timeline2 = e.target.checked; touchMeta(); rerender(); }
-  if(e.target.id==='fY' || e.target.id==='fR'){ const v = parseFloat(e.target.value); S.settings[e.target.id==='fY'?'fineY':'fineR'] = isFinite(v) && v>0 ? v : 0; touchMeta(); renderFines(); }
+  if(['fY','fR','fR2'].includes(e.target.id)){ const v = parseFloat(e.target.value); S.settings[{fY:'fineY',fR:'fineR',fR2:'fineR2'}[e.target.id]] = isFinite(v) && v>0 ? v : 0; touchMeta(); renderFines(); }
   if(view==='setup' && ['sNameA','sNameB','sDate','sTime','sHalf','sBrAt','sBrLen','sHt'].includes(e.target.id)){
     readSetup();
     const side = e.target.id==='sNameA' ? 'A' : e.target.id==='sNameB' ? 'B' : null;
@@ -1790,7 +1796,7 @@ setInterval(()=>{
 }, 250);
 
 /* ================= Boot ================= */
-mergePresets(); ensureReasons();
+mergePresets(); ensureReasons(); ensureFines();
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
 if(liveGame()) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go('home');
 /* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
