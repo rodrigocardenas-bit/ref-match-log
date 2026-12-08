@@ -298,6 +298,7 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = fals
 
 /* ================= Scores & stats ================= */
 function score(g, upToHalf){
+  if(g.forfeit) return g.forfeit.winner==='A' ? [3,0] : [0,3];   // no-show: the team that came wins 3-0
   let a=0, b=0;
   for(const e of g.events){ if(e.type!=='goal') continue; if(upToHalf && e.half>upToHalf) continue; const s = e.og ? other(e.side) : e.side; s==='A' ? a++ : b++; }
   return [a,b];
@@ -560,6 +561,8 @@ function renderHome(){
       ${todays.length ? todays.map(gameRow).join('') : '<p class="mute" style="margin:0">No games yet today.</p>'}
       ${todays.length ? `<div class="row2"><button class="btn pri" data-act="sendDay" data-date="${today}">Send today's report</button><button class="btn" data-act="copyDay" data-date="${today}">Copy today's report</button></div>` : ''}
     </section>
+    <section class="card"><h2>League message · results, standings, bans, fines</h2>
+      <div class="row2"><button class="btn pri" data-act="sendLeague">Send league message</button><button class="btn" data-act="copyLeague">Copy</button></div></section>
     ${comingUpHTML()}
     <nav class="nav">
       <button class="btn" data-act="go" data-v="standings">Standings</button>
@@ -615,6 +618,12 @@ function warningsHTML(){
   }
   let h = items.length ? `<div class="warnbox"><h2 style="color:#ffb3b3">Suspended</h2>${items.join('')}</div>` : `<div class="warnbox ok">No suspended players found for these team names.</div>`;
   if(ys.length) h += `<div class="warnbox y"><h2 style="color:#ffe88a">Yellow card watch</h2>${ys.join('')}</div>`;
+  // unpaid fines: players whose team has not paid yet
+  const fs = [];
+  for(const side of ['A','B']){ const nm = draftName(side), key = nm.trim().toLowerCase(); if(!fineTeamOn(key)) continue;
+    const T = fineCards().find(t=>t.key===key); if(!T) continue;
+    for(const c of T.cards.filter(c=>!c.e.paid)){ const amt = fineSum([c]).amt; if(amt>0) fs.push(`<div><b>${esc(nm)} ${esc(numLabel(c.e.num||'?'))}${(()=>{const p=nameIn(key,c.e.num); return p?' '+esc(p):'';})()}</b> owes ${money(amt)} · ${c.e.type==='red'?(c.e.grp?'2nd-yellow red':'red'):'yellow'} ${esc(fmtDate(c.g.date))}</div>`); } }
+  if(fs.length) h += `<div class="warnbox"><h2 style="color:#ffb3b3">Unpaid fines</h2>${fs.join('')}<span class="mute" style="font-size:13px">Mark paid on the Fines screen.</span></div>`;
   return h;
 }
 function renderSetup(){
@@ -645,7 +654,8 @@ function renderSetup(){
       <p class="mute" style="margin:0;font-size:13px">Water break at 0 = no water break.</p>
     </section>
     <button class="btn big pri" data-act="kickoff" data-mode="now">Kick off now</button>
-    <button class="btn" data-act="kickoff" data-mode="sched">Kicked off at the scheduled time (${fmt12(draft.sched)})</button>`;
+    <button class="btn" data-act="kickoff" data-mode="sched">Kicked off at the scheduled time (${fmt12(draft.sched)})</button>
+    <button class="btn danger" data-act="noShow">A team did not show (3–0)</button>`;
 }
 function readSetup(){
   draft.date = $('#sDate').value || todayStr(); draft.sched = $('#sTime').value;
@@ -675,6 +685,44 @@ function kickoff(mode){
   advance(g, Date.now());
   touchMeta(); touchGame(g); buzz([200]);
   go('live');
+}
+
+/* No-show: saved straight away as a final 3-0 for the team that came */
+function forfeitGame(winner){
+  for(const s of ['A','B']) draft.tm[s].name = draftName(s);
+  if(draft.tm.A.name.toLowerCase()===draft.tm.B.name.toLowerCase()){ toast('Give the two teams different names'); return; }
+  const g = draft; draft = null;
+  g.names = {A:g.tm.A.name, B:g.tm.B.name}; g.colors = {A:g.tm.A.color, B:g.tm.B.color};
+  g.cfg = effectiveCfg(g); g.segs = []; g.clock = {i:0, start:0, paused:0, pauseAt:null, add:0, al:{}};
+  let k = Date.now(); if(g.sched){ const [h,m] = g.sched.split(':').map(Number); const d = dateObj(g.date); d.setHours(h,m,0,0); k = d.getTime(); }
+  g.kickoff = k; g.status = 'final'; g.endedAt = Date.now(); g.forfeit = {winner};
+  g.events.push({id:uid(), type:'note', text:`No-show: ${teamOf(g,other(winner)).name} did not show. ${teamOf(g,winner).name} wins 3-0.`, half:1, min:"0'", n:0, at:k});
+  S.games.push(g);
+  if(g.fixtureId){ const f = (S.schedule||[]).find(x=>x.id===g.fixtureId); if(f) f.gameId = g.id; }
+  touchMeta(); touchGame(g); buzz([200]);
+  autoCopyFinal(g); go('report', g.id);
+}
+
+/* Sunday night message for the league: last game day's results, standings, top scorers, who sits out next game, fines owed.
+   Only league teams (same rule as Fines: high school "(B)"/"(G)" teams are left out). */
+function leagueText(){
+  const lg = g => fineTeamOn(teamKey(g,'A')) && fineTeamOn(teamKey(g,'B'));
+  const fs = finals().filter(lg);
+  if(!fs.length) return 'LEAGUE UPDATE\nNo league games yet.';
+  const day = fs[fs.length-1].date; const s = S.settings;
+  const L = [`LEAGUE UPDATE – ${fmtDateLong(day)}`, '', 'RESULTS'];
+  for(const g of fs.filter(g=>g.date===day)){ const [a,b] = score(g); L.push(`${teamOf(g,'A').name} ${a} - ${b} ${teamOf(g,'B').name}${g.forfeit?' (no-show)':''}`); }
+  const rows = standings().filter(r=>fineTeamOn(r.k));
+  L.push('', `STANDINGS (win ${s.win}, tie ${s.draw})`);
+  rows.forEach((r,i)=>{ const gd = r.GF-r.GA; L.push(`${i+1}. ${r.t.name} – ${r.Pts} pts (${r.P} played, ${r.W}-${r.D}-${r.L}, GD ${gd>0?'+':''}${gd})`); });
+  const ts = topScorers().filter(x=>fineTeamOn(x.k)).slice(0,5);
+  if(ts.length){ L.push('', 'TOP SCORERS'); ts.forEach(x=>L.push(`${x.t.name} ${numLabel(x.num)}${x.nm?' '+x.nm:''} – ${x.n}`)); }
+  const bans = allBans().filter(b=>b.left>0 && fineTeamOn(b.key));
+  L.push('', 'SUSPENDED NEXT GAME'); if(!bans.length) L.push('Nobody');
+  for(const b of bans){ const nm = playerName(b.g, b.e.side, b.num) || nameIn(b.key, b.num); L.push(`${teamOf(b.g,b.e.side).name} ${numLabel(b.num)}${nm?' '+nm:''} – ${b.left} game${b.left>1?'s':''} left (red ${fmtDate(b.g.date)})`); }
+  const owed = fineCards().filter(t=>fineTeamOn(t.key)).map(t=>({t, u:fineSum(t.cards.filter(c=>!c.e.paid))})).filter(x=>x.u.amt>0);
+  if(owed.length){ const tot = owed.reduce((a,x)=>a+x.u.amt,0); L.push('', 'FINES OWED'); owed.forEach(x=>L.push(`${x.t.name}: ${money(x.u.amt)}`)); L.push(`Total: ${money(tot)}`); }
+  return L.join('\n');
 }
 
 /* ================= Live screen ================= */
@@ -1336,7 +1384,38 @@ function cardLines(g, side){
   return g.events.filter(e=>(e.type==='yellow'||e.type==='red') && e.side===side).sort((a,b)=>a.at-b.at)
     .map(e=>{ const nm = e.num ? playerName(g, side, e.num) : ''; return `  ${e.type==='yellow'?'Yellow':'RED'} ${numLabel(e.num||'?')}${nm?' '+nm:''}${e.reason?' ('+e.reason+')':''}${e.type==='red'&&e.ban!=null&&e.ban>0?' – ban '+e.ban+' game'+(e.ban===1?'':'s'):''}`; });
 }
-function gameText(g){ if(g.pensOnly) return pensOnlyText(g); return S.settings.reportStyle==='short' ? shortGameText(g) : fullGameText(g); }
+function gameText(g){ if(g.pensOnly) return pensOnlyText(g); if(g.forfeit) return forfeitText(g); const st = S.settings.reportStyle;
+  return st==='short' ? shortGameText(g) : st==='copa' ? copaText(g) : fullGameText(g); }
+function forfeitText(g){
+  const w = teamOf(g, g.forfeit.winner), l = teamOf(g, other(g.forfeit.winner)); const [a,b] = score(g);
+  return [`${fmtDateLong(g.date)} · ${g.kickoff?fmtTOD(g.kickoff):fmt12(g.sched)}`, `${teamOf(g,'A').name} ${a} - ${b} ${teamOf(g,'B').name}`, `NO-SHOW: ${l.name} did not show. ${w.name} wins 3-0 by default.`].join('\n');
+}
+/* Copa Fácil: one block per team, one line per player with everything he did, so it can be typed player by player */
+function copaText(g){
+  const [a,b] = score(g); const L = [`${fmtDateLong(g.date)} · ${g.kickoff?fmtTOD(g.kickoff):fmt12(g.sched)}`, `${teamOf(g,'A').name} ${a} - ${b} ${teamOf(g,'B').name}`];
+  const pt = penText(g); if(pt) L.push(pt.head);
+  for(const [s,n] of [['A',a],['B',b]]){
+    const t = teamOf(g, s); const pl = {};
+    const P = num => pl[num] || (pl[num] = {g:0, pk:0, y:0, r:0, r2:0});
+    for(const e of g.events){ if(e.side!==s || !e.num) continue;
+      if(e.type==='goal' && !e.og){ P(e.num).g++; if(e.pk) P(e.num).pk++; }
+      else if(e.type==='yellow' && !e.grp) P(e.num).y++;
+      else if(e.type==='red'){ if(e.grp) P(e.num).r2++; else P(e.num).r++; } }
+    L.push('', `${t.name.toUpperCase()} – ${n}`);
+    const nums = Object.keys(pl).sort(sortNums);
+    for(const num of nums){ const x = pl[num], nm = playerName(g, s, num), bits = [];
+      if(x.g) bits.push(`${x.g} goal${x.g>1?'s':''}${x.pk?' ('+x.pk+' PK)':''}`);
+      if(x.y) bits.push(x.y>1 ? x.y+' yellows' : 'yellow');
+      if(x.r2) bits.push('2 yellows = red');
+      if(x.r) bits.push('red');
+      L.push(`  ${numLabel(num)}${nm?' '+nm:''}: ${bits.join(', ')}`); }
+    const og = g.events.filter(e=>e.type==='goal' && e.og && other(e.side)===s).length;
+    if(og) L.push(`  Own goal${og>1?'s':''} (by ${teamOf(g,other(s)).name}): ${og}`);
+    if(!nums.length && !og) L.push('  nothing');
+  }
+  if(pt) L.push('', ...pt.rows);
+  return L.join('\n');
+}
 function penText(g){
   if(!g.pens || !g.pens.first || !g.pens.kicks.length) return null;
   const st = penState(g); const A = teamOf(g,'A'), B = teamOf(g,'B');
@@ -1418,17 +1497,18 @@ function renderReport(){
   const nf = g.status==='final' && g.date===todayStr() ? nextFixtureToday(g.date) : null;
   const nfHTML = nf ? `<button class="btn big pri" data-act="schedStart" data-id="${nf.id}" style="display:flex;flex-direction:column;gap:2px">Start next game ›<span style="font:700 15px var(--f-ui)">${nf.time?esc(fmt12(nf.time))+' · ':''}${esc(nf.A)} vs ${esc(nf.B)}</span></button>` : '';
   $('#v-report').innerHTML = `
-    <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button>${g.status==='live'?'<button class="btn sm" data-act="openLive">Back to clock</button>':'<button class="btn sm" data-act="reopen">Reopen game</button>'}</div>
+    <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button>${g.status==='live'?'<button class="btn sm" data-act="openLive">Back to clock</button>':g.forfeit?'':'<button class="btn sm" data-act="reopen">Reopen game</button>'}</div>
     ${acHTML}${nfHTML}
     <div class="final"><div class="fteam" style="--cb:${A.color};--cf:${textOn(A.color)}">${esc(A.name)}</div><div class="fscore">${a}–${b}</div><div class="fteam" style="--cb:${B.color};--cf:${textOn(B.color)}">${esc(B.name)}</div></div>
-    <p class="mute center" style="margin:0">Halftime ${ha}–${hb} · ${esc(fmtDateLong(g.date))} · ${g.kickoff?fmtTOD(g.kickoff):''}${g.status==='live'?' · in progress':''}</p>
-    ${(()=>{ const ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
+    ${g.forfeit ? `<div class="warnbox y"><b>No-show</b>${esc(teamOf(g,other(g.forfeit.winner)).name)} did not show · ${esc(teamOf(g,g.forfeit.winner).name)} wins 3–0</div>` : ''}
+    <p class="mute center" style="margin:0">${g.forfeit?'':`Halftime ${ha}–${hb} · `}${esc(fmtDateLong(g.date))} · ${g.kickoff?fmtTOD(g.kickoff):''}${g.status==='live'?' · in progress':''}</p>
+    ${g.forfeit ? '' : (()=>{ const ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
       return (ps ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Penalties ${ps.goals.A}–${ps.goals.B}${ps.winner?' · '+esc(teamOf(g,ps.winner).name)+' wins':' · not finished'}</p>` : '')
         + `<button class="btn ${a===b && !ps ? 'pri' : ''}" data-act="openPens">${g.pens && g.pens.first ? 'Open penalty shootout' : 'Penalty shootout'}</button>`; })()}
     ${banHTML}
     <section class="card"><h2>Report text</h2>
-      <div class="pill"><button class="${S.settings.reportStyle!=='short'?'on':''}" data-act="repStyle" data-s="full">Full report</button><button class="${S.settings.reportStyle==='short'?'on':''}" data-act="repStyle" data-s="short">Short list</button></div>
-      ${S.settings.reportStyle!=='short' ? `<label class="chk"><input type="checkbox" id="tlChk" ${S.settings.timeline2?'checked':''}> Include minute-by-minute timeline</label>` : ''}
+      <div class="pill">${[['full','Full report'],['short','Short list'],['copa','Copa Fácil']].map(([k,l])=>`<button class="${(S.settings.reportStyle||'full')===k?'on':''}" data-act="repStyle" data-s="${k}">${l}</button>`).join('')}</div>
+      ${(S.settings.reportStyle||'full')==='full' && !g.forfeit ? `<label class="chk"><input type="checkbox" id="tlChk" ${S.settings.timeline2?'checked':''}> Include minute-by-minute timeline</label>` : ''}
       <pre class="rep">${esc(gameText(g))}</pre>
       <div class="row2"><button class="btn pri" data-act="sendDay" data-date="${g.date}">Send all games ${esc(fmtDate(g.date))}</button><button class="btn" data-act="sendGame">Send this game</button></div>
       <div class="row2"><button class="btn" data-act="copyDay" data-date="${g.date}">Copy all games</button><button class="btn" data-act="copyGame">Copy this game</button></div></section>
@@ -1444,7 +1524,7 @@ function standings(){
     const [a,b] = score(g);
     for(const [side,gf,ga] of [['A',a,b],['B',b,a]]){
       const t = teamOf(g, side), k = teamKey(g, side);
-      const r = rows[k] || (rows[k] = {P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0}); r.t = {name:t.name, color:t.color};
+      const r = rows[k] || (rows[k] = {k, P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0}); r.t = {name:t.name, color:t.color};
       r.P++; r.GF += gf; r.GA += ga;
       if(gf>ga){ r.W++; r.Pts += s.win; } else if(gf===ga){ r.D++; r.Pts += s.draw; } else { r.L++; r.Pts += s.loss; }
     }
@@ -1454,7 +1534,7 @@ function standings(){
 function topScorers(){
   const m = {};
   for(const g of finals()) for(const e of g.events){ if(e.type!=='goal' || e.og || !e.num) continue; const t = teamOf(g, e.side); const k = teamKey(g, e.side)+'|'+e.num;
-    m[k] = m[k] || {num:e.num, n:0, nm:''}; m[k].n++; m[k].t = {name:t.name, color:t.color}; m[k].nm = playerName(g, e.side, e.num) || m[k].nm; }
+    m[k] = m[k] || {k:teamKey(g, e.side), num:e.num, n:0, nm:''}; m[k].n++; m[k].t = {name:t.name, color:t.color}; m[k].nm = playerName(g, e.side, e.num) || m[k].nm; }
   return Object.values(m).sort((a,b)=>b.n-a.n).slice(0,15);
 }
 function renderStandings(){
@@ -1633,6 +1713,12 @@ const ACT = {
   openLive: () => go('live'),
   openGame: el => { const g = gameById(el.dataset.id); if(!g) return; if(g.pensOnly){ go('pens', g.id); return; } if(g.status==='live'){ S.liveId = g.id; go('live'); } else go('report', g.id); },
   kickoff: el => kickoff(el.dataset.mode),
+  noShow: () => { readSetup(); openSheet(`<h3>Which team did NOT show?</h3><p class="mute" style="margin:0">The other team wins 3–0 and the game is saved as final.</p>
+      ${['A','B'].map(s=>`<button class="btn big" data-act="noShowPick" data-side="${s}" style="background:${draft.tm[s].color};color:${textOn(draft.tm[s].color)}">${esc(draftName(s))} did not show</button>`).join('')}
+      <button class="btn" data-act="closeSheet">Cancel</button>`); },
+  noShowPick: el => { closeSheet(); forfeitGame(other(el.dataset.side)); },
+  copyLeague: () => copyText(leagueText()),
+  sendLeague: () => sendText(leagueText()),
   pause: () => { const g = liveGame(); const c = g.clock; const now = Date.now(); if(c.pauseAt){ c.paused += now - c.pauseAt; c.pauseAt = null; } else c.pauseAt = now; touchGame(g); renderClock(true); },
   plus1: () => { const g = liveGame(); g.clock.add += 60; touchGame(g); toast('+1 minute'); renderClock(true); },
   adj: el => { const g = liveGame(); g.clock.add += Number(el.dataset.s); touchGame(g); renderClock(true); toast((el.dataset.s>0?'+':'')+el.dataset.s+' s'); },
