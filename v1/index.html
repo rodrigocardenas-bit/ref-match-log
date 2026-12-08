@@ -142,6 +142,12 @@ textarea{min-height:90px;resize:vertical}
 .runline{font-size:13px;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}
 .runline b{color:var(--fg)}
 .resumeBig{flex:none;min-width:44%;height:54px;border-radius:10px;background:var(--goal);color:#05240f;font:800 26px var(--f-num);letter-spacing:.05em}
+.coin{width:min(220px,60vw);aspect-ratio:1;border-radius:50%;margin:6px auto;display:grid;place-items:center;align-content:center;gap:2px;color:#fff;border:6px solid rgba(255,255,255,.35);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.coin b{font:800 54px/1 var(--f-num);letter-spacing:.04em}
+.coin span{font:800 22px/1 var(--f-num);letter-spacing:.12em;opacity:.95}
+.coin.red{background:#dc2626}.coin.blue{background:#2563eb}
+.coin.spin{animation:coinspin .9s ease-out}
+@keyframes coinspin{0%{transform:rotateY(0) scale(.6)}70%{transform:rotateY(1440deg) scale(1.08)}100%{transform:rotateY(1800deg) scale(1)}}
 .koTag{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.3);font-size:16px;line-height:28px;padding:0;border:1px solid rgba(255,255,255,.35)}
 .subCtl{display:grid;grid-template-columns:34px 1fr 56px;gap:4px;align-items:center}
 .subCtl .subBtn{text-align:center;padding:6px 2px}
@@ -1273,10 +1279,19 @@ function clockSheet(){
     <div class="row2"><button class="btn" data-act="skipWB" ${waterBreaksLeft(g).length?'':'disabled style="opacity:.4"'}>Skip water break${waterBreaksLeft(g).length>1?'s':''}</button><button class="btn" data-act="addWB" ${halvesWithoutBreak(g).length?'':'disabled style="opacity:.4"'}>Add water break</button></div>
     <p class="mute" style="margin:0;font-size:12px">Skip removes the water breaks still to come. Add puts one at ${Math.round(breakPoint(g)/60)}' of each half still to play.</p>
     ${koRowsHTML(g)}
+    <button class="btn" data-act="coin">Flip a coin</button>
     <button class="btn" data-act="pensFromLive">End game → penalty shootout</button>
     <h2>Adjust time left</h2>
     <div class="form3"><button class="btn" data-act="adj" data-s="-60">−1 min</button><button class="btn" data-act="adj" data-s="-10">−10 s</button><button class="btn" data-act="adj" data-s="10">+10 s</button><button class="btn" data-act="adj" data-s="60">+1 min</button></div>
     <button class="btn" data-act="closeSheet">Done</button>`);
+}
+/* Coin flip: one side is HEADS and RED, the other TAILS and BLUE, so it works whichever way the captains called it */
+function coinFlip(){
+  const h = crypto.getRandomValues(new Uint8Array(1))[0] < 128; buzz([80]);
+  openSheet(`<h3 style="text-align:center">Coin flip</h3>
+    <div class="coin ${h?'red':'blue'} spin" role="img" aria-label="${h?'Heads, red':'Tails, blue'}"><b>${h?'HEADS':'TAILS'}</b><span>${h?'RED':'BLUE'}</span></div>
+    <p class="mute center" style="margin:0;font-size:13px">Heads = red · Tails = blue</p>
+    <div class="row2"><button class="btn pri" data-act="coin">Flip again</button><button class="btn" data-act="closeSheet">Done</button></div>`);
 }
 /* Kickoff: who kicks off each half. 1st half picked at setup (or here); the 2nd half goes to the other team unless you change it. */
 function koHalf(g){ const i = info(g); if(!i) return 1; return i.seg.ht ? 2 : i.half; }
@@ -1939,7 +1954,7 @@ const ACT = {
   addNumOk: el => addNumOk(el.dataset.type),
   kmod: el => { const m = el.dataset.m; mods[m] = !mods[m]; if(m==='og' && mods.og) mods.pk = false; if(m==='pk' && mods.pk) mods.og = false; document.querySelectorAll('[data-act="kmod"]').forEach(b=>b.classList.toggle('on', !!mods[b.dataset.m])); },
   setKO: el => { readSetup(); draft.ko1 = draft.ko1===el.dataset.side ? '' : el.dataset.side; renderSetup(); },
-  coin: () => { const h = crypto.getRandomValues(new Uint8Array(1))[0] < 128; buzz([80]); openSheet(`<h3 style="text-align:center;font-size:56px">${h?'HEADS':'TAILS'}</h3><button class="btn" data-act="closeSheet">OK</button>`); },
+  coin: () => coinFlip(),
   koSheet: () => { const g = liveGame(); if(!g) return; openSheet(`<h3>Kickoff</h3>${koRowsHTML(g)}<button class="btn" data-act="closeSheet">Done</button>`); },
   koSet: el => { const g = liveGame(); if(!g) return; const h = +el.dataset.h, sd = el.dataset.side;
     g.ko = g.ko || {}; g.ko[h] = sd; if(h===1 && !g.ko2set) g.ko[2] = other(sd); if(h===2) g.ko2set = true;
