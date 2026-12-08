@@ -26,8 +26,9 @@
   color-scheme:dark;
 }
 :root[data-st="warn"]{--bg:#3b3108;--panel:rgba(0,0,0,.28);--clock:var(--yel)}
-:root[data-st="danger"]{--bg:#521212;--panel:rgba(0,0,0,.3);--clock:#ff8080}
-:root[data-st="over"]{--bg:#9b1515;--panel:rgba(0,0,0,.3);--clock:#fff;--mute:#ffd0d0}
+:root[data-st="orange"]{--bg:#5c3105;--panel:rgba(0,0,0,.28);--clock:#fdba74;--mute:#ffd9b0}
+:root[data-st="danger"]{--bg:#521212;--panel:rgba(0,0,0,.3);--clock:#ff8080;--mute:#ffc9c9}
+:root[data-st="over"]{--bg:#d11a1a;--panel:rgba(0,0,0,.3);--clock:#fff;--mute:#ffe0e0}
 :root[data-st="break"]{--bg:#0b3a7a;--panel:rgba(0,0,0,.28);--mute:#c7dbff}
 :root[data-st="breakwarn"]{--bg:#6e5a00;--panel:rgba(0,0,0,.3);--mute:#fff2b8}
 :root[data-st="go"]{--bg:#0f5c2b;--panel:rgba(0,0,0,.28);--mute:#c8f5d6}
@@ -138,9 +139,17 @@ textarea{min-height:90px;resize:vertical}
 .mods.reasons{display:flex;overflow-x:auto;gap:6px;min-height:48px}
 .mods.reasons .mod{flex:none;padding:0 16px;white-space:nowrap;min-height:48px;font-size:15px;background:var(--fg);color:#111}
 .mod{border:1px solid var(--line);border-radius:10px;padding:0 4px;min-height:40px;font-weight:700;font-size:13px;background:var(--panel)}
+.runline{font-size:13px;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}
+.runline b{color:var(--fg)}
+.resumeBig{flex:none;min-width:44%;height:54px;border-radius:10px;background:var(--goal);color:#05240f;font:800 26px var(--f-num);letter-spacing:.05em}
+.subCtl{display:grid;grid-template-columns:34px 1fr 56px;gap:4px;align-items:center}
+.subCtl .subBtn{text-align:center;padding:6px 2px}
+.subMinus{height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--fg);font:800 20px/1 var(--f-num)}
+.subPlus{height:34px;border-radius:8px;background:var(--cb);color:var(--cf);border:1px solid rgba(255,255,255,.3);font:800 28px/1 var(--f-num)}
+.dot.pause{background:#9ca3af;border-radius:2px;height:10px}
 .thead .tl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:3px 0}
 .thead .tl .tname{max-width:100%}
-.subBtn{flex:none;border-radius:7px;padding:3px 9px;background:rgba(0,0,0,.24);color:inherit;font:800 14px/1 var(--f-num);letter-spacing:.04em;min-height:26px}
+.subBtn{flex:none;border-radius:7px;padding:3px 9px;background:var(--panel);color:var(--fg);font:800 15px/1 var(--f-num);letter-spacing:.04em}
 .subBtn.at{background:var(--yel);color:#2a2200}.subBtn.over{background:var(--red);color:#fff}
 .dot.sub{background:#a78bfa;border-radius:50%;height:10px}
 .chkgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center;font-size:14px}
@@ -386,9 +395,9 @@ function info(g, now=Date.now()){
 function stateOf(g, i){
   if(i.paused) return 'paused';
   if(i.seg.k==='break') return i.rem<=0 ? 'go' : i.rem<=30 ? 'breakwarn' : 'break';
-  if(i.rem<=0) return 'over';
-  if(i.rem<=120) return 'danger';
-  if(i.rem<=300) return 'warn';
+  if(i.rem<=0) return i.seg.endsHalf ? 'over' : 'warn';
+  if(!i.seg.endsHalf){ if(i.rem<=60) return 'warn'; }   // before a water break: yellow in the last minute only
+  else { if(i.rem<=180) return 'danger'; if(i.rem<=300) return 'orange'; if(i.rem<=600) return 'warn'; }
   if(g.clock.i>0 && i.el<15) return 'go';
   return 'play';
 }
@@ -422,14 +431,41 @@ function advance(g, now){
 function endPeriod(g, opts={}){
   const c = g.clock, seg = g.segs[c.i], now = Date.now();
   if(!seg) return;
-  if(c.pauseAt){ c.paused += now - c.pauseAt; c.pauseAt = null; }
+  if(c.pauseAt) endPause(g, now);
   seg.actual = Math.max(0,(now - c.start - c.paused)/1000);
   c.prev = {start:c.start, paused:c.paused, add:c.add};
-  const ps = c.start; c.i++; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps);
+  const ps = c.start; c.i++; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps); markHalfStart(g, now);
   if(c.i >= g.segs.length){ g.status = 'final'; g.endedAt = now; if(S.liveId===g.id) S.liveId = null; touchMeta(); touchGame(g); keepAwake(false);
     if(!opts.noCopy) autoCopyFinal(g);
     if(!opts.noGo) go('report', g.id); return; }
   touchGame(g); renderLive();
+}
+/* Pauses: each one is saved in the match log (not in the report) when play restarts */
+function endPause(g, now){
+  const c = g.clock; if(!c.pauseAt) return null;
+  const i = info(g, c.pauseAt); const dur = Math.round((now - c.pauseAt)/1000);
+  c.paused += now - c.pauseAt; const at = c.pauseAt; c.pauseAt = null;
+  if(dur < 2) return null;
+  const e = {id:uid(), type:'pause', dur, half:i?i.half:1, min:i?i.label:"0'", n:i?i.n:0, at};
+  g.events.push(e); return e;
+}
+/* Running clock: real time since this half kicked off (keeps going through pauses and water breaks).
+   Add = running - time actually played + any +1 minutes. Both start over in the 2nd half. */
+function markHalfStart(g, now){
+  // first play part of a half (after kickoff or halftime): the running clock starts here
+  const seg = g.segs[g.clock.i]; if(!seg || seg.k!=='play') return;
+  const prev = g.segs[g.clock.i-1];
+  if(!prev || prev.ht){ g.halfStart = g.halfStart || {}; g.halfStart[seg.half] = now; }
+}
+function runInfo(g, i, now){
+  if(i.seg.ht) return null;
+  const h = i.half, hs = (g.halfStart && g.halfStart[h]) ?? (h===1 ? g.kickoff : null); if(hs==null) return null;
+  const c = g.clock; let played = 0;
+  for(let j=0;j<c.i;j++){ const s = g.segs[j]; if(s.k==='play' && s.half===h) played += (s.actual ?? s.len); }
+  if(i.seg.k==='play') played += i.el;
+  const run = Math.max(0, (now - hs)/1000);
+  const add = Math.max(0, run - played + ((g.plus && g.plus[h]) || 0));
+  return {run, add};
 }
 /* What the big Next button does right now */
 function nextLabelOf(g, i){
@@ -439,7 +475,7 @@ function nextLabelOf(g, i){
 }
 function nextAction(){
   const g = liveGame(); if(!g) return; const i = info(g); if(!i) return;
-  const snap = JSON.stringify({segs:g.segs, clock:g.clock});
+  const snap = JSON.stringify({segs:g.segs, clock:g.clock, halfStart:g.halfStart||null, plus:g.plus||null, nev:g.events.length});
   const what = i.seg.k==='break' ? (i.seg.ht ? '2nd half started' : 'Play restarted') : !i.seg.endsHalf ? 'Water break started' : i.half===1 ? 'Halftime started' : '';
   buzz([200]);
   endPeriod(g);
@@ -759,14 +795,23 @@ function chipHTML(g, side, n){
 function teamCol(g, side, sc){
   const t = teamOf(g, side); const nums = numbersFor(g, side);
   return `<div class="tcol" style="--cb:${t.color};--cf:${textOn(t.color)}">
-    <div class="thead"><span class="tl"><span class="tname">${esc(t.name)}</span>${subBtnHTML(g, side)}</span><span class="tscore">${sc}</span></div>
+    <div class="thead"><span class="tname">${esc(t.name)}</span><span class="tscore">${sc}</span></div>
+    ${subBtnHTML(g, side)}
     <div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}<button class="chip add ${nums.length?'':'wide'}" data-act="addPlayer" data-side="${side}" aria-label="Add a number to ${esc(t.name)}">${nums.length?'+':'+ Number'}</button></div></div>`;
 }
 /* Sub counter: tap SUB in a team's bar each time that team subs; warns at the league limit (6). */
 const subCount = (g, side) => g.events.filter(e=>e.type==='sub' && e.side===side).length;
 function subBtnHTML(g, side){
   const n = subCount(g, side), L = S.settings.subLimit||0;
-  return `<button class="subBtn ${L && n>L ? 'over' : L && n===L ? 'at' : ''}" data-act="sub" data-side="${side}" aria-label="Log a substitution for ${esc(teamOf(g,side).name)}">SUB ${n}${L?'/'+L:''}</button>`;
+  const nm = esc(teamOf(g,side).name);
+  return `<span class="subCtl"><button class="subMinus" data-act="subMinus" data-side="${side}" aria-label="Remove a sub for ${nm}">−</button><span class="subBtn ${L && n>L ? 'over' : L && n===L ? 'at' : ''}">SUB ${n}${L?'/'+L:''}</span><button class="subPlus" data-act="sub" data-side="${side}" aria-label="Add a sub for ${nm}">+</button></span>`;
+}
+function unSub(side){
+  const g = liveGame(); if(!g) return; const subs = g.events.filter(e=>e.type==='sub' && e.side===side);
+  if(!subs.length){ toast('No subs to remove'); return; }
+  const last = subs.sort((a,b)=>b.at-a.at)[0]; g.events = g.events.filter(e=>e!==last);
+  const L = S.settings.subLimit||0; flash = {html:`Sub removed · ${esc(teamOf(g,side).name)} ${subCount(g,side)}${L?'/'+L:''}`, kind:'plain', undo:false, until:Date.now()+2500};
+  buzz([60]); touchGame(g); renderLive();
 }
 function logSub(side){
   const g = liveGame(); if(!g) return; const i = info(g); const now = Date.now();
@@ -787,6 +832,7 @@ function checkLines(g){
   return ['A','B'].map(s=>{ const c = g.check[s]||{}; const bits = CHECKS.filter(([k])=>c[k]).map(([k,l])=>`${l.toLowerCase()} ${c[k]==='ok'?'OK':'NO'}`); return bits.length ? `${teamOf(g,s).name}: ${bits.join(', ')}` : ''; }).filter(Boolean);
 }
 function evText(g, e){
+  if(e.type==='pause'){ const ps = g.events.filter(x=>x.type==='pause'); const top = ps.length>1 && ps.reduce((a,b)=>b.dur>a.dur?b:a).id===e.id; return `Paused ${fmtMS(e.dur||0)}${top?' · longest':''}`; }
   if(e.type==='sub') return `Substitution · ${teamOf(g, e.side).name}`;
   const nm = e.num ? who(g, e.side, e.num) : '';
   if(e.type==='goal') return e.og ? `Own goal by ${nm} → ${teamOf(g,other(e.side)).name}` : `Goal · ${nm}${e.pk?' (PK)':''}`;
@@ -808,8 +854,8 @@ function renderLive(){
     <div class="top"><button class="iconBtn" data-act="liveMenu" aria-label="Menu">☰</button>
       <div class="tod"><span id="tod"></span><button class="perBtn" id="period" data-act="clockSheet" aria-label="Change period"></button></div>
       <button class="pauseBtn" id="pauseBtn" data-act="pause">PAUSE</button><button class="plusBtn" data-act="plus1" aria-label="Add one minute">+1</button></div>
-    <button class="clockWrap" data-act="clockSheet" aria-label="Adjust clock"><span class="bigclock" id="bigclock">0:00</span><span class="sub" id="clocksub"></span></button>
-    <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>
+    <button class="clockWrap" data-act="clockSheet" aria-label="Adjust clock"><span class="bigclock" id="bigclock">0:00</span><span class="sub" id="clocksub"></span><span class="sub runline" id="runline"></span></button>
+    <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="resumeBig" id="resumeBig" data-act="pause" hidden>▶ RESUME</button><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>
     <div class="teams ${sel?'has-sel':''}">${teamCol(g,'A',sa)}${teamCol(g,'B',sb)}</div>
     <div class="status" id="status"></div>
     <div class="actions ${armed?'armed':''}">
@@ -848,7 +894,7 @@ function renderClock(force){
     : `${i.seg.ht?'Halftime':'Water break'} · <b>${i.next} ${i.rem>0?'at':'was due'} ${fmtTOD(endAt)}</b>${i.rem>0?'':' · '+fmtMS(-i.rem)+' over'}`;
   const pb = $('#pauseBtn'); pb.textContent = i.paused ? 'RESUME' : 'PAUSE'; pb.classList.toggle('on', i.paused);
   let t, btn = '';
-  if(i.paused){ t = `PAUSED ${fmtMS(i.pausedFor)}`; btn = '<button class="mini" data-act="pause">Resume</button>'; }
+  if(i.paused){ t = `PAUSED ${fmtMS(i.pausedFor)}`; }
   else if(i.seg.k==='break'){ t = i.rem<=0 ? `${i.seg.label} OVER BY ${fmtMS(-i.rem)}` : i.rem<=30 ? `${i.seg.label} · GET READY` : `${i.seg.label} · ${fmtMS(i.rem)} left`; }
   else if(i.rem<=0){ t = `TIME +${fmtMS(-i.rem)}`;
     if(i.next==='full time'){ const [sa,sb] = score(g); if(sa===sb) btn += '<button class="mini" data-act="pensFromLive">Pens</button>'; } }
@@ -858,13 +904,24 @@ function renderClock(force){
   if(force || key !== lastInfoKey){ const b = $('#infoB'); if(b) b.innerHTML = btn; lastInfoKey = key; }
   const ti = $('#infoT'); if(ti && ti.textContent !== t) ti.textContent = t;
   const nl = $('#nextL'), nt = nextLabelOf(g, i); if(nl && nl.textContent !== nt) nl.textContent = nt;
-  // vibration: before the end of each half at 3, 2, 1 min and 30 s; long buzz at 0:00 (never on catch-up)
+  // paused: big green RESUME takes the place of Next
+  const rb = $('#resumeBig'), nb = $('#nextBtn'); if(rb && rb.hidden === i.paused){ rb.hidden = !i.paused; nb.hidden = i.paused; }
+  // running clock (never stops) and minutes to add, this half only
+  const rl = $('#runline'); if(rl){ const r = runInfo(g, i, now); rl.innerHTML = r ? `Running <b>${fmtMS(r.run)}</b> · Add <b>+${fmtMS(r.add)}</b>` : ''; }
+  // last 3 minutes: the screen gets redder until 1:00
+  const root = document.documentElement.style;
+  if(st==='danger'){ const k = Math.min(1, Math.max(0, (180 - i.rem)/120)); const mix = (a,b) => Math.round(a + (b-a)*k);
+    root.setProperty('--bg', `rgb(${mix(0x4d,0xb3)},${mix(0x12,0x14)},${mix(0x12,0x14)})`); root.setProperty('--clock', `rgb(255,${mix(0x9a,0xff)},${mix(0x9a,0xff)})`); }
+  else if(root.getPropertyValue('--bg')){ root.removeProperty('--bg'); root.removeProperty('--clock'); }
+  // vibration before the end of each half: 10 min (1 short), 5 min (2 short), 3 min (1 longer), big buzz at 0:00 (never on catch-up)
   const al = g.clock.al || (g.clock.al = {});
   const bigEnd = i.seg.k==='play' && i.seg.endsHalf;
   if(bigEnd && !i.paused){
-    for(const [sec, k, p] of [[180,'m3',[300]],[120,'m2',[300,150,300]],[60,'m1',[300,150,300,150,300]],[30,'m30',[700,200,700]]])
+    for(const [sec, k, p] of [[600,'m10',[180]],[300,'m5',[180,150,180]],[180,'m3',[600]]])
       if(i.len > sec+10 && i.rem<=sec && i.rem>sec-10 && !al[k]){ al[k] = 1; buzz(p); }
   }
+  // paused: buzz every full minute so you don't forget to resume
+  if(i.paused){ const m = Math.floor(i.pausedFor/60), k = 'p'+g.clock.pauseAt+'_'+m; if(m>=1 && !al[k]){ al[k] = 1; buzz([400,150,400]); } }
   if(i.seg.k==='play' && i.rem<=0 && i.rem>-10 && !al.a0){ al.a0 = 1; buzz(bigEnd ? [2000,300,2000,300,2500] : [700,200,700]); }
   if(i.seg.k==='break' && i.rem<=30 && i.rem>20 && !al.b30){ al.b30 = 1; buzz([200,100,200]); }
   if(i.seg.k==='break' && i.rem<=0 && i.rem>-10 && !al.b0){ al.b0 = 1; buzz([800,200,800]); }
@@ -996,14 +1053,15 @@ function doLog(type, side, num){
 function undo(){
   const g = liveGame();
   if(g && flash && flash.nextSnap && Date.now() < flash.until){
-    const s = JSON.parse(flash.nextSnap); g.segs = s.segs; g.clock = s.clock;
+    const s = JSON.parse(flash.nextSnap); g.segs = s.segs; g.clock = s.clock; g.halfStart = s.halfStart||undefined; g.plus = s.plus||undefined;
+    if(s.nev!=null) g.events = g.events.filter((e,ix)=>ix < s.nev || e.type!=='pause');
     flash = {html:'Undone · clock is back where it was', kind:'plain', undo:false, until:Date.now()+2500};
     touchGame(g); renderLive(); return;
   }
   if(!g || !g.events.length){ return; }
   let ids;
   if(flash && flash.ids && Date.now() < flash.until) ids = flash.ids;
-  else { const last = [...g.events].sort((a,b)=>b.at-a.at)[0]; ids = last.grp ? g.events.filter(e=>e.grp===last.grp).map(e=>e.id) : [last.id]; }
+  else { const last = [...g.events].filter(e=>e.type!=='pause').sort((a,b)=>b.at-a.at)[0]; if(!last) return; ids = last.grp ? g.events.filter(e=>e.grp===last.grp).map(e=>e.id) : [last.id]; }
   const removed = g.events.filter(e=>ids.includes(e.id));
   g.events = g.events.filter(e=>!ids.includes(e.id));
   flash = {html:'Removed: '+esc(removed.map(e=>evText(g,e)).join(' + ')), kind:'plain', undo:false, until:Date.now()+2500};
@@ -1087,7 +1145,7 @@ function editEvSheet(id){
   sheetCtx = {gid:g.id, id};
   const reasons = [...new Set(['', ...S.settings.reasons, 'Second yellow', e.reason||''])];
   openSheet(`<h3>Fix entry</h3>
-    <div class="row2"><label class="f">Type<select id="eType">${['goal','yellow','red','note','sub'].map(t=>`<option ${t===e.type?'selected':''}>${t}</option>`).join('')}</select></label>
+    <div class="row2"><label class="f">Type<select id="eType">${['goal','yellow','red','note','sub','pause'].map(t=>`<option ${t===e.type?'selected':''}>${t}</option>`).join('')}</select></label>
     <label class="f">Team<select id="eSide"><option value="">—</option>${['A','B'].map(s=>`<option value="${s}" ${s===e.side?'selected':''}>${esc(teamOf(g,s).name)}</option>`).join('')}</select></label></div>
     <div class="row2"><label class="f">Number or name<input type="text" id="eNum" value="${esc(e.num||'')}"></label><label class="f">Minute<input type="text" id="eMin" value="${esc(e.min)}"></label></div>
     <div class="row2"><label class="chk"><input type="checkbox" id="ePk" ${e.pk?'checked':''}> Penalty</label><label class="chk"><input type="checkbox" id="eOg" ${e.og?'checked':''}> Own goal</label></div>
@@ -1175,12 +1233,12 @@ function addWaterBreaks(g){
 }
 function jumpTo(g, idx){
   const c = g.clock, now = Date.now();
-  if(c.pauseAt){ c.paused += now - c.pauseAt; c.pauseAt = null; }
+  if(c.pauseAt) endPause(g, now);
   if(idx >= g.segs.length){ c.i = g.segs.length-1; endPeriod(g); return; }
   for(let j=0;j<idx;j++) if(g.segs[j].actual==null) g.segs[j].actual = (j===c.i ? Math.max(0,(now-c.start-c.paused)/1000) : g.segs[j].len);
   for(let j=idx;j<g.segs.length;j++) delete g.segs[j].actual;
   c.prev = {start:c.start, paused:c.paused, add:c.add};
-  const ps = idx===c.i+1 ? c.start : null; c.i = idx; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps);
+  const ps = idx===c.i+1 ? c.start : null; c.i = idx; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps); markHalfStart(g, now);
   touchGame(g); renderLive();
 }
 function liveMenu(){
@@ -1480,8 +1538,6 @@ function shortGameText(g){
   }
   const cards = ev.filter(e=>e.type==='yellow' || e.type==='red');
   if(cards.length){ L.push(''); for(const e of cards) L.push(`${e.type==='yellow'?'Yellow':'Red'} for ${pl(e)} ${teamOf(g,e.side).name}${e.reason?' ('+e.reason+')':''}`); }
-  const sl = subsLine(g); if(sl) L.push('', sl);
-  const ck = checkLines(g); if(ck.length) L.push('', ...ck.map(x=>'Check '+x));
   const notes = ev.filter(e=>e.type==='note');
   if(notes.length){ L.push(''); for(const e of notes) L.push(`Note: ${e.num?who(g,e.side,e.num)+': ':''}${e.text}`); }
   if(pt){ L.push('', ...pt.rows); }
@@ -1505,7 +1561,7 @@ function fullGameText(g, withTimeline = S.settings.timeline2){
   const notes = g.events.filter(e=>e.type==='note').sort((x,y)=>x.at-y.at);
   if(notes.length){ L.push('', 'NOTES'); for(const e of notes) L.push(`  ${e.num?who(g,e.side,e.num)+': ':''}${e.text}`); }
   if(withTimeline){
-    const ev = g.events.filter(e=>e.type!=='note').sort((x,y)=>x.at-y.at);
+    const ev = g.events.filter(e=>e.type!=='note' && e.type!=='pause' && e.type!=='sub').sort((x,y)=>x.at-y.at);
     if(ev.length){ L.push('', 'TIMELINE'); for(const e of ev) L.push(`  ${e.min} (${fmtTOD(e.at)}) ${evText(g,e)}`); }
   }
   return L.join('\n');
@@ -1726,7 +1782,7 @@ function renderSettings(){
       <div class="form3"><label class="f">Win<input type="number" id="cW" value="${s.win}"></label><label class="f">Tie<input type="number" id="cD" value="${s.draw}"></label><label class="f">Loss<input type="number" id="cL" value="${s.loss}"></label><label class="f">Yellow limit<input type="number" id="cY" value="${s.yellowLimit}"></label></div>
       <label class="f" style="max-width:50%">Subs per team (0 = no limit)<input type="number" id="cSub" value="${s.subLimit??6}"></label></section>
     <section class="card"><h2>Card reasons (one per line)</h2><textarea id="cR">${esc(s.reasons.join('\n'))}</textarea></section>
-    <section class="card"><h2>Vibration</h2><label class="chk"><input type="checkbox" id="cV" ${s.vibrate?'checked':''}> Vibrate at water break, 5 min, 2 min and time up</label>
+    <section class="card"><h2>Vibration</h2><label class="chk"><input type="checkbox" id="cV" ${s.vibrate?'checked':''}> Vibrate at 10, 5 and 3 min left, time up, water breaks, and every minute while paused</label>
       <button class="btn" data-act="testVib">Test vibration</button>
       <p class="mute" style="margin:0;font-size:13px">If you feel nothing, your phone or browser blocks it here; the screen colors still change.</p></section>
     <button class="btn pri" data-act="saveSettings">Save settings</button>
@@ -1761,8 +1817,9 @@ const ACT = {
   noShowPick: el => { closeSheet(); forfeitGame(other(el.dataset.side)); },
   copyLeague: () => copyText(leagueText()),
   sendLeague: () => sendText(leagueText()),
-  pause: () => { const g = liveGame(); const c = g.clock; const now = Date.now(); if(c.pauseAt){ c.paused += now - c.pauseAt; c.pauseAt = null; } else c.pauseAt = now; touchGame(g); renderClock(true); },
-  plus1: () => { const g = liveGame(); g.clock.add += 60; touchGame(g); toast('+1 minute'); renderClock(true); },
+  pause: () => { const g = liveGame(); const c = g.clock; const now = Date.now(); if(c.pauseAt){ const ev = endPause(g, now); buzz([120]); touchGame(g); if(ev) renderLive(); else renderClock(true); } else { c.pauseAt = now; buzz([120]); touchGame(g); renderClock(true); } },
+  plus1: () => { const g = liveGame(); const i = info(g); g.clock.add += 60; if(i){ g.plus = g.plus || {}; g.plus[i.half] = (g.plus[i.half]||0) + 60; } touchGame(g); toast('+1 minute'); renderClock(true); },
+  subMinus: el => unSub(el.dataset.side),
   adj: el => { const g = liveGame(); g.clock.add += Number(el.dataset.s); touchGame(g); renderClock(true); toast((el.dataset.s>0?'+':'')+el.dataset.s+' s'); },
   endPeriod: () => { const g = liveGame(); if(g) endPeriod(g); },
   endPeriodS: () => { closeSheet(); const g = liveGame(); if(g) endPeriod(g); },
