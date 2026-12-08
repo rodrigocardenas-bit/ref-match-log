@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1311">
+<meta name="robots" content="noindex">
+<title>Live game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* Spectator view: read-only copy of the referee's live game. Same dark look and clock colors as the referee app. */
+:root{
+  --bg:#0d1311; --panel:rgba(255,255,255,.07); --line:rgba(255,255,255,.14);
+  --fg:#f1f5f3; --mute:#9db0a7; --clock:#ffffff;
+  --goal:#22c55e; --yel:#facc15; --red:#ef4444;
+  --f-num:'Barlow Condensed','Roboto Condensed','Arial Narrow',system-ui,sans-serif;
+  --f-ui:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:dark;
+}
+:root[data-st="warn"]{--bg:#3b3108;--panel:rgba(0,0,0,.28);--clock:var(--yel)}
+:root[data-st="orange"]{--bg:#5c3105;--panel:rgba(0,0,0,.28);--clock:#fdba74;--mute:#ffd9b0}
+:root[data-st="danger"]{--bg:#521212;--panel:rgba(0,0,0,.3);--clock:#ff8080;--mute:#ffc9c9}
+:root[data-st="over"]{--bg:#d11a1a;--panel:rgba(0,0,0,.3);--clock:#fff;--mute:#ffe0e0}
+:root[data-st="break"]{--bg:#0b3a7a;--panel:rgba(0,0,0,.28);--mute:#c7dbff}
+:root[data-st="paused"]{--bg:#2e2f36;--panel:rgba(255,255,255,.08);--clock:#c9ccd6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);transition:background-color .5s}
+body{font:15px/1.35 var(--f-ui);min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hdr h1{font:800 24px/1.1 var(--f-num);margin:0;letter-spacing:.02em;min-width:0;overflow-wrap:anywhere}
+.pill{flex:none;font:800 12px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px;background:var(--panel);color:var(--mute)}
+.pill.live{background:var(--red);color:#fff}
+.pill.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.team{background:var(--cb);color:var(--cf);border-radius:12px;padding:12px 8px;text-align:center;font:800 18px/1.15 var(--f-ui);overflow-wrap:anywhere;border:1px solid rgba(255,255,255,.2)}
+.nums{font:800 64px/1 var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock{text-align:center}
+.big{display:block;font:800 clamp(84px,27vw,130px)/.86 var(--f-num);font-variant-numeric:tabular-nums;color:var(--clock)}
+.per{display:block;margin-top:6px;font:700 17px var(--f-ui);letter-spacing:.04em;text-transform:uppercase}
+.sub{display:block;margin-top:4px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.sub b{color:var(--fg)}
+.card{background:var(--panel);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+h2{font:700 13px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0}
+.ev{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:10px;padding:9px 10px;border-left:6px solid var(--cb,#666);font-size:15px}
+.ev i{font-style:normal;font:700 17px var(--f-num);width:48px;flex:none;color:var(--mute);font-variant-numeric:tabular-nums}
+.ev .tx{flex:1;min-width:0}
+.dot{width:11px;height:15px;border-radius:2px;flex:none;display:inline-block}
+.dot.g{background:var(--goal);border-radius:50%;height:11px}.dot.y{background:var(--yel)}.dot.r{background:var(--red)}.dot.s{background:#a78bfa;border-radius:50%;height:11px}
+.mute{color:var(--mute)}
+.center{text-align:center}
+.foot{font-size:12px;color:var(--mute);text-align:center}
+.wait{padding:40px 10px;text-align:center}
+.wait b{display:block;font:800 30px var(--f-num);margin-bottom:6px}
+.banner{border-radius:12px;padding:10px 12px;background:#3f3507;font-weight:700;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wait"><b>Connecting…</b><span class="mute">Opening the live game</span></div></div>
+<script>
+'use strict';
+/* Reads signed game updates from the public relay and shows them. Nothing here can send anything back. */
+const RELAY = 'https://ntfy.sh/';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const fmtMS = sec => { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec/60)+':'+pad(sec%60); };
+const fmtTOD = ms => new Date(ms).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+const fmt12 = hhmm => { if(!hhmm) return ''; const [h,m] = hhmm.split(':').map(Number); const d = new Date(); d.setHours(h,m,0,0); return fmtTOD(d.getTime()); };
+function textOn(hex){ const c = String(hex||'#666666').replace('#',''); const r=parseInt(c.slice(0,2),16), g=parseInt(c.slice(2,4),16), b=parseInt(c.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)/255 > 0.6 ? '#111111' : '#ffffff'; }
+const unb64u = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+
+const [topic, pubTxt] = (location.hash.slice(1) || '').split('.');
+let pubKey = null, state = null, skew = 0, lastMsgAt = 0, conn = 'connecting';
+
+async function accept(raw, fresh){
+  try{
+    const m = JSON.parse(raw); if(!m.d || !m.s) return;
+    const ok = await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, pubKey, unb64u(m.s), new TextEncoder().encode(m.d));
+    if(!ok) return;   // not signed by the referee's phone: ignore
+    const txt = await new Response(new Blob([unb64u(m.d)]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    const p = JSON.parse(txt);
+    if(state && p.t <= state.t) return;
+    if(fresh) skew = Date.now() - p.t;   // match the referee's phone clock (good to about a second)
+    state = p; lastMsgAt = Date.now(); render(true);
+  }catch(e){}
+}
+function connect(){
+  // since=all: the relay replays what it kept (12 h), then keeps the line open for new updates
+  const es = new EventSource(RELAY + topic + '/sse?since=all');
+  let opened = 0;
+  es.addEventListener('open', () => { conn = 'live'; opened = Date.now(); render(); });
+  es.onmessage = e => { try{ const j = JSON.parse(e.data); if(j.event==='message' && j.message) accept(j.message, Date.now()/1000 - j.time < 15 && Date.now()-opened > 1500); }catch(err){} };
+  es.onerror = () => { conn = navigator.onLine === false ? 'offline' : 'connecting'; render(); };
+}
+
+/* ---- clock: same rules as the referee app ---- */
+function segsOf(g){ return g.segs.map(x=>({k:x[0]?'play':'break', half:x[1], len:x[2], endsHalf:!!(x[3]&1), ht:!!(x[3]&2), actual:x[4], label:x[5]})); }
+function info(g, segs, now){
+  const c = g.c, seg = segs[c.i]; if(!seg) return null;
+  const ref = c.pa || now; const el = Math.max(0, (ref - c.s - c.p)/1000); const len = seg.len + c.a; const rem = len - el;
+  let half = seg.half, off = 0, p = c.i;
+  if(seg.k!=='play'){ p = c.i-1; while(p>=0 && segs[p].k!=='play') p--; half = p>=0 ? segs[p].half : 1; }
+  for(let j=0; j<(seg.k==='play' ? c.i : p+1); j++){ const s = segs[j]; if(s.k==='play' && s.half===half) off += s.len; }
+  const H = g.H*60, t = seg.k==='play' ? off+el : off; let label;
+  if(seg.k==='break') label = seg.ht ? 'HT' : Math.round(((half-1)*H + off)/60)+"'";
+  else if(t < H) label = (Math.floor(((half-1)*H + t)/60)+1)+"'";
+  else label = (half*g.H)+'+'+(Math.floor((t-H)/60)+1)+"'";
+  return {seg, el, rem, half, label, paused:!!c.pa, pausedFor: c.pa ? (now-c.pa)/1000 : 0};
+}
+function stateOf(i){
+  if(i.paused) return 'paused';
+  if(i.seg.k==='break') return 'break';
+  if(i.rem<=0) return i.seg.endsHalf ? 'over' : 'warn';
+  if(!i.seg.endsHalf) return i.rem<=60 ? 'warn' : 'play';
+  if(i.rem<=180) return 'danger'; if(i.rem<=300) return 'orange'; if(i.rem<=600) return 'warn';
+  return 'play';
+}
+function runInfo(g, segs, i, now){
+  if(i.seg.ht) return null; const h = i.half; const hs = (g.hs && g.hs[h]) ?? (h===1 ? g.ko : null); if(hs==null) return null;
+  let played = 0; for(let j=0;j<g.c.i;j++){ const s = segs[j]; if(s.k==='play' && s.half===h) played += (s.actual ?? s.len); }
+  if(i.seg.k==='play') played += i.el;
+  const run = Math.max(0,(now-hs)/1000); return {run, add:Math.max(0, run - played + ((g.pl && g.pl[h]) || 0))};
+}
+function score(g){
+  if(g.ff) return g.ff==='A' ? [3,0] : [0,3];
+  let a=0, b=0; for(const e of g.ev){ if(e[0]!=='g') continue; const s = (e[4]&2) ? (e[1]==='A'?'B':'A') : e[1]; s==='A' ? a++ : b++; } return [a,b];
+}
+
+let lastKey = '';
+function render(full){
+  const now = Date.now() - skew;
+  const pill = conn==='live' ? (state && state.g.st==='live' ? '<span class="pill live">Live</span>' : '<span class="pill">Connected</span>') : conn==='offline' ? '<span class="pill">No internet</span>' : '<span class="pill">Connecting…</span>';
+  if(!topic || !pubTxt){ $('#app').innerHTML = '<div class="wait"><b>Link not complete</b><span class="mute">Ask the referee for the live link or QR code again.</span></div>'; return; }
+  if(!state){ $('#app').innerHTML = `<div class="hdr"><h1>Live game</h1>${pill}</div><div class="wait"><b>Waiting for the next game</b><span class="mute">This page updates by itself when the referee starts a game. Keep it open.</span></div>`; return; }
+  const g = state.g, segs = segsOf(g); const [a,b] = score(g);
+  const live = g.st==='live'; const i = live ? info(g, segs, now) : null; const st = i ? stateOf(i) : 'play';
+  if(document.documentElement.dataset.st !== st) document.documentElement.dataset.st = st;
+  const root = document.documentElement.style;
+  if(st==='danger'){ const k = Math.min(1, Math.max(0, (180 - i.rem)/120)); const mix = (x,y) => Math.round(x + (y-x)*k);
+    root.setProperty('--bg', `rgb(${mix(0x4d,0xb3)},${mix(0x12,0x14)},${mix(0x12,0x14)})`); root.setProperty('--clock', `rgb(255,${mix(0x9a,0xff)},${mix(0x9a,0xff)})`); }
+  else if(root.getPropertyValue('--bg')){ root.removeProperty('--bg'); root.removeProperty('--clock'); }
+  const key = JSON.stringify([state.t, conn, live]);
+  if(full || key !== lastKey){
+    lastKey = key; document.title = (state.name || 'Live game') + ` · ${g.A[0]} ${a}-${b} ${g.B[0]}`;
+    const tm = s => g[s][0], col = s => g[s][1];
+    const evs = [...g.ev].sort((x,y)=>y[5]-x[5]).map(e=>{
+      const scoring = e[0]==='g' && (e[4]&2) ? (e[1]==='A'?'B':'A') : e[1];
+      const tx = e[0]==='g' ? ((e[4]&2) ? `Own goal · ${esc(tm(e[1]))} ${e[2]?'#'+esc(e[2]):''} → ${esc(tm(scoring))}` : `Goal · ${esc(tm(e[1]))} ${e[2]?'#'+esc(e[2]):''}${(e[4]&1)?' (PK)':''}`)
+        : e[0]==='y' ? `Yellow · ${esc(tm(e[1]))} ${e[2]?'#'+esc(e[2]):''}` : e[0]==='r' ? `Red · ${esc(tm(e[1]))} ${e[2]?'#'+esc(e[2]):''}${(e[4]&4)?' (2nd yellow)':''}` : `Sub · ${esc(tm(e[1]))}`;
+      return `<div class="ev" style="--cb:${esc(col(scoring))}"><i>${esc(e[3])}</i><span class="dot ${e[0]}"></span><span class="tx">${tx}</span></div>`; }).join('');
+    const nx = state.nx && !live ? `<div class="card"><h2>Next game</h2><div><b>${state.nx[0]?esc(fmt12(state.nx[0]))+' · ':''}${esc(state.nx[1])} vs ${esc(state.nx[2])}</b></div><div class="mute" style="font-size:13px">This page switches to it by itself when it starts.</div></div>` : '';
+    $('#app').innerHTML = `
+      <div class="hdr"><h1>${esc(state.name || 'Live game')}</h1>${pill}</div>
+      <div class="score"><div class="team" style="--cb:${esc(col('A'))};--cf:${textOn(col('A'))}">${esc(tm('A'))}</div><div class="nums">${a}–${b}</div><div class="team" style="--cb:${esc(col('B'))};--cf:${textOn(col('B'))}">${esc(tm('B'))}</div></div>
+      ${g.pn ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Penalties ${g.pn[0]}–${g.pn[1]}${g.pn[2]?' · '+esc(tm(g.pn[2]))+' wins':''}</p>` : ''}
+      ${g.ff ? `<div class="banner">No-show: ${esc(tm(g.ff==='A'?'B':'A'))} did not show · ${esc(tm(g.ff))} wins 3–0</div>` : ''}
+      <div class="clock">${live ? `<span class="big" id="big"></span><span class="per" id="per"></span><span class="sub" id="sub"></span>` : `<span class="per" style="font-size:26px">${g.ff ? 'Final' : 'Full time'}</span><span class="sub">Ended · ${esc(new Date(g.ko).toLocaleDateString([], {weekday:'short', month:'numeric', day:'numeric'}))}</span>`}</div>
+      ${nx}
+      <div class="card"><h2>Match log</h2>${evs || '<span class="mute">Nothing yet.</span>'}${g.en > g.ev.length ? `<span class="mute" style="font-size:12px">Showing the latest ${g.ev.length} of ${g.en}.</span>` : ''}</div>
+      <p class="foot">Updated <span id="upd"></span> · View only · Numbers only, no player names</p>`;
+  }
+  if(live && i){
+    $('#big').textContent = i.rem >= 0 ? fmtMS(Math.ceil(i.rem - 0.001)) : '+' + fmtMS(-i.rem);
+    const halfTxt = i.half===1 ? '1st half' : '2nd half';
+    $('#per').textContent = i.paused ? `Paused · ${halfTxt}` : i.seg.k==='break' ? (i.seg.ht ? 'Halftime' : `Water break · ${halfTxt}`) : i.rem<=0 ? `${halfTxt} · added time` : halfTxt;
+    const r = runInfo(g, segs, i, now);
+    $('#sub').innerHTML = (i.seg.k==='play' ? `<b>${esc(i.label)}</b>` : '') + (r ? `${i.seg.k==='play'?' · ':''}Running <b>${fmtMS(r.run)}</b> · Add <b>+${fmtMS(r.add)}</b>` : '');
+  }
+  const u = $('#upd'); if(u) u.textContent = fmtTOD(state.t);
+}
+
+(async () => {
+  if(!topic || !pubTxt){ render(); return; }
+  if(!(window.crypto && crypto.subtle && window.DecompressionStream && window.EventSource)){ $('#app').innerHTML = '<div class="wait"><b>Browser too old</b><span class="mute">Open this link in Chrome or Safari.</span></div>'; return; }
+  try{ pubKey = await crypto.subtle.importKey('raw', unb64u(pubTxt), {name:'ECDSA', namedCurve:'P-256'}, false, ['verify']); }
+  catch(e){ $('#app').innerHTML = '<div class="wait"><b>Link not complete</b><span class="mute">Ask the referee for the live link or QR code again.</span></div>'; return; }
+  render(); connect();
+  setInterval(() => render(false), 250);
+  window.addEventListener('online', () => { conn = 'connecting'; render(); });
+})();
+</script>
+</body>
+</html>
