@@ -148,6 +148,16 @@ textarea{min-height:90px;resize:vertical}
 .coin.red{background:#dc2626}.coin.blue{background:#2563eb}
 .coin.spin{animation:coinspin .9s ease-out}
 @keyframes coinspin{0%{transform:rotateY(0) scale(.6)}70%{transform:rotateY(1440deg) scale(1.08)}100%{transform:rotateY(1800deg) scale(1)}}
+.holdBtn{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:12px 8px}
+.holdBtn .fill{position:absolute;inset:0;background:var(--red);transform:scaleX(0);transform-origin:left}
+.holdBtn.holding .fill{transform:scaleX(1);transition:transform 1s linear}
+.holdBtn .lbl{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
+.holdBtn small{font-size:11px;opacity:.7}
+.holdBtn.ready{background:var(--red);color:#fff}
+.lgTeams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lgTeams button{min-height:44px;border-radius:10px;font:700 13px/1.15 var(--f-ui);padding:4px;border:2px solid rgba(255,255,255,.2);overflow-wrap:anywhere}
+.lgTeams button.on{outline:3px solid var(--fg);outline-offset:1px}
+.lgTeams button.off{opacity:.35}
 .koTag{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.3);font-size:16px;line-height:28px;padding:0;border:1px solid rgba(255,255,255,.35)}
 .subCtl{display:grid;grid-template-columns:34px 1fr 56px;gap:4px;align-items:center}
 .subCtl .subBtn{text-align:center;padding:6px 2px}
@@ -588,7 +598,7 @@ function liveQRSheet(){
 /* ================= Cloud backup (db) ================= */
 const cloud = {col:null, st:'connecting', last:0, dirty:new Set(), busy:false, timer:null};
 function markDirty(k){ cloud.dirty.add(k); clearTimeout(cloud.timer); cloud.timer = setTimeout(flush, 2500); }
-function metaBody(){ return {teams:S.teams, settings:S.settings, deleted:S.deleted, schedule:S.schedule||[], schedDeleted:S.schedDeleted||[], liveId:S.liveId, updatedAt:S.metaUpdated||0}; }
+function metaBody(){ return {teams:S.teams, settings:S.settings, deleted:S.deleted, leagues:S.leagues||[], schedule:S.schedule||[], schedDeleted:S.schedDeleted||[], liveId:S.liveId, updatedAt:S.metaUpdated||0}; }
 async function flush(){
   if(!cloud.col || cloud.busy || !cloud.dirty.size) return;
   cloud.busy = true;
@@ -618,7 +628,7 @@ async function initCloud(){
       const data = d.data(); if(!data) continue;
       if(d.id==='meta'){
         seenMeta = true;
-        if((data.updatedAt||0) > (S.metaUpdated||0)){ S.teams = data.teams||S.teams; S.settings = {...DEF, ...(data.settings||{})}; S.deleted = data.deleted||[]; S.schedule = data.schedule||S.schedule||[]; S.schedDeleted = data.schedDeleted||S.schedDeleted||[]; S.metaUpdated = data.updatedAt; if(!S.liveId && data.liveId) S.liveId = data.liveId; changed = true; }
+        if((data.updatedAt||0) > (S.metaUpdated||0)){ S.teams = data.teams||S.teams; S.settings = {...DEF, ...(data.settings||{})}; S.deleted = data.deleted||[]; S.schedule = data.schedule||S.schedule||[]; S.schedDeleted = data.schedDeleted||S.schedDeleted||[]; if(data.leagues) S.leagues = data.leagues; S.metaUpdated = data.updatedAt; if(!S.liveId && data.liveId) S.liveId = data.liveId; changed = true; }
         else if((S.metaUpdated||0) > (data.updatedAt||0)) cloud.dirty.add('meta');
       } else if(d.id.startsWith('g_')){
         const gid = d.id.slice(2); seen.add(gid);
@@ -632,7 +642,7 @@ async function initCloud(){
     for(const g of S.games) if(!seen.has(g.id)) cloud.dirty.add('g_'+g.id);
     if(!seenMeta) cloud.dirty.add('meta');
     cloud.st = 'ok'; cloud.last = Date.now();
-    if(changed){ ensureReasons(); ensureFines(); saveLocal(); rerender(); }
+    if(changed){ ensureReasons(); ensureFines(); ensureLeagues(); saveLocal(); rerender(); }
     renderSync(); flush();
   }catch(e){ cloud.st = 'retry'; renderSync(); }
 }
@@ -773,6 +783,7 @@ function renderSetup(){
       return fx.length ? `<section class="card"><h2>From your schedule · tap to fill</h2>${fx.map(f=>`<button class="btn ${draft.fixtureId===f.id?'pri':''}" style="text-align:left" data-act="schedFill" data-id="${f.id}">${f.time?fmt12(f.time)+' · ':''}${esc(f.A)} vs ${esc(f.B)}</button>`).join('')}</section>` : ''; })()}
     <p class="mute" style="margin:0;font-size:13px">Every game starts empty. Numbers show up as you log goals and cards. Team colors are remembered by name.</p>
     <div class="row2"><label class="f">Date<input type="date" id="sDate" value="${draft.date}"></label><label class="f">Scheduled start<input type="time" id="sTime" value="${draft.sched}"></label></div>
+    ${leagueCardHTML()}
     ${box('A')}${box('B')}
     <section class="card"><h2>Kickoff · 1st half</h2>
       <div class="row2">${['A','B'].map(sd=>`<button class="btn ${draft.ko1===sd?'pri':''}" data-act="setKO" data-side="${sd}">${draft.ko1===sd?'⚽ ':''}${esc(draftName(sd))}</button>`).join('')}</div>
@@ -794,8 +805,41 @@ function renderSetup(){
     ${liveCfg() && liveCfg().on ? `<label class="chk"><input type="checkbox" id="sLive" ${draft.live===false?'':'checked'}> Show this game on the live link</label>` : ''}
     <button class="btn big pri" data-act="kickoff" data-mode="now">Kick off now</button>
     <button class="btn" data-act="kickoff" data-mode="sched">Kicked off at the scheduled time (${fmt12(draft.sched)})</button>
-    <button class="btn danger" data-act="noShow">A team did not show (3–0)</button>`;
+    <section class="card"><h2>No-show · the other team wins 3–0</h2>
+      <div class="row2">${['A','B'].map(sd=>`<button class="btn danger holdBtn" data-hold="noshow" data-side="${sd}" aria-label="${esc(draftName(sd))} did not show, hold for 1 second"><span class="fill"></span><span class="lbl"><b data-nsl="${sd}">${esc(draftName(sd))}</b> did not show<small>hold 1 sec</small></span></button>`).join('')}</div></section>`;
 }
+/* ================= Leagues ================= */
+/* Belle Glade League teams and shirt colors come from the league's standings sheet (Nov 17). Edit them in the app any time. */
+const PRESET_LEAGUES = [{id:'lg-belleglade', name:'Belle Glade League', teams:[
+  {name:'Grenadye Alaso', color:'#2563eb'}, {name:'Clewiston Tigers', color:'#dc2626'}, {name:'SNM', color:'#f97316'}, {name:'Muck City', color:'#facc15'},
+  {name:'Duda', color:'#dc2626'}, {name:'Mauro', color:'#111827'}, {name:'Cañeros', color:'#f5f5f5'}]}];
+function ensureLeagues(){
+  S.leagues = S.leagues || [];
+  let ch = false; for(const P of PRESET_LEAGUES) if(!S.leagues.some(L=>L.id===P.id)){ S.leagues.push(JSON.parse(JSON.stringify(P))); ch = true; }
+  if(ch) touchMeta();
+}
+function colorWord(w){ if(!w) return null; const k = w.trim().toLowerCase(); const hit = COLORS.find(([n])=>n.toLowerCase()===k); if(hit) return hit[1]; for(const x of k.split(/[^a-záéíóúñ]+/)) if(COLOR_WORDS[x]) return COLOR_WORDS[x]; return /^#[0-9a-f]{6}$/i.test(k) ? k : null; }
+function leagueCardHTML(){
+  const Ls = S.leagues||[]; if(!Ls.length) return '';
+  if(draft.league===undefined) draft.league = Ls.some(L=>L.id===S.settings.lastLeague) ? S.settings.lastLeague : Ls[0].id;
+  const L = Ls.find(x=>x.id===draft.league);
+  const grid = sd => `<div class="lgTeams">${L.teams.map((t,i)=>{ const on = draft.tm[sd].name.trim().toLowerCase()===t.name.trim().toLowerCase(); const taken = draft.tm[other(sd)].name.trim().toLowerCase()===t.name.trim().toLowerCase();
+    return `<button class="${on?'on':''} ${taken?'off':''}" style="background:${t.color};color:${textOn(t.color)}" data-act="pickTeam" data-side="${sd}" data-i="${i}">${esc(t.name)}</button>`; }).join('')}</div>`;
+  return `<section class="card"><h2>League</h2>
+    <div class="pill">${Ls.map(x=>`<button class="${x.id===draft.league?'on':''}" data-act="pickLeague" data-id="${x.id}">${esc(x.name)}</button>`).join('')}<button class="${draft.league===''?'on':''}" data-act="pickLeague" data-id="">Other / type it</button></div>
+    ${L ? `<h2>Team 1</h2>${grid('A')}<h2>Team 2</h2>${grid('B')}<div class="row2"><button class="btn sm" data-act="editLeague">Edit teams</button><button class="btn sm" data-act="newLeague">New league</button></div>` : '<button class="btn sm" data-act="newLeague">New league</button>'}</section>`;
+}
+function leagueSheet(isNew){
+  const L = isNew ? null : (S.leagues||[]).find(x=>x.id===(draft && draft.league)) || (S.leagues||[])[0];
+  const lines = L ? L.teams.map(t=>`${t.name}, ${colorName(t.color)}`).join('\n') : '';
+  openSheet(`<h3>${L ? 'Edit league' : 'New league'}</h3>
+    <input type="hidden" id="lgId" value="${L?L.id:''}">
+    <label class="f">League name<input type="text" id="lgName" value="${esc(L?L.name:'')}" placeholder="Belle Glade League"></label>
+    <label class="f">Teams · one per line: name, shirt color<textarea id="lgTeams" rows="9" placeholder="Muck City, yellow">${esc(lines)}</textarea></label>
+    <p class="mute" style="margin:0;font-size:12px">Colors: ${COLORS.map(c=>c[0]).join(', ')}.</p>
+    <div class="row2"><button class="btn pri" data-act="saveLeague">Save</button><button class="btn" data-act="closeSheet">Cancel</button></div>`);
+}
+
 function readSetup(){
   draft.date = $('#sDate').value || todayStr(); draft.sched = $('#sTime').value;
   draft.tm.A.name = $('#sNameA').value.trim(); draft.tm.B.name = $('#sNameB').value.trim();
@@ -1405,6 +1449,7 @@ const COLOR_WORDS = {red:'#dc2626',rojo:'#dc2626',roja:'#dc2626',blue:'#2563eb',
 function colorFor(name){
   const key = (name||'').trim().toLowerCase(); if(!key) return null;
   for(const g of [...S.games].sort((a,b)=>kickTime(b)-kickTime(a))) for(const sd of ['A','B']) if(teamKey(g, sd)===key) return teamOf(g, sd).color;
+  for(const L of S.leagues||[]) for(const t of L.teams) if(t.name.trim().toLowerCase()===key) return t.color;
   if(TEAM_COLORS[key]) return TEAM_COLORS[key];
   for(const w of key.split(/[^a-záéíóúñ]+/)) if(COLOR_WORDS[w]) return COLOR_WORDS[w];
   return null;
@@ -1926,6 +1971,18 @@ const ACT = {
       ${['A','B'].map(s=>`<button class="btn big" data-act="noShowPick" data-side="${s}" style="background:${draft.tm[s].color};color:${textOn(draft.tm[s].color)}">${esc(draftName(s))} did not show</button>`).join('')}
       <button class="btn" data-act="closeSheet">Cancel</button>`); },
   noShowPick: el => { closeSheet(); forfeitGame(other(el.dataset.side)); },
+  pickLeague: el => { readSetup(); draft.league = el.dataset.id; S.settings.lastLeague = el.dataset.id; touchMeta(); renderSetup(); },
+  pickTeam: el => { readSetup(); const L = (S.leagues||[]).find(x=>x.id===draft.league); const t = L && L.teams[+el.dataset.i]; if(!t) return;
+    const sd = el.dataset.side, od = other(sd);
+    if(draft.tm[od].name.trim().toLowerCase()===t.name.trim().toLowerCase()){ toast('Already picked for the other team'); return; }
+    draft.tm[sd].name = t.name; draft.tm[sd].color = t.color; renderSetup(); },
+  editLeague: () => leagueSheet(),
+  saveLeague: () => { const L = (S.leagues||[]).find(x=>x.id===$('#lgId').value); const nm = $('#lgName').value.trim();
+    const teams = $('#lgTeams').value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{ const [n, c] = line.split(/\s*[,|]\s*/); return {name:n.trim(), color:colorWord(c) || colorFor(n) || '#666666'}; });
+    if(!nm || teams.length<2){ toast('Give the league a name and at least 2 teams'); return; }
+    if(L){ L.name = nm; L.teams = teams; } else { const id = 'lg'+uid(); (S.leagues = S.leagues||[]).push({id, name:nm, teams}); if(draft) draft.league = id; S.settings.lastLeague = id; }
+    touchMeta(); closeSheet(); if(view==='setup'){ readSetup(); renderSetup(); } toast('League saved'); },
+  newLeague: () => leagueSheet(true),
   copyLeague: () => copyText(leagueText()),
   sendLeague: () => sendText(leagueText()),
   pause: () => { const g = liveGame(); const c = g.clock; const now = Date.now(); if(c.pauseAt){ const ev = endPause(g, now); buzz([120]); touchGame(g); if(ev) renderLive(); else renderClock(true); } else { c.pauseAt = now; buzz([120]); touchGame(g); renderClock(true); } },
@@ -2065,7 +2122,7 @@ document.addEventListener('click', e=>{
 });
 /* hold-to-confirm buttons (Next): fill for 1 s, buzz, then it fires when you let go (letting go counts as a tap, so copying works) */
 const HOLD_MS = 1000; let hold = null;
-const HOLD = {next: nextAction};
+const HOLD = {next: nextAction, noshow: el => { readSetup(); forfeitGame(other(el.dataset.side)); }};
 function holdReset(){ if(!hold) return; clearTimeout(hold.timer); hold.el.classList.remove('holding','ready'); const sm = hold.el.querySelector('small'); if(sm) sm.textContent = 'hold 1 sec'; hold = null; }
 document.addEventListener('pointerdown', e=>{
   const h = e.target.closest('[data-hold]'); if(!h) return;
@@ -2083,6 +2140,8 @@ document.addEventListener('pointerup', e=>{
 document.addEventListener('pointercancel', holdReset);
 document.addEventListener('keydown', e=>{ const h = e.target.closest && e.target.closest('[data-hold]'); if(h && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); const fn = HOLD[h.dataset.hold]; fn && fn(h); } });
 
+// typing a team name: keep the no-show buttons' names in step
+document.addEventListener('input', e=>{ const m = e.target.id && e.target.id.match(/^sName([AB])$/); if(m && draft){ draft.tm[m[1]].name = e.target.value.trim(); const el = document.querySelector(`[data-nsl="${m[1]}"]`); if(el) el.textContent = draftName(m[1]); } });
 document.addEventListener('change', e=>{
   if(e.target.id==='tlChk'){ S.settings.timeline2 = e.target.checked; touchMeta(); rerender(); }
   if(e.target.id==='liveName' && S.settings.live){ S.settings.live.name = e.target.value.trim().slice(0,40); touchMeta(); const g = liveGame(); if(g) liveTouch(g); }
@@ -2108,7 +2167,7 @@ setInterval(()=>{
 }, 250);
 
 /* ================= Boot ================= */
-mergePresets(); ensureReasons(); ensureFines();
+mergePresets(); ensureReasons(); ensureFines(); ensureLeagues();
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
 if(liveGame()) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go('home');
 /* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
