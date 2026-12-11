@@ -194,6 +194,8 @@ textarea{min-height:90px;resize:vertical}
 .ev2 i{font-style:normal;font:700 15px var(--f-num);flex:none;color:var(--mute);min-width:30px;font-variant-numeric:tabular-nums}
 .ev2 .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .logcol .none{font-size:12px;color:var(--mute);padding:4px}
+.msgbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.msgbar .mtx{flex:1;min-width:0;background:rgba(56,189,248,.15);border:1px solid rgba(56,189,248,.5);border-radius:10px;padding:6px 10px;font-size:14px;overflow-wrap:anywhere}
 .cantplay{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.35}
 .cantplay b{color:#ffb3b3}
 .loghead{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
@@ -342,7 +344,15 @@ function teamById(id){ return S.teams.find(t=>t.id===id); }
 function teamOf(g, side){ if(g.tm && g.tm[side]) return g.tm[side]; return teamById(g[side]) || {id:g[side], name:(g.names||{})[side]||'Team', color:(g.colors||{})[side]||'#666666', players:{}}; }
 function gameById(id){ return S.games.find(g=>g.id===id); }
 function kickTime(g){ return g.kickoff || dateObj(g.date).getTime(); }
-function playerName(g, side, num){ const t = teamOf(g, side); return (t.players && t.players[num] && t.players[num].name) || ''; }
+function playerName(g, side, num){ const t = teamOf(g, side); return (t.players && t.players[num] && t.players[num].name) || rosterName((t.name||'').trim().toLowerCase(), num); }
+/* Rosters: a saved team (Teams page) with the same name fills in player names. Names typed during a game are saved to that team's roster too. */
+function savedTeam(key){ return key ? S.teams.find(t=>t.name.trim().toLowerCase()===key) || null : null; }
+function rosterName(key, num){ const t = savedTeam(key); return (t && t.players && t.players[num] && t.players[num].name) || ''; }
+function rememberName(g, side, num, name){
+  if(!num || !name || !isNum(num)) return; const tm = teamOf(g, side); const nm = (tm.name||'').trim(); if(!nm) return;
+  let t = savedTeam(nm.toLowerCase()); if(!t){ t = {id:'t'+uid(), name:nm, color:tm.color||'#666666', players:{}}; S.teams.push(t); }
+  t.players = t.players || {}; t.players[num] = {...(t.players[num]||{}), name}; touchMeta();
+}
 function who(g, side, num, withTeam=true){ const nm = playerName(g, side, num); return (withTeam ? teamOf(g,side).name+' ' : '') + numLabel(num) + (nm && isNum(num) ? ' '+nm : ''); }
 function buzz(p){ if(!S.settings.vibrate) return; try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
 function ordinal(n){ const s = ['th','st','nd','rd'], v = n%100; return n + (s[(v-20)%10] || s[v] || s[0]); }
@@ -573,20 +583,71 @@ function liveSnapshot(g, maxEv){
       c:{i:c.i||0, s:c.start||0, p:c.paused||0, pa:c.pauseAt||0, a:c.add||0},
       ff:g.forfeit ? g.forfeit.winner : '', pn:ps ? [ps.goals.A, ps.goals.B, ps.winner||''] : null, hs:g.halfStart||null, pl:g.plus||null,
       kf:g.ko||null, cc:['A','B'].map(sd=>['yellow','red'].map(t=>g.events.filter(e=>e.side===sd&&e.type===t).length)), sc:[subCount(g,'A'), subCount(g,'B')], sl:S.settings.subLimit||0,
-      ev:maxEv!=null ? ev.slice(-maxEv) : ev, en:ev.length, lg:liveLeague(g), dy:liveDay(g)},
-    nx:nx ? [nx.time||'', nx.A, nx.B] : null};
+      ev:maxEv!=null ? ev.slice(-maxEv) : ev, en:ev.length, lg:liveLeague(g), dy:liveDay(g.date), cp:liveCant([A.name, B.name], kickTime(g))},
+    nx:nx ? [nx.time||'', nx.A, nx.B] : null, msg:liveMsg()};
+}
+/* Message for spectators ("Lightning delay", "3 min time out"…). Shown until cleared, or for 6 hours. */
+const MSGS = [['lightning','⛈ Lightning delay · everyone off the field'],['weather','🌧 Weather delay'],['timeout','⏱ Time out · 3 min'],['injury','🚑 Injury · play stopped'],
+  ['water','💧 Water break'],['delayed','⏳ Game delayed'],['soon','🕐 Starting soon'],['resume','▶️ Game resumes']];
+function msgSheet(){
+  const L = liveCfg(); if(!L || !L.on){ toast('Turn on live view first'); return; } const cur = liveMsg(); const g = liveGame();
+  openSheet(`<h3>Message spectators</h3>
+    ${cur ? `<div class="warnbox y" style="display:flex;gap:8px;align-items:center"><span style="flex:1">Showing now: <b>${esc(cur[0])}</b> · since ${fmtTOD(cur[1])}</span><button class="btn sm" data-act="msgClear">Clear</button></div>` : ''}
+    <div class="row2" style="grid-template-columns:repeat(2,minmax(0,1fr))">${MSGS.map(([k,t])=>`<button class="btn" data-act="msgQuick" data-k="${k}">${esc(t)}</button>`).join('')}</div>
+    <label class="f">Or write your own<textarea id="msgTx" rows="2" maxlength="140" placeholder="Example: 5 min break, game restarts at 4:15"></textarea></label>
+    ${g ? `<label class="chk"><input type="checkbox" id="msgLog" checked> Also add it to the match log</label>` : ''}
+    <button class="btn pri" data-act="msgSend">Send to spectators</button>
+    <p class="mute" style="margin:0;font-size:12px">It stays on their screen until you clear it or send a new one (6 hours at most). Quick messages show in Spanish for people who chose Spanish.</p>`);
+}
+function msgPost(x, k){
+  const L = liveCfg(); if(!L) return; L.msg = x ? {x:x.slice(0,140), k:k||'', at:Date.now()} : null; touchMeta();
+  const g = liveGame(); const lg = $('#msgLog');
+  if(x && g && lg && lg.checked){ const i = info(g); g.events.push({id:uid(), type:'note', text:'📣 '+x, side:null, num:null, half:i?i.half:1, min:i?i.label:"0'", n:i?i.n:0, at:Date.now()}); touchGame(g); }
+  closeSheet(); liveIdle(true); toast(x ? 'Sent to spectators' : 'Message cleared'); rerender();
+}
+function msgBarHTML(){ const L = liveCfg(); if(!L || !L.on) return ''; const m = liveMsg();
+  return `<div class="msgbar">${m ? `<span class="mtx">📣 ${esc(m[0])}</span><button class="btn sm" data-act="msgClear">Clear</button>` : ''}<button class="btn sm" data-act="msgSheet">📣 ${m ? 'New' : 'Message spectators'}</button></div>`; }
+function liveMsg(){ const m = liveCfg() && liveCfg().msg; return m && m.x && Date.now() - m.at < 6*3600e3 ? [m.x, m.at, m.k||''] : null; }
+/* Who cannot play (red-card bans still to serve), for the teams named. [team, number, name, games left] */
+function liveCant(names, atMs){
+  const out = [];
+  for(const nm of names){ const key = (nm||'').trim().toLowerCase(); if(!key) continue;
+    for(const b of activeBansFor(key, atMs)){ const pn = playerName(b.g, b.e.side, b.num) || rosterName(key, b.num); out.push([nm, b.num, (pn||'').slice(0,24), b.left]); } }
+  return out.slice(0, 20);
+}
+/* No game on right now: spectators get the day's schedule (today, or the next game day within a week), the league table and suspensions. */
+function liveDayDate(){
+  const t = todayStr(); if((S.schedule||[]).some(f=>f.date===t) || S.games.some(g=>g.date===t && g.status!=='setup')) return t;
+  const nx = (S.schedule||[]).filter(f=>f.date>t && !f.gameId).map(f=>f.date).sort()[0];
+  return nx && (dateObj(nx) - dateObj(t)) <= 7*864e5 ? nx : t;
+}
+function liveDaySnapshot(){
+  const d = liveDayDate(); const dy = liveDay(d);
+  const L = (S.leagues||[]).find(x=>x.id===S.settings.lastLeague) || (S.leagues||[])[0];
+  const names = [...new Set(dy.filter(r=>r[5]==='').flatMap(r=>[r[1], r[2]]))];
+  return {v:1, t:Date.now(), name:(liveCfg().name||''), g:null, day:{d, dy, lg:L ? liveLeagueOf(L) : null, cp:liveCant(names, Date.now())}, msg:liveMsg()};
+}
+/* Send the right thing when no game is live: the latest game of today if it ended less than 6 h ago, otherwise the day view. */
+function liveIdle(force){
+  const L = liveCfg(); if(!L || !L.on) return; const lg = liveGame(); if(lg){ if(force) liveTouch(lg); return; }
+  if(!force && Date.now() - (liveState.idleAt||0) < 20*60000) return; liveState.idleAt = Date.now();
+  const recent = S.games.filter(g=>g.status==='final' && g.live!==false && Date.now()-(g.endedAt||0) < 6*3600e3 && g.date===todayStr()).sort((a,b)=>(b.endedAt||0)-(a.endedAt||0))[0];
+  if(recent){ liveTouch(recent); return; }
+  liveState.pending = 'day'; clearTimeout(liveTimer); liveTimer = setTimeout(livePublish, 800);
 }
 /* Today's games for spectators: results, the game on now, and what is still to come (from the schedule). */
-function liveDay(g){
-  const d = g.date; const hm = ms => { const x = new Date(ms); return pad(x.getHours())+':'+pad(x.getMinutes()); };
+function liveDay(d){
+  const hm = ms => { const x = new Date(ms); return pad(x.getHours())+':'+pad(x.getMinutes()); };
   const rows = S.games.filter(x=>x.date===d && x.status!=='setup' && !x.pensOnly && x.status!=='deleted').map(x=>{ const [a,b] = score(x);
-    return [x.kickoff ? hm(x.kickoff) : (x.sched||''), teamOf(x,'A').name, teamOf(x,'B').name, a, b, x.status==='live' ? 'l' : 'f', teamOf(x,'A').color, teamOf(x,'B').color]; });
+    const sum = x.status==='final' ? x.events.filter(e=>['goal','yellow','red'].includes(e.type)).sort((p,q)=>p.at-q.at).slice(0,14)
+      .map(e=>[e.type[0], e.og ? other(e.side) : e.side, e.num||'', (e.num && isNum(e.num) ? playerName(x, e.side, e.num) : '').slice(0,18), e.min||'', e.og?1:0]) : null;
+    return [x.kickoff ? hm(x.kickoff) : (x.sched||''), teamOf(x,'A').name, teamOf(x,'B').name, a, b, x.status==='live' ? 'l' : 'f', teamOf(x,'A').color, teamOf(x,'B').color, sum]; });
   for(const f of (S.schedule||[]).filter(f=>f.date===d && !f.gameId)) rows.push([f.time||'', f.A, f.B, null, null, '', colorFor(f.A)||'#666666', colorFor(f.B)||'#666666']);
   return rows.sort((p,q)=>(p[0]||'99').localeCompare(q[0]||'99')).slice(0, 12);
 }
 /* League table + top 5 scorers for spectators, when this game is a league game (both teams on a league's list). */
-function liveLeague(g){
-  const L = leagueOf(g); if(!L) return null;
+function liveLeague(g){ const L = leagueOf(g); return L ? liveLeagueOf(L) : null; }
+function liveLeagueOf(L){
   const cf = cfRows(L);
   return {n:L.name, u:L.copa||'', cf:cf ? L.cf.at : 0,
     tb:cf ? cf.slice(0,12).map(r=>[r[0], cfColor(L, r[0]), r[2], r[3], r[4], r[5], r[6], r[7], r[1]]) : standings(L.id).slice(0,12).map(r=>[r.t.name, r.t.color, r.P, r.W, r.D, r.L, r.GF, r.GA, r.Pts]),
@@ -594,11 +655,13 @@ function liveLeague(g){
 }
 async function gzipB64(str){ return b64u(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
 async function livePublish(){
-  const L = liveCfg(), g = gameById(liveState.pending); if(!L || !L.on || !g) return;
+  const L = liveCfg(), day = liveState.pending === 'day', g = day ? null : gameById(liveState.pending); if(!L || !L.on || (!g && !day)) return;
   try{
     const key = await liveSignKey(); let body = '', max = null;
     for(let k=0;k<6;k++){   // the relay takes up to 4 KB per message: keep the newest entries if a game is very long
-      const sn = liveSnapshot(g, max); if(k>=3) sn.g.dy = null; if(k>=4) sn.g.lg = null;   // very long day: drop the extras before the game itself
+      const sn = day ? liveDaySnapshot() : liveSnapshot(g, max);
+      if(day){ if(k>=1) sn.day.dy.forEach(r=>{ r[8] = null; }); if(k>=2) sn.day.lg = null; }
+      else { if(k>=2) sn.g.dy.forEach(r=>{ r[8] = null; }); if(k>=3) sn.g.dy = null; if(k>=4) sn.g.lg = null; }   // very long day: drop the extras before the game itself
       const d = await gzipB64(JSON.stringify(sn));
       const sg = b64u(await crypto.subtle.sign({name:'ECDSA', hash:'SHA-256'}, key, new TextEncoder().encode(d)));
       body = JSON.stringify({d, s:sg}); if(body.length < 3900) break; max = max==null ? 40 : Math.floor(max/2);
@@ -629,7 +692,7 @@ function liveCardHTML(){
   if(!L || !L.on) return `<section class="card"><h2>Live view for spectators</h2><p class="mute" style="margin:0;font-size:13px">One link and QR code that never change. People see the clock, score and match log of the game you're running. They can't change anything.</p><button class="btn" data-act="liveOn">Turn on live view</button></section>`;
   const v = viewersNow();
   const st = (liveState.st==='ok' ? `Last sent ${fmtTOD(liveState.at)} ✓` : liveState.st==='err' ? 'No signal · will retry' : liveState.st==='limit' ? 'Relay busy · will retry' : 'On · your next game shows up automatically') + (v ? ` · 👁 ${v} watching` : '');
-  return `<section class="card"><h2>Live view · ${esc(L.name||'Live game')}</h2><div class="row2"><button class="btn pri" data-act="liveQR">Show QR code</button><button class="btn" data-act="liveShare">Share link</button></div><p class="sync" style="margin:0">${esc(st)}</p></section>`;
+  return `<section class="card"><h2>Live view · ${esc(L.name||'Live game')}</h2>${msgBarHTML()}<div class="row2"><button class="btn pri" data-act="liveQR">Show QR code</button><button class="btn" data-act="liveShare">Share link</button></div><p class="sync" style="margin:0">${esc(st)}</p></section>`;
 }
 function liveQRSheet(){
   const L = liveCfg(); if(!L || !L.on) return; const link = liveLink(); let svg = '';
@@ -893,6 +956,7 @@ function leagueSheet(isNew, id){
     <label class="f">Teams · one per line: name, shirt color<textarea id="lgTeams" rows="9" placeholder="Muck City, yellow">${esc(lines)}</textarea></label>
     <p class="mute" style="margin:0;font-size:12px">Colors: ${COLORS.map(c=>c[0]).join(', ')}.</p>
     <label class="f">Copa Fácil page (optional) · paste the league's link<input type="url" id="lgCopa" inputmode="url" value="${esc(L&&L.copa||'')}" placeholder="https://copafacil.com/..."></label>
+    <label class="f">League contact on WhatsApp (optional) · phone number with country code<input type="tel" id="lgWa" inputmode="tel" value="${esc(L&&L.wa||'')}" placeholder="1 561 555 0123"></label>
     <div class="row2"><button class="btn pri" data-act="saveLeague">Save</button><button class="btn" data-act="closeSheet">Cancel</button></div>`);
 }
 
@@ -1065,6 +1129,7 @@ function renderLive(){
     <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="resumeBig" id="resumeBig" data-act="pause" hidden>▶ RESUME</button><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>
     <div class="teams ${sel?'has-sel':''}">${teamCol(g,'A',sa)}${teamCol(g,'B',sb)}</div>
     ${cantPlayHTML(g)}
+    ${g.live !== false ? msgBarHTML() : ''}
     <div class="status" id="status"></div>
     <div class="actions ${armed?'armed':''}">
       <button class="act goal ${armed==='goal'?'on':''}" data-act="action" data-type="goal">GOAL</button>
@@ -1302,7 +1367,7 @@ function addNumOk(type){
   const name = $('#kName').value.trim(); let key = ctx.val || name;
   if(!key){ toast('Type a number or a name'); return; }
   const t = teamOf(g, ctx.side); t.players = t.players || {};
-  if(!t.players[key]) t.players[key] = {name:''}; if(name && ctx.val) t.players[key].name = name;
+  if(!t.players[key]) t.players[key] = {name:''}; if(name && ctx.val){ t.players[key].name = name; rememberName(g, ctx.side, key, name); }
   if(g.hidden && g.hidden[ctx.side]) g.hidden[ctx.side] = g.hidden[ctx.side].filter(x=>x!==key);
   closeSheet();
   const act = type===undefined ? armed : (type || null);
@@ -1327,7 +1392,7 @@ function savePlayer(){
   if(t){
     const prev = t.players[num] || {name:''};
     if(nn !== num){ delete t.players[num]; for(const e of g.events) if(e.side===side && e.num===num) e.num = nn; }
-    t.players[nn] = {...prev, name};
+    t.players[nn] = {...prev, name}; if(name) rememberName(g, side, nn, name);
     touchMeta();
   }
   if(sel && sel.side===side && sel.num===num) sel.num = nn;
@@ -1834,6 +1899,7 @@ function renderReport(){
       <div class="pill">${[['full','Full report'],['short','Short list'],['copa','Copa Fácil']].map(([k,l])=>`<button class="${(S.settings.reportStyle||'full')===k?'on':''}" data-act="repStyle" data-s="${k}">${l}</button>`).join('')}</div>
       ${(S.settings.reportStyle||'full')==='full' && !g.forfeit ? `<label class="chk"><input type="checkbox" id="tlChk" ${S.settings.timeline2?'checked':''}> Include minute-by-minute timeline</label>` : ''}
       <pre class="rep">${esc(gameText(g))}</pre>
+      ${leagueOf(g) && g.status==='final' ? `<button class="btn pri" data-act="sendToLeague">📤 Send result to ${esc(leagueOf(g).name)}${leagueOf(g).wa ? ' (WhatsApp)' : ''}</button>` : ''}
       <div class="row2"><button class="btn pri" data-act="sendDay" data-date="${g.date}">Send all games ${esc(fmtDate(g.date))}</button><button class="btn" data-act="sendGame">Send this game</button></div>
       <div class="row2"><button class="btn" data-act="copyDay" data-date="${g.date}">Copy all games</button><button class="btn" data-act="copyGame">Copy this game</button></div></section>
     <section class="card"><h2>All entries · tap to fix</h2><div class="log">${logHTML(g)}</div>
@@ -2016,6 +2082,9 @@ function renderTeams(){
   $('#v-teams').innerHTML = `
     <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button><button class="btn sm" data-act="addTeam">+ Add team</button></div>
     <h1>Teams &amp; players</h1>
+    <p class="mute" style="margin:0;font-size:13px">Rosters are optional. When a team here has the same name as a team in your game, its players' names show up by themselves. Names you type during a game are saved here too.</p>
+    ${(()=>{ const miss = []; for(const L of (S.leagues||[])) for(const t of L.teams) if(!savedTeam(t.name.trim().toLowerCase()) && !miss.some(m=>m.name===t.name)) miss.push(t);
+      return miss.length ? `<section class="card"><h2>League teams · no roster yet</h2><div class="row2" style="grid-template-columns:repeat(2,minmax(0,1fr))">${miss.map(t=>`<button class="btn" data-act="teamFromLeague" data-n="${esc(t.name)}" data-c="${esc(t.color)}"><span class="sw" style="background:${t.color}"></span> ${esc(t.name)}</button>`).join('')}</div></section>` : ''; })()}
     ${S.teams.map(t=>`<button class="grow" data-act="teamSheet" data-id="${t.id}"><span class="sw" style="background:${t.color};width:28px;height:28px"></span><span class="gm"><b>${esc(t.name)}</b><br><span class="mute" style="font-size:13px">${Object.keys(t.players).length} players · ${esc((COLORS.find(c=>c[1]===t.color)||['Custom'])[0])} shirts</span></span><span class="mute">Edit</span></button>`).join('')}`;
 }
 function teamSheet(id){
@@ -2026,6 +2095,7 @@ function teamSheet(id){
     <div class="f">Shirt color<div class="colors">${COLORS.map(([n,c])=>`<button class="${c===t.color?'on':''}" style="background:${c}" data-act="pickColor" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('')}</div></div>
     <div class="f">Players (number, name)<div class="roster" id="roster">${rows.map(n=>`<div class="rrow"><input type="text" class="rn" value="${esc(n)}"><input type="text" class="rm" value="${esc(t.players[n].name||'')}" placeholder="Name"><button class="btn sm" data-act="rowDel" aria-label="Remove">✕</button></div>`).join('')}</div>
     <button class="btn sm" data-act="rowAdd">+ Add player</button></div>
+    <details class="f"><summary>Paste a list of players</summary><textarea id="rPaste" rows="6" placeholder="10 Carlos Ruiz&#10;7 Juan Pérez&#10;…"></textarea><span class="mute" style="font-size:12px">One player per line: number, then name.</span><button class="btn sm" data-act="rosterPaste">Add these players</button></details>
     <button class="btn pri" data-act="saveTeam">Save team</button>
     <div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn danger" data-act="delTeam">Delete team</button></div>`);
 }
@@ -2108,7 +2178,8 @@ const ACT = {
     if(!nm || teams.length<2){ toast('Give the league a name and at least 2 teams'); return; }
     let copa = ($('#lgCopa') && $('#lgCopa').value.trim()) || ''; if(copa && !/^https?:\/\//i.test(copa)) copa = 'https://' + copa;
     if(copa && !/^https:\/\/[^\s"<>]+$/i.test(copa)){ toast('That Copa Fácil link does not look right'); return; }
-    if(L){ L.name = nm; L.teams = teams; L.copa = copa; } else { const id = 'lg'+uid(); (S.leagues = S.leagues||[]).push({id, name:nm, teams, copa}); if(draft) draft.league = id; S.settings.lastLeague = id; }
+    const wa = (($('#lgWa') && $('#lgWa').value) || '').replace(/[^\d]/g, '');
+    if(L){ L.name = nm; L.teams = teams; L.copa = copa; L.wa = wa; } else { const id = 'lg'+uid(); (S.leagues = S.leagues||[]).push({id, name:nm, teams, copa, wa}); if(draft) draft.league = id; S.settings.lastLeague = id; }
     touchMeta(); closeSheet(); if(view==='setup'){ readSetup(); renderSetup(); } else if(view==='standings') renderStandings(); toast('League saved'); },
   newLeague: () => leagueSheet(true),
   copyLeague: () => copyText(leagueText()),
@@ -2178,7 +2249,7 @@ const ACT = {
   penKick: el => { const g = gameById(viewArg); const st = penState(g); if(!st.next) return;
     const num = ($('#pkNum').value||'').trim(), name = ($('#pkName').value||'').trim(), scored = el.dataset.v==='1';
     g.pens.kicks.push({id:uid(), side:st.next, scored, num, name, at:Date.now()});
-    if(num && name && isNum(num)){ const t = teamOf(g, st.next); t.players = t.players || {}; t.players[num] = {...(t.players[num]||{}), name}; }
+    if(num && name && isNum(num)){ const t = teamOf(g, st.next); t.players = t.players || {}; t.players[num] = {...(t.players[num]||{}), name}; rememberName(g, st.next, num, name); }
     touchGame(g); const s2 = penState(g); buzz(s2.winner ? [500,150,500,150,1200] : [70]); renderPens(); },
   penUndo: () => { const g = gameById(viewArg); if(g.pens && g.pens.kicks.length){ g.pens.kicks.pop(); touchGame(g); renderPens(); } },
   penEdit: el => penEditSheet(el.dataset.id),
@@ -2189,17 +2260,24 @@ const ACT = {
   penCopy: () => copyText(gameText(gameById(viewArg))),
   jump: el => { const g = liveGame(); closeSheet(); if(g) jumpTo(g, Number(el.dataset.i)); },
   sub: el => logSub(el.dataset.side),
-  liveOn: async () => { const L = liveCfg(); if(L && L.topic && L.priv){ L.on = true; touchMeta(); } else await liveTurnOn(); presWatch(true); rerender(); liveQRSheet(); const g = liveGame(); if(g) liveTouch(g); },
+  liveOn: async () => { const L = liveCfg(); if(L && L.topic && L.priv){ L.on = true; touchMeta(); } else await liveTurnOn(); presWatch(true); rerender(); liveQRSheet(); liveIdle(true); },
   liveQR: () => liveQRSheet(),
+  msgSheet: () => msgSheet(),
+  msgQuick: el => { const m = MSGS.find(x=>x[0]===el.dataset.k); if(m) msgPost(m[1], m[0]); },
+  msgSend: () => { const x = ($('#msgTx').value||'').trim(); if(!x){ toast('Type a message or tap a quick one'); return; } msgPost(x, ''); },
+  msgClear: () => msgPost('', ''),
   liveShare: () => { const l = liveLink(); if(navigator.share) navigator.share({title:(liveCfg().name||'Live game'), text:'Watch the game live:', url:l}).catch(()=>{}); else copyText(l); },
   liveCopy: () => copyText(liveLink()),
   liveOpen: () => { window.open(liveLink(), '_blank'); },
-  liveNew: () => confirmSheet('Kick everyone out? Everyone watching loses the game, and the old link and QR code stop working. You get a new link to share with the people you want.', 'Kick everyone out', async () => { const nm = liveCfg() && liveCfg().name; await liveTurnOn(); if(nm) S.settings.live.name = nm; touchMeta(); presWatch(true); rerender(); liveQRSheet(); const g = liveGame(); if(g) liveTouch(g); }),
+  liveNew: () => confirmSheet('Kick everyone out? Everyone watching loses the game, and the old link and QR code stop working. You get a new link to share with the people you want.', 'Kick everyone out', async () => { const nm = liveCfg() && liveCfg().name; await liveTurnOn(); if(nm) S.settings.live.name = nm; touchMeta(); presWatch(true); rerender(); liveQRSheet(); liveIdle(true); if(0) liveTouch(g); }),
   liveOff: () => { if(S.settings.live){ S.settings.live.on = false; touchMeta(); } presWatch(true); closeSheet(); rerender(); toast('Live view paused · turn it on again from the home screen'); },
   chk: el => { readSetup(); const c = draft.check || (draft.check = {A:{},B:{}}); const t = c[el.dataset.side] || (c[el.dataset.side] = {}); const k = el.dataset.k; t[k] = !t[k] ? 'ok' : t[k]==='ok' ? 'no' : ''; renderSetup(); },
   setupColor: el => { readSetup(); draft.tm[el.dataset.side].color = el.dataset.c; draft.tm[el.dataset.side].picked = true; renderSetup(); },
   sendGame: () => sendText(gameText(gameById(viewArg))),
   sendDay: el => sendText(dayText(el.dataset.date)),
+  sendToLeague: () => { const g = gameById(viewArg) || S.games.find(x=>x.id===viewArg); if(!g) return; const L = leagueOf(g); const text = copaText(g);
+    if(L && L.wa){ window.open('https://wa.me/' + L.wa + '?text=' + encodeURIComponent(text), '_blank', 'noopener'); } else sendText(text);
+    g.sentLeague = Date.now(); touchGame(g); },
   savePlayer: savePlayer,
   hidePlayer: () => { const g = liveGame(); const {side, num} = sheetCtx; g.hidden = g.hidden || {A:[],B:[]}; g.hidden[side].push(num); if(sel && sel.num===num) sel = null; touchGame(g); closeSheet(); renderLive(); toast(numLabel(num)+' hidden for this game'); },
   editEv: el => editEvSheet(el.dataset.id),
@@ -2216,6 +2294,14 @@ const ACT = {
   copyGame: () => copyText(gameText(gameById(viewArg))),
   copyDay: el => copyText(dayText(el.dataset.date)),
   copyStandings: () => copyText(standingsText()),
+  teamFromLeague: el => { const id = 't'+uid(); S.teams.push({id, name:el.dataset.n, color:el.dataset.c||'#666666', players:{}}); touchMeta(); renderTeams(); teamSheet(id); },
+  rosterPaste: () => { const lines = ($('#rPaste').value||'').split('\n'); let n = 0;
+    for(const ln of lines){ const m = ln.trim().match(/^#?(\d{1,3})[\s.,:;\-–]+(.+)$/) || ln.trim().match(/^(.+?)[\s,;#\-–]+(\d{1,3})$/); if(!m) continue;
+      const [num, name] = /^\d/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]];
+      let row = [...document.querySelectorAll('#roster .rrow')].find(r=>r.querySelector('.rn').value.trim()===num);
+      if(!row){ ACT.rowAdd(); const rows = document.querySelectorAll('#roster .rrow'); row = rows[rows.length-1]; }
+      row.querySelector('.rn').value = num; row.querySelector('.rm').value = name.trim(); n++; }
+    $('#rPaste').value = ''; toast(n ? `${n} player${n>1?'s':''} added · tap Save team` : 'Use one line per player: number, then name'); },
   addTeam: () => { const n = S.teams.length+1; const id = 't'+uid(); S.teams.push({id, name:'Team '+n, color:COLORS[(n-1)%COLORS.length][1], players:{}}); touchMeta(); renderTeams(); teamSheet(id); },
   teamSheet: el => teamSheet(el.dataset.id),
   pickColor: el => { sheetCtx.color = el.dataset.c; document.querySelectorAll('.colors button').forEach(b=>b.classList.toggle('on', b===el)); },
@@ -2311,8 +2397,9 @@ function autoOpenCheck(){
 }
 autoOpenCheck();
 presWatch();
+setTimeout(()=>liveIdle(false), 2500);
 setInterval(()=>{ if(view==='home' && liveCfg() && liveCfg().on){ const el = document.querySelector('#v-home .card .sync'); if(el) renderHome(); } }, 30000);
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') autoOpenCheck(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ autoOpenCheck(); liveIdle(false); } });
 initCloud();
 </script>
 
