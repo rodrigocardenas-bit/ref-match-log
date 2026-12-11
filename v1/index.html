@@ -196,6 +196,10 @@ textarea{min-height:90px;resize:vertical}
 .logcol .none{font-size:12px;color:var(--mute);padding:4px}
 .msgbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .msgbar .mtx{flex:1;min-width:0;background:rgba(56,189,248,.15);border:1px solid rgba(56,189,248,.5);border-radius:10px;padding:6px 10px;font-size:14px;overflow-wrap:anywhere}
+.disc{display:flex;flex-direction:column;gap:4px;background:var(--panel,rgba(255,255,255,.05));border-radius:12px;padding:10px;font-size:14px;max-height:40vh;overflow:auto}
+.discr{display:flex;gap:8px;align-items:baseline}
+.pilltag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px}
+.pilltag.warn{background:#ffe88a;color:#3a2e00}
 .cantplay{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.35}
 .cantplay b{color:#ffb3b3}
 .loghead{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
@@ -393,6 +397,19 @@ function activeBansFor(key, beforeMs){
     const served = fs.filter(x=>x!==b.g && kickTime(x)>kickTime(b.g) && kickTime(x)<beforeMs && sideOfKey(x, key)).length;
     return {...b, served, left:Math.max(0,b.ban-served)};
   }).filter(b=>b.left>0);
+}
+/* A player's cards this season (all saved games for this team name), newest first, plus any ban still to serve. */
+function discHTML(key, num, exceptGame){
+  const rows = [];
+  for(const x of S.games){ if(x===exceptGame || x.status==='setup') continue; const s = sideOfKey(x, key); if(!s) continue;
+    for(const e of x.events) if((e.type==='yellow' || e.type==='red') && e.side===s && e.num===num) rows.push({d:x.date, at:e.at, opp:teamOf(x, other(s)).name, min:e.min||'', red:e.type==='red', grp:!!e.grp, why:e.reason||''}); }
+  rows.sort((a,b)=>(b.d||'').localeCompare(a.d||'') || b.at-a.at);
+  const ban = activeBansFor(key, Date.now()).find(b=>b.num===num);
+  const y = rows.filter(r=>!r.red).length, r = rows.filter(r=>r.red).length;
+  const yl = S.settings.yellowLimit || 0;
+  return `<div class="disc"><b>Season cards: 🟨 ${y} · 🟥 ${r}</b>${yl && y >= yl ? ` <span class="pilltag warn">at yellow limit (${yl})</span>` : ''}
+    ${ban ? `<div class="cantplay"><b>⛔ Suspended:</b> ${ban.left} more game${ban.left>1?'s':''} to serve</div>` : ''}
+    ${rows.length ? rows.map(c=>`<div class="discr"><span>${c.red ? '🟥' : '🟨'}</span><span class="mute">${esc(fmtDate(c.d))}</span><span style="flex:1">vs ${esc(c.opp)} · ${esc(c.min)}${c.grp ? ' · 2nd yellow' : ''}${c.why ? ' · '+esc(c.why) : ''}</span></div>`).join('') : '<span class="mute">No cards this season.</span>'}</div>`;
 }
 function seasonYellows(key, exceptGame){
   const m = {};
@@ -1380,7 +1397,8 @@ function playerSheet(side, num){
   sheetCtx = {side, num};
   openSheet(`<h3>${esc(t.name)} ${esc(numLabel(num))}</h3>
     <div class="row2"><label class="f">Number<input type="text" id="pNum" inputmode="numeric" value="${esc(num)}"></label><label class="f">Name<input type="text" id="pName" value="${esc(playerName(g,side,num))}" autocomplete="off"></label></div>
-    <p class="mute" style="margin:0">Today: ${st.goals} goal${st.goals===1?'':'s'}, ${st.y} yellow, ${st.r} red · Season: ${sg} goal${sg===1?'':'s'}, ${sy} yellow${sy===1?'':'s'}</p>
+    <p class="mute" style="margin:0">Today: ${st.goals} goal${st.goals===1?'':'s'}, ${st.y} yellow, ${st.r} red · Season: ${sg} goal${sg===1?'':'s'}</p>
+    ${isNum(num) ? discHTML(key, num) : ''}
     <button class="btn pri" data-act="savePlayer">Save</button>
     <div class="row2"><button class="btn" data-act="hidePlayer">Not playing today</button><button class="btn" data-act="noteFor">Add note</button></div>
     <button class="btn" data-act="closeSheet">Cancel</button>`);
