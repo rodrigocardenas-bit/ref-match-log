@@ -112,6 +112,37 @@ h2{font:700 13px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color
 .dayr .dtag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);text-align:right}
 .dayr.on .dtag{color:#ff8a8a}
 .cd{font-size:15px;padding:4px 0 6px}
+.msgb{background:#0c4a6e;color:#fff;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;border:1px solid #38bdf8}
+.msgb small{font-size:12px;opacity:.85}
+.msgb b{font:800 20px/1.2 var(--f-ui);overflow-wrap:anywhere}
+.star{align-self:center;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:3px 10px;font:700 12px var(--f-ui);cursor:pointer}
+.star.on{color:#facc15;border-color:#facc15}
+.follow{display:flex;gap:8px;align-items:center;font-size:13px;color:#facc15}
+.follow span{flex:1}
+.dayr.fav{box-shadow:inset 3px 0 0 #facc15}
+tr.fav td{color:#facc15}
+.cantc{border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.12)}
+.cantc h2{color:#ffb3b3 !important}
+.dayd summary{list-style:none;cursor:pointer}
+.dayd summary::-webkit-details-marker{display:none}
+.dayd[open] .dayr{border-bottom:0}
+.sum{padding:2px 4px 8px 66px;display:flex;flex-direction:column;gap:2px;font-size:13px;border-bottom:1px solid var(--line)}
+.nextc .nxteams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.nxwhen{text-align:center;font-size:17px;padding-top:6px}
+.nxwhen b{font:800 24px var(--f-num)}
+.row2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.share.alt{background:var(--panel);color:var(--fg);border:1px solid var(--line)}
+.tvx{display:none}
+html.tv #app{max-width:none;min-height:100vh;justify-content:center;gap:2vh}
+html.tv #app > :not(.score):not(.clock):not(.msgb):not(.tvx){display:none}
+html.tv .tvx{display:block;position:fixed;top:12px;right:12px;z-index:40;border:1px solid var(--line);background:rgba(0,0,0,.4);color:#fff;border-radius:10px;padding:8px 14px;font:700 16px var(--f-ui)}
+html.tv .nums{font-size:min(22vw,28vh)}
+html.tv .team{font-size:min(5vw,7vh);padding:2vh 1vw}
+html.tv .cardct{font-size:min(4vw,6vh)} html.tv .cardct i{width:min(2.2vw,3vh);height:min(3vw,4.2vh)}
+html.tv .star,html.tv .subsl{display:none}
+html.tv .big{font-size:min(26vw,36vh)}
+html.tv .per{font-size:min(4vw,6vh)} html.tv .clock .sub{font-size:min(2.4vw,3.6vh)}
+html.tv .msgb b{font-size:min(4vw,6vh)}
 .tsr{display:flex;gap:6px;align-items:center;font-size:14px}
 .copa{display:block;text-align:center;padding:12px;border-radius:12px;background:var(--panel);color:var(--fg);font-weight:800;text-decoration:none;border:1px solid var(--line)}
 .banner{border-radius:12px;padding:10px 12px;background:#3f3507;font-weight:700;text-align:center}
@@ -132,7 +163,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const pad = n => String(n).padStart(2,'0');
 const fmtMS = sec => { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec/60)+':'+pad(sec%60); };
 const fmtTOD = ms => new Date(ms).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-const fmt12 = hhmm => { if(!hhmm) return ''; const [h,m] = hhmm.split(':').map(Number); const d = new Date(); d.setHours(h,m,0,0); return fmtTOD(d.getTime()); };
+const fmt12 = hhmm => { if(!hhmm) return ''; const [h,m] = hhmm.split(':').map(Number); const d = new Date(); d.setHours(h,m,0,0); return d.toLocaleTimeString(lang==='es'?'es':'en-US', {hour:'numeric', minute:'2-digit', hour12:true}); };
 function textOn(hex){ const c = String(hex||'#666666').replace('#',''); const r=parseInt(c.slice(0,2),16), g=parseInt(c.slice(2,4),16), b=parseInt(c.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)/255 > 0.6 ? '#111111' : '#ffffff'; }
 const unb64u = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 
@@ -162,7 +193,7 @@ function chime(){ try{ if(!actx) return; const t0 = actx.currentTime + 0.02;
     gn.gain.setValueAtTime(0.0001, t0+d); gn.gain.exponentialRampToValueAtTime(0.35, t0+d+0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t0+d+0.32);
     o.connect(gn).connect(actx.destination); o.start(t0+d); o.stop(t0+d+0.35); }); }catch(e){} }
 function goalAlert(e){
-  if(!alertsOn || !state) return; const g = state.g; const sc = (e[4]&2) ? (e[1]==='A'?'B':'A') : e[1]; const [a,b] = score(g);
+  if(!alertsOn || !state || !state.g || !followed(state.g)) return; const g = state.g; const sc = (e[4]&2) ? (e[1]==='A'?'B':'A') : e[1]; const [a,b] = score(g);
   const old = document.querySelector('.goalpop'); if(old) old.remove();
   const el = document.createElement('div'); el.className = 'goalpop'; el.setAttribute('role','alert');
   el.innerHTML = `<div style="--cb:${esc(g[sc][1])};--cf:${textOn(g[sc][1])}"><b>${T().goal}</b><span>${esc(g[sc][0])}${(e[4]&2) ? ' · ' + T().og : plr(e) ? ' · ' + esc(plr(e)) : ''}${e[3] ? ' · ' + esc(e[3]) : ''}</span><span style="font:800 40px var(--f-num)">${esc(g.A[0])} ${a}–${b} ${esc(g.B[0])}</span><small>${T().tap}</small></div>`;
@@ -176,10 +207,10 @@ function phaseAlert(pg, g){
   if(g.st === 'final' && pg && pg.st === 'live') title = t.ftPop;
   else if(g.st === 'live' && (!pg || pg.st !== 'live')) title = t.koPop;
   else if(g.st === 'live' && pg && g.c.i !== pg.c.i && segNow){ if(!segNow[0] && (segNow[3]&2)) title = t.htPop; else if(segNow[0] && segWas && !segWas[0] && (segWas[3]&2)) title = t.h2Pop; }
-  if(!title) return; popAlert(title, '#0b3a7a', '#ffffff');
+  if(!title || !followed(g)) return; popAlert(title, '#0b3a7a', '#ffffff');
 }
 function popAlert(title, bg, fg){
-  if(!alertsOn || !state) return; const g = state.g; const [a,b] = score(g);
+  if(!alertsOn || !state || !state.g) return; const g = state.g; const [a,b] = score(g);
   const old = document.querySelector('.goalpop'); if(old) old.remove();
   const el = document.createElement('div'); el.className = 'goalpop'; el.setAttribute('role','alert');
   el.innerHTML = `<div style="--cb:${bg};--cf:${fg}"><b style="font-size:52px">${esc(title)}</b><span style="font:800 40px var(--f-num)">${esc(g.A[0])} ${a}–${b} ${esc(g.B[0])}</span><small>${T().tap}</small></div>`;
@@ -188,7 +219,7 @@ function popAlert(title, bg, fg){
 }
 /* Share: draws the score as a picture and opens the phone's share menu (or saves the picture if sharing is not available). */
 async function shareScore(){
-  if(!state) return; const g = state.g, [a,b] = score(g), live = g.st === 'live';
+  if(!state || !state.g) return; const g = state.g, [a,b] = score(g), live = g.st === 'live';
   const W = 1080, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const NUM = "800 {s}px 'Barlow Condensed','Arial Narrow',sans-serif", UI = "700 {s}px 'Barlow',system-ui,sans-serif";
   const f = (t, s) => t.replace('{s}', s);
@@ -228,10 +259,12 @@ async function accept(raw, fresh, recent){
     if(state && p.t <= state.t) return;
     if(fresh) skew = Date.now() - p.t;   // match the referee's phone clock (good to about a second)
     const prev = recent ? state : null;   // only pop up for news that just happened, not for the history replayed when the page opens
-    if(prev && prev.g.id === p.g.id){ const [a0,b0] = score(prev.g), [a1,b1] = score(p.g);
-      if(a1+b1 > a0+b0){ const gl = p.g.ev.filter(e=>e[0]==='g').sort((x,y)=>y[5]-x[5])[0]; state = p; if(gl) goalAlert(gl); }
-      else { state = p; phaseAlert(prev.g, p.g); } }
-    else if(recent && p.g.st === 'live' && (!state || state.g.id !== p.g.id)){ state = p; phaseAlert(null, p.g); }
+    const pg = prev && prev.g, ng = p.g;
+    if(pg && ng && pg.id === ng.id){ const [a0,b0] = score(pg), [a1,b1] = score(ng);
+      if(a1+b1 > a0+b0){ const gl = ng.ev.filter(e=>e[0]==='g').sort((x,y)=>y[5]-x[5])[0]; state = p; if(gl) goalAlert(gl); }
+      else { state = p; phaseAlert(pg, ng); } }
+    else if(recent && ng && ng.st === 'live' && (!state || !state.g || state.g.id !== ng.id)){ state = p; phaseAlert(null, ng); }
+    if(prev && p.msg && !(prev.msg && prev.msg[1] === p.msg[1])){ state = p; msgPop(p.msg); }
     state = p; lastMsgAt = Date.now(); render(true);
   }catch(e){}
 }
@@ -281,6 +314,10 @@ function score(g){
 /* Words on this page in English and Spanish. Each viewer picks; the choice stays on their phone. */
 const TX = {
   en:{
+    msgK:{lightning:'⛈ Lightning delay · everyone off the field', weather:'🌧 Weather delay', timeout:'⏱ Time out · 3 min', injury:'🚑 Injury · play stopped', water:'💧 Water break', delayed:'⏳ Game delayed', soon:'🕐 Starting soon', resume:'▶️ Game resumes'},
+    msgFrom:'Message from the referee', cant:'⛔ Cannot play today', left:n=>n>1?`${n} games left`:'1 game left', follow:'☆ Follow', following:'★ Following', followNote:n=>`★ Following ${n} · alerts only for their games`, unfollow:'Stop',
+    shareDay:'📤 Share results', tapRow:'Tap a final score to see who scored.', comingSoon:'Coming up', nextGame:'Next game', noGames:'No games scheduled right now. This page updates by itself.',
+    big:'📺 Big screen', exitBig:'✕ Exit', at:'at', results:'Results',
     today:"Today's games", nextIn:'Next game', inMin:m=>m>=60?`in ${Math.floor(m/60)} h ${m%60} min`:`in ${m} min`, soon:'starting soon', upcoming:'Later', liveTag:'Live', finalTag:'Final',
     htPop:'HALFTIME', ftPop:'FULL TIME', koPop:'KICK-OFF', h2Pop:'2ND HALF', cfNote:at=>`Official table from Copa Fácil · updated ${at}`, topNote:'From the games this referee logged.',
     live:'Live', conn:'Connected', off:'No internet', connecting:'Connecting…', bad:'Link not complete', badS:'Ask the referee for the live link or QR code again.',
@@ -295,6 +332,10 @@ const TX = {
     shareLink:'📲 Share link', shareT:'Share this live game', scan:'Point a phone camera at the code to watch', copy:'Copy link', copied:'Copied ✓', shareBtn:'Share…', close:'Close',
     shareMsg:'Watch the game live', lang:'Español', liveGame:'Live game', result:'Match result', vs:'vs'},
   es:{
+    msgK:{lightning:'⛈ Retraso por rayos · todos fuera de la cancha', weather:'🌧 Retraso por el clima', timeout:'⏱ Tiempo fuera · 3 min', injury:'🚑 Lesión · juego detenido', water:'💧 Pausa de hidratación', delayed:'⏳ Partido retrasado', soon:'🕐 Empieza pronto', resume:'▶️ Se reanuda el partido'},
+    msgFrom:'Mensaje del árbitro', cant:'⛔ No pueden jugar hoy', left:n=>n>1?`faltan ${n} partidos`:'falta 1 partido', follow:'☆ Seguir', following:'★ Siguiendo', followNote:n=>`★ Siguiendo a ${n} · alertas solo de sus partidos`, unfollow:'Dejar',
+    shareDay:'📤 Compartir resultados', tapRow:'Toca un resultado para ver quién anotó.', comingSoon:'Próximamente', nextGame:'Próximo partido', noGames:'No hay partidos programados ahora. Esta página se actualiza sola.',
+    big:'📺 Pantalla grande', exitBig:'✕ Salir', at:'a las', results:'Resultados',
     today:'Partidos de hoy', nextIn:'Próximo partido', inMin:m=>m>=60?`en ${Math.floor(m/60)} h ${m%60} min`:`en ${m} min`, soon:'empieza pronto', upcoming:'Después', liveTag:'En vivo', finalTag:'Final',
     htPop:'MEDIO TIEMPO', ftPop:'FINAL', koPop:'¡ARRANCA!', h2Pop:'2.º TIEMPO', cfNote:at=>`Tabla oficial de Copa Fácil · actualizada ${at}`, topNote:'Con los partidos que registró este árbitro.',
     live:'En vivo', conn:'Conectado', off:'Sin internet', connecting:'Conectando…', bad:'Enlace incompleto', badS:'Pídele al árbitro el enlace o el código QR otra vez.',
@@ -309,9 +350,9 @@ const TX = {
     shareLink:'📲 Compartir enlace', shareT:'Comparte este partido en vivo', scan:'Apunta la cámara del teléfono al código para verlo', copy:'Copiar enlace', copied:'Copiado ✓', shareBtn:'Compartir…', close:'Cerrar',
     shareMsg:'Mira el partido en vivo', lang:'English', liveGame:'Partido en vivo', result:'Resultado', vs:'vs'}
 };
-let lang = 'en'; try{ const v = localStorage.getItem('rmlw.lang'); lang = v === 'es' || v === 'en' ? v : (/^es\b/i.test(navigator.language||'') ? 'es' : 'en'); }catch(e){ lang = /^es\b/i.test(navigator.language||'') ? 'es' : 'en'; }
+let lang = 'en'; try{ lang = localStorage.getItem('rmlw.lang') === 'es' ? 'es' : 'en'; }catch(e){}
 const T = () => TX[lang];
-const LOC = () => lang === 'es' ? 'es' : [];
+const LOC = () => lang === 'es' ? 'es' : 'en-US';
 function toggleLang(){ lang = lang === 'es' ? 'en' : 'es'; try{ localStorage.setItem('rmlw.lang', lang); }catch(e){} document.documentElement.lang = lang; render(true); }
 function toolbar(){ const t = T(); return `<div class="tbar">${bellBtn()}<button class="bell" onclick="shareLink()">${t.shareLink}</button><button class="bell" onclick="toggleLang()" lang="${lang==='es'?'en':'es'}">${t.lang}</button></div>`; }
 /* Share this page: QR code + copy + the phone's share menu */
@@ -330,18 +371,10 @@ function shareLink(){
   el.querySelector('#cpy').onclick = async ev => { try{ await navigator.clipboard.writeText(url); }catch(e){ const i = el.querySelector('.lnk'); i.select(); try{ document.execCommand('copy'); }catch(err){} } ev.target.textContent = t.copied; };
   const sh = el.querySelector('#shr'); if(sh) sh.onclick = () => { navigator.share({title: (state && state.name) || t.liveGame, text: t.shareMsg, url}).catch(()=>{}); };
 }
-function dayHTML(g){
-  const D = g.dy; const t = T(); if(!D || !D.length) return '';
-  const row = r => { const st = r[5]; const sc = r[3]==null ? `<span class="mute">${t.vs}</span>` : `<b>${r[3]}–${r[4]}</b>`;
-    return `<div class="dayr ${st==='l'?'on':''}"><span class="dt">${r[0] ? esc(fmt12(r[0])) : ''}</span><span class="dtm"><span class="sw" style="background:${esc(r[6])}"></span>${esc(r[1])}</span>${sc}<span class="dtm r">${esc(r[2])}<span class="sw" style="background:${esc(r[7])};margin:0 0 0 6px"></span></span><span class="dtag">${st==='l' ? t.liveTag : st==='f' ? t.finalTag : ''}</span></div>`; };
-  return `<div class="card"><h2>${t.today}</h2><div id="countdown" class="cd"></div>${D.map(row).join('')}</div>`;
-}
-function nextUp(g){ const now = new Date(Date.now() - skew); const D = (g.dy||[]).filter(r=>r[5]==='' && r[0]); if(!D.length) return null;
-  const r = D[0]; const [h,m] = r[0].split(':').map(Number); const at = new Date(now); at.setHours(h, m, 0, 0); return {r, mins: Math.ceil((at - now)/60000)}; }
 function leagueHTML(g){
   const L = g.lg; if(!L) return ''; const t = T();
   const u = typeof L.u === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.u) ? L.u : '';
-  const rows = (L.tb||[]).map((r,i)=>{ const gd = r[6]-r[7]; return `<tr><td>${i+1}</td><td class="tn"><span class="sw" style="background:${esc(r[1])}"></span>${esc(r[0])}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${r[8]}</td></tr>`; }).join('');
+  const rows = (L.tb||[]).map((r,i)=>{ const gd = r[6]-r[7]; return `<tr class="${isFav(r[0])?'fav':''}"><td>${i+1}</td><td class="tn"><span class="sw" style="background:${esc(r[1])}"></span>${esc(r[0])}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${r[8]}</td></tr>`; }).join('');
   const ts = (L.ts||[]).map(x=>`<div class="tsr"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} #${esc(x[2])}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
   if(!rows && !u) return '';
   return `<div class="card"><h2>${t.table} · ${esc(L.n||'')}</h2>
@@ -350,13 +383,86 @@ function leagueHTML(g){
     ${u ? `<a class="copa" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t.copa}</a>` : ''}</div>`;
 }
 
+const gameTitle = () => (state && state.name && state.name !== 'Live game') ? state.name : T().liveGame;
+const msgText = m => (m[2] && T().msgK[m[2]]) || m[0];
+function msgHTML(){ const m = state && state.msg; if(!m) return '';
+  return `<div class="msgb" role="status"><small>${T().msgFrom} · ${esc(new Date(m[1]).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', hour12:true}))}</small><b>${esc(msgText(m))}</b></div>`; }
+function msgPop(m){
+  if(!alertsOn) return; const old = document.querySelector('.goalpop'); if(old) old.remove();
+  const el = document.createElement('div'); el.className = 'goalpop'; el.setAttribute('role','alert');
+  el.innerHTML = `<div style="--cb:#0c4a6e;--cf:#ffffff"><span style="font-size:15px;opacity:.85">📣 ${T().msgFrom}</span><b style="font-size:34px;line-height:1.15;margin-top:8px">${esc(msgText(m))}</b><small>${T().tap}</small></div>`;
+  el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.remove(), 9000);
+  chime(); try{ navigator.vibrate && navigator.vibrate([200, 100, 200]); }catch(err){}
+}
+/* Follow a team: alerts only for games with a followed team. Kept on this phone. */
+let favs = new Set(); try{ favs = new Set(JSON.parse(localStorage.getItem('rmlw.fav') || '[]')); }catch(e){}
+const fk = n => String(n||'').trim().toLowerCase();
+const isFav = n => favs.has(fk(n));
+const followed = g => !favs.size || isFav(g.A[0]) || isFav(g.B[0]);
+function toggleFav(name){ const k = fk(name); if(favs.has(k)) favs.delete(k); else favs.add(k); try{ localStorage.setItem('rmlw.fav', JSON.stringify([...favs])); }catch(e){} render(true); }
+function clearFavs(){ favs.clear(); try{ localStorage.removeItem('rmlw.fav'); }catch(e){} render(true); }
+function followNote(){ if(!favs.size) return ''; const t = T(); const names = [...favs].map(k=>{ const all = state ? [...(state.g ? [state.g.A[0], state.g.B[0]] : []), ...((state.g ? state.g.dy : state.day && state.day.dy)||[]).flatMap(r=>[r[1], r[2]])] : []; return all.find(n=>fk(n)===k) || k; });
+  return `<div class="follow"><span>${esc(t.followNote(names.join(', ')))}</span><button class="bell" onclick="clearFavs()">${t.unfollow}</button></div>`; }
+function cantHTML(cp){ if(!cp || !cp.length) return ''; const t = T();
+  return `<div class="card cantc"><h2>${t.cant}</h2>${cp.map(x=>`<div>${esc(x[0])} <b>#${esc(x[1])}${x[2]?' '+esc(x[2]):''}</b> <span class="mute">· ${t.left(x[3])}</span></div>`).join('')}</div>`; }
+/* Today's games, with who scored when a final score is tapped */
+let openRows = new Set();
+function dayHTML(D, d){
+  const t = T(); if(!D || !D.length) return '';
+  const row = r => { const st = r[5]; const sc = r[3]==null ? `<span class="mute">${t.vs}</span>` : `<b>${r[3]}–${r[4]}</b>`; const fav = isFav(r[1]) || isFav(r[2]);
+    const line = `<div class="dayr ${st==='l'?'on':''} ${fav?'fav':''}"><span class="dt">${r[0] ? esc(fmt12(r[0])) : ''}</span><span class="dtm"><span class="sw" style="background:${esc(r[6])}"></span>${esc(r[1])}</span>${sc}<span class="dtm r">${esc(r[2])}<span class="sw" style="background:${esc(r[7])};margin:0 0 0 6px"></span></span><span class="dtag">${st==='l' ? t.liveTag : st==='f' ? t.finalTag : ''}</span></div>`;
+    if(!r[8] || !r[8].length) return line;
+    const key = r[0] + r[1] + r[2];
+    const det = r[8].map(e=>{ const team = e[1]==='A' ? r[1] : r[2]; const ic = e[0]==='g' ? '⚽' : e[0]==='y' ? '🟨' : '🟥';
+      return `<div class="sumr"><span class="mute">${esc(e[4])}</span> ${ic} ${e[5] ? t.OG + ' · ' : ''}${e[2] ? '#'+esc(e[2]) : ''}${e[3] ? ' '+esc(e[3]) : ''} <span class="mute">· ${esc(team)}</span></div>`; }).join('');
+    return `<details class="dayd" data-k="${esc(key)}" ${openRows.has(key)?'open':''} ontoggle="this.open ? openRows.add(this.dataset.k) : openRows.delete(this.dataset.k)"><summary>${line}</summary><div class="sum">${det}</div></details>`; };
+  const anySum = D.some(r=>r[8] && r[8].length);
+  return `<div class="card"><h2>${t.today}</h2><div id="countdown" class="cd"></div>${D.map(row).join('')}${anySum ? `<span class="mute" style="font-size:12px">${t.tapRow}</span>` : ''}${D.some(r=>r[3]!=null) ? `<button class="bell" onclick="shareDay()">${t.shareDay}</button>` : ''}</div>`;
+}
+function nextUpIn(D, d){ const now = new Date(Date.now() - skew); const L = (D||[]).filter(r=>r[5]==='' && r[0]); if(!L.length) return null;
+  const r = L[0]; const [h,m] = r[0].split(':').map(Number); const at = d ? new Date(d + 'T00:00:00') : new Date(now); at.setHours(h, m, 0, 0); return {r, at, mins: Math.ceil((at - now)/60000)}; }
+function cdText(n){ const t = T(); if(!n) return ''; const same = new Date(n.at).toDateString() === new Date(Date.now()-skew).toDateString();
+  const when = same ? `<b>${esc(fmt12(n.r[0]))}</b>` : `<b>${esc(new Date(n.at).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'}))} · ${esc(fmt12(n.r[0]))}</b>`;
+  return `${t.nextIn} ${when} · ${esc(n.r[1])} ${t.vs} ${esc(n.r[2])} · <b>${n.mins > 0 ? t.inMin(n.mins) : t.soon}</b>`; }
+function shareDay(){ const t = T(); const D = state && (state.g ? state.g.dy : state.day && state.day.dy) || [];
+  const lines = D.filter(r=>r[3]!=null).map(r=>`${r[1]} ${r[3]}–${r[4]} ${r[2]}${r[5]==='l' ? ' ('+t.liveTag+')' : ''}` + (r[8]||[]).filter(e=>e[0]==='g').map(e=>`\n  ⚽ ${e[4]} ${e[5] ? t.OG+' ' : ''}${e[2] ? '#'+e[2] : ''}${e[3] ? ' '+e[3] : ''} (${e[1]==='A'?r[1]:r[2]})`).join(''));
+  const text = `${gameTitle()} · ${t.results}\n` + lines.join('\n') + `\n\n${location.href}`;
+  if(navigator.share) navigator.share({text}).catch(()=>{}); else { try{ navigator.clipboard.writeText(text); }catch(e){} }
+}
+/* Big screen: giant score and clock for a TV, tablet or laptop at the field. Keeps the screen awake. */
+let wake = null;
+async function tvOn(){ document.documentElement.classList.add('tv'); try{ await document.documentElement.requestFullscreen(); }catch(e){} try{ wake = await navigator.wakeLock.request('screen'); }catch(e){} render(true); }
+function tvOff(){ document.documentElement.classList.remove('tv'); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} try{ wake && wake.release(); }catch(e){} wake = null; render(true); }
+document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && document.documentElement.classList.contains('tv')) tvOff(); });
+document.addEventListener('visibilitychange', async () => { if(document.visibilityState==='visible' && document.documentElement.classList.contains('tv')){ try{ wake = await navigator.wakeLock.request('screen'); }catch(e){} } });
+
+/* No game on right now: the schedule with a countdown, suspensions and the league table */
+function renderDay(full, t, pill, now){
+  const day = state.day || {}; const key = JSON.stringify([state.t, conn, lang, alertsOn, [...favs]]);
+  if(document.documentElement.dataset.st !== 'play') document.documentElement.dataset.st = 'play';
+  if(full || key !== lastKey){ lastKey = key; document.title = gameTitle();
+    const n = nextUpIn(day.dy, day.d);
+    const hero = n ? `<div class="card nextc"><h2>${t.comingSoon}</h2><div class="nxteams"><div class="team" style="--cb:${esc(n.r[6])};--cf:${textOn(n.r[6])}">${esc(n.r[1])}</div><span class="mute">${t.vs}</span><div class="team" style="--cb:${esc(n.r[7])};--cf:${textOn(n.r[7])}">${esc(n.r[2])}</div></div><div class="nxwhen" id="nxwhen"></div></div>` : `<div class="wait"><b>${t.wait}</b><span class="mute">${t.noGames}</span></div>`;
+    $('#app').innerHTML = `<div class="hdr"><h1>${esc(gameTitle())}</h1><span class="hdrR"><span id="watchers" class="mute"></span>${pill}</span></div>
+      <div class="topline"><span class="tod" id="tod"></span><span class="tools"><button class="refresh" onclick="location.reload()">${t.refresh}</button></span></div>
+      ${msgHTML()}${hero}${toolbar()}${followNote()}${cantHTML(day.cp)}${dayHTML(day.dy, day.d)}${leagueHTML({lg:day.lg})}
+      <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`; }
+  const n = nextUpIn(day.dy, day.d); const w = $('#nxwhen'); if(w && n){ const same = new Date(n.at).toDateString() === new Date(now).toDateString();
+    w.innerHTML = `${same ? '' : esc(new Date(n.at).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) + ' · '}${esc(fmt12(n.r[0]))} · <b>${n.mins > 0 ? t.inMin(n.mins) : t.soon}</b>`; }
+  const cd = $('#countdown'); if(cd){ cd.innerHTML = ''; cd.hidden = true; }
+  const u = $('#upd'); if(u) u.textContent = new Date(state.t).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', hour12:true});
+  const td = $('#tod'); if(td) td.textContent = new Date(now).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', second:'2-digit', hour12:true});
+  const wv = $('#watchers'); if(wv){ const k = watchers(); wv.textContent = k ? t.watching(k) : ''; }
+}
+
 let lastKey = '';
 function render(full){
   const now = Date.now() - skew; const t = T();
-  const pill = conn==='live' ? (state && state.g.st==='live' ? `<span class="pill live">${t.live}</span>` : `<span class="pill">${t.conn}</span>`) : conn==='offline' ? `<span class="pill">${t.off}</span>` : `<span class="pill">${t.connecting}</span>`;
+  const pill = conn==='live' ? (state && state.g && state.g.st==='live' ? `<span class="pill live">${t.live}</span>` : `<span class="pill">${t.conn}</span>`) : conn==='offline' ? `<span class="pill">${t.off}</span>` : `<span class="pill">${t.connecting}</span>`;
   if(!topic || !pubTxt){ $('#app').innerHTML = `<div class="wait"><b>${t.bad}</b><span class="mute">${t.badS}</span></div>`; return; }
   if(!state){ const k = 'w' + conn + lang; if(full || k !== lastKey){ lastKey = k; $('#app').innerHTML = `<div class="hdr"><h1>${t.liveGame}</h1>${pill}</div><div class="topline"><span class="tod" id="tod"></span><span class="tools"><button class="refresh" onclick="location.reload()">${t.refresh}</button></span></div>${toolbar()}<div class="wait"><b>${t.wait}</b><span class="mute">${t.waitS}</span></div>`; }
-    const td = $('#tod'); if(td) td.textContent = new Date(now).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', second:'2-digit'}); return; }
+    const td = $('#tod'); if(td) td.textContent = new Date(now).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', second:'2-digit', hour12:true}); return; }
+  if(!state.g){ renderDay(full, t, pill, now); return; }
   const g = state.g, segs = segsOf(g); const [a,b] = score(g);
   const live = g.st==='live'; const i = live ? info(g, segs, now) : null; const st = i ? stateOf(i) : 'play';
   if(document.documentElement.dataset.st !== st) document.documentElement.dataset.st = st;
@@ -364,9 +470,9 @@ function render(full){
   if(st==='danger'){ const k = Math.min(1, Math.max(0, (180 - i.rem)/120)); const mix = (x,y) => Math.round(x + (y-x)*k);
     root.setProperty('--bg', `rgb(${mix(0x4d,0xb3)},${mix(0x12,0x14)},${mix(0x12,0x14)})`); root.setProperty('--clock', `rgb(255,${mix(0x9a,0xff)},${mix(0x9a,0xff)})`); }
   else if(root.getPropertyValue('--bg')){ root.removeProperty('--bg'); root.removeProperty('--clock'); }
-  const key = JSON.stringify([state.t, conn, live, lang, alertsOn]);
+  const key = JSON.stringify([state.t, conn, live, lang, alertsOn, [...favs], document.documentElement.classList.contains('tv')]);
   if(full || key !== lastKey){
-    lastKey = key; document.title = (state.name || t.liveGame) + ` · ${g.A[0]} ${a}-${b} ${g.B[0]}`;
+    lastKey = key; document.title = gameTitle() + ` · ${g.A[0]} ${a}-${b} ${g.B[0]}`;
     const tm = s => g[s][0], col = s => g[s][1];
     const cc = g.cc || ['A','B'].map(s=>['y','r'].map(x=>g.ev.filter(e=>e[1]===s&&e[0]===x).length));
     const cards = s => { const [y, r] = cc[s==='A'?0:1]; return `<div class="cardct" aria-label="${t.yr(y,r)}"><span class="y"><i></i><b>${y}</b></span><span class="r"><i></i><b>${r}</b></span></div>`; };
@@ -376,22 +482,26 @@ function render(full){
         return `<div class="ev2" style="--cb:${esc(col(s))}"><i>${esc(e[3])}</i><span class="dot ${e[0]}"></span><span class="tx">${tx}</span></div>`; }).join('');
       return `<div class="logcol"><h3 style="--cb:${esc(col(s))};--cf:${textOn(col(s))}">${esc(tm(s))}</h3>${list || `<span class="none">${t.nothing}</span>`}</div>`; };
     const evs = g.ev.length ? `<div class="logcols">${col2('A')}${col2('B')}</div>` : '';
-    const nx = g.dy && g.dy.length ? dayHTML(g) : state.nx && !live ? `<div class="card"><h2>${t.next}</h2><div><b>${state.nx[0]?esc(fmt12(state.nx[0]))+' · ':''}${esc(state.nx[1])} ${t.vs} ${esc(state.nx[2])}</b></div><div class="mute" style="font-size:13px">${t.nextS}</div></div>` : '';
+    const nx = g.dy && g.dy.length ? dayHTML(g.dy, g.d) : state.nx && !live ? `<div class="card"><h2>${t.next}</h2><div><b>${state.nx[0]?esc(fmt12(state.nx[0]))+' · ':''}${esc(state.nx[1])} ${t.vs} ${esc(state.nx[2])}</b></div><div class="mute" style="font-size:13px">${t.nextS}</div></div>` : '';
     const koH = live && i ? (i.seg.ht ? 2 : i.half) : 1; const koS = g.kf ? g.kf[koH] : '';
     const subs = s => g.sl ? `<div class="subsl">${t.subs(Math.max(0, g.sl - (g.sc ? g.sc[s==='A'?0:1] : 0)), g.sl)}</div>` : '';
-    const teamBox = s => `<div class="tside">${cards(s)}<div class="team" style="--cb:${esc(col(s))};--cf:${textOn(col(s))}">${esc(tm(s))}${koS===s ? `<span class="ko" title="${t.koT}">⚽</span>` : ''}</div>${live ? subs(s) : ''}</div>`;
+    const teamBox = s => `<div class="tside">${cards(s)}<div class="team" style="--cb:${esc(col(s))};--cf:${textOn(col(s))}">${esc(tm(s))}${koS===s ? `<span class="ko" title="${t.koT}">⚽</span>` : ''}</div>${live ? subs(s) : ''}<button class="star ${isFav(tm(s))?'on':''}" onclick="toggleFav(state.g.${s}[0])" aria-pressed="${isFav(tm(s))}">${isFav(tm(s)) ? t.following : t.follow}</button></div>`;
     $('#app').innerHTML = `
-      <div class="hdr"><h1>${esc(state.name || t.liveGame)}</h1><span class="hdrR"><span id="watchers" class="mute"></span>${pill}</span></div>
+      <div class="hdr"><h1>${esc(gameTitle())}</h1><span class="hdrR"><span id="watchers" class="mute"></span>${pill}</span></div>
       <div class="topline"><span class="tod" id="tod"></span><span class="tools"><button class="refresh" onclick="location.reload()">${t.refresh}</button></span></div>
       <div class="score">${teamBox('A')}<div class="nums">${a}–${b}</div>${teamBox('B')}</div>
       ${g.pn ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">${t.pens} ${g.pn[0]}–${g.pn[1]}${g.pn[2]?' · '+esc(tm(g.pn[2]))+' '+t.wins:''}</p>` : ''}
       ${g.ff ? `<div class="banner">${t.noshow(esc(tm(g.ff==='A'?'B':'A')), esc(tm(g.ff)))}</div>` : ''}
+      ${msgHTML()}
       <div class="clock">${live ? `<span class="big" id="big"></span><span class="per" id="per"></span><span class="sub" id="sub"></span>` : `<span class="per" style="font-size:26px">${g.ff ? t.final : t.ft}</span><span class="sub">${t.ended} · ${esc(new Date(g.ko).toLocaleDateString(LOC(), {weekday:'short', month:'numeric', day:'numeric'}))}</span>`}</div>
       ${toolbar()}
+      ${followNote()}
+      ${cantHTML(g.cp)}
       ${nx}
       <div class="card"><h2>${t.log}</h2>${evs || `<span class="mute">${t.nothing}.</span>`}${g.en > g.ev.length ? `<span class="mute" style="font-size:12px">${t.latest(g.ev.length, g.en)}</span>` : ''}</div>
       ${leagueHTML(g)}
-      <button class="share" onclick="shareScore()">${t.shareScore}</button>
+      <div class="row2b"><button class="share" onclick="shareScore()">${t.shareScore}</button><button class="share alt" onclick="tvOn()">${t.big}</button></div>
+      <button class="tvx" onclick="tvOff()">${t.exitBig}</button>
       <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`;
   }
   if(live && i){
@@ -401,9 +511,9 @@ function render(full){
     const r = runInfo(g, segs, i, now);
     $('#sub').innerHTML = (i.seg.k==='play' ? `<b>${esc(i.label)}</b>` : '') + (r ? `${i.seg.k==='play'?' · ':''}${t.running} <b>${fmtMS(r.run)}</b> · ${t.add} <b>+${fmtMS(r.add)}</b>` : '');
   }
-  const cd = $('#countdown'); if(cd){ const n = nextUp(g); cd.innerHTML = n ? `${t.nextIn} <b>${esc(fmt12(n.r[0]))}</b> · ${esc(n.r[1])} ${t.vs} ${esc(n.r[2])} · <b>${n.mins > 0 ? t.inMin(n.mins) : t.soon}</b>` : ''; cd.hidden = !n; }
-  const u = $('#upd'); if(u) u.textContent = new Date(state.t).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit'});
-  const td = $('#tod'); if(td) td.textContent = new Date(now).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', second:'2-digit'});
+  const cd = $('#countdown'); if(cd){ const n = nextUpIn(g.dy, g.d); cd.innerHTML = cdText(n); cd.hidden = !n; }
+  const u = $('#upd'); if(u) u.textContent = new Date(state.t).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', hour12:true});
+  const td = $('#tod'); if(td) td.textContent = new Date(now).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', second:'2-digit', hour12:true});
   const wv = $('#watchers'); if(wv){ const n = watchers(); wv.textContent = n ? t.watching(n) : ''; }
 }
 
