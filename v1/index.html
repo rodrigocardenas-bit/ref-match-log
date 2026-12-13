@@ -36,6 +36,7 @@
 :root[data-size="l"] body{zoom:1.1} :root[data-size="xl"] body{zoom:1.22}
 :root[data-size="l"] :is(.top,.clockWrap,.actions){zoom:.91} :root[data-size="xl"] :is(.top,.clockWrap,.actions){zoom:.82}
 :root[data-hand="left"] .top{flex-direction:row-reverse}
+:root[data-simple="1"] :is(.subCtl,.teams .cardct,.koTag,#runline,.msgbar,[data-act="voice"],.mods [data-act="mod"],.mods [data-act="note"],.loghead .mute){display:none !important}
 :root[data-hide~="subs"] .subCtl,:root[data-hide~="cards"] .teams .cardct,:root[data-hide~="msg"] .msgbar,:root[data-hide~="voice"] [data-act="voice"],:root[data-hide~="ko"] .koTag,:root[data-hide~="run"] #runline{display:none !important}
 :root[data-st="warn"]{--bg:#3b3108;--panel:rgba(0,0,0,.28);--clock:var(--yel)}
 :root[data-st="orange"]{--bg:#5c3105;--panel:rgba(0,0,0,.28);--clock:#fdba74;--mute:#ffd9b0}
@@ -214,6 +215,13 @@ textarea{min-height:90px;resize:vertical}
 .ev2 i{font-style:normal;font:700 15px var(--f-num);flex:none;color:var(--mute);min-width:30px;font-variant-numeric:tabular-nums}
 .ev2 .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .logcol .none{font-size:12px;color:var(--mute);padding:4px}
+.scanv{width:100%;max-height:50vh;background:#000;border-radius:12px;object-fit:cover}
+.idcards{display:grid;grid-template-columns:repeat(2,1fr);gap:8pt}
+.idc{border:1px dashed #000;border-radius:6pt;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.idt{padding:4pt 6pt;font-weight:700;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.idb{display:flex;justify-content:space-between;align-items:center;padding:6pt}
+.idn{font-size:28pt;font-weight:800} .idname{font-size:11pt}
+.idq{width:80pt;height:80pt} .idq svg{width:100%;height:100%}
 .sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .sig{display:flex;flex-direction:column;gap:6px}
 .sig img{width:100%;background:#fff;border-radius:8px}
@@ -225,7 +233,7 @@ textarea{min-height:90px;resize:vertical}
   html.printing #printBox{display:block}
   html.printing{--bg:#fff !important;--fg:#000 !important;--mute:#333 !important;--panel:#fff !important;color-scheme:light}
   html.printing,html.printing body,html.printing #printBox{background:#fff !important;color:#000 !important;zoom:1 !important}
-  .msheet *{color:#000 !important;background:transparent;letter-spacing:normal !important;text-transform:none !important;font-family:Arial,sans-serif !important}
+  .msheet *:not(.idt){color:#000 !important;background:transparent;letter-spacing:normal !important;text-transform:none !important;font-family:Arial,sans-serif !important}
   .msheet{font:12pt/1.35 Arial,sans-serif;color:#000}
   .msheet h1{font-size:18pt;margin:0 0 4pt} .msheet h2{font-size:13pt;margin:12pt 0 4pt;border-bottom:1px solid #000}
   .msheet table{width:100%;border-collapse:collapse} .msheet td,.msheet th{border:1px solid #999;padding:3pt 5pt;text-align:left}
@@ -349,11 +357,11 @@ const COLORS = [
 const DEF = {halfLen:40, breakAt:20, breakLen:5, htLen:15, win:3, draw:1, loss:0, yellowLimit:3,
   reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full', lastReason:'', fineY:0, fineR:50, fineR2:25, fineOff:[], fineOn:[], subLimit:6};
 
-const UI_DEF = {theme:'dark', size:'m', acc:'green', h24:false, hold:1, clockUp:false, leftHand:false, logOld:false, hide:[]};
+const UI_DEF = {simple:false, lang:'en', theme:'dark', size:'m', acc:'green', h24:false, hold:1, clockUp:false, leftHand:false, logOld:false, hide:[]};
 function ui(){ S.settings.ui = {...UI_DEF, ...(S.settings.ui||{})}; return S.settings.ui; }
 /* Look & layout: applied as attributes on <html>, so the CSS does the rest */
 function applyUI(){ const u = ui(), d = document.documentElement;
-  d.dataset.theme = u.theme; d.dataset.size = u.size; d.dataset.acc = u.acc; d.dataset.hand = u.leftHand ? 'left' : 'right'; d.dataset.hide = (u.hide||[]).join(' ');
+  d.dataset.theme = u.theme; d.dataset.size = u.size; d.dataset.acc = u.acc; d.dataset.hand = u.leftHand ? 'left' : 'right'; d.dataset.hide = (u.hide||[]).join(' '); d.dataset.simple = u.simple ? '1' : ''; d.lang = u.lang==='es' ? 'es' : 'en'; if(typeof langWatch==='function') langWatch();
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = u.theme==='light' || u.theme==='sun' ? '#ffffff' : u.theme==='night' ? '#000000' : '#0d1311'; }
 function defaultState(){
   return {v:1, settings:{...DEF}, teams:Array.from({length:9},(_,i)=>({id:'t'+(i+1), name:'Team '+(i+1), color:COLORS[i][1], players:{}})),
@@ -399,6 +407,69 @@ function playerName(g, side, num){ const t = teamOf(g, side); return (t.players 
 function savedTeam(key){ return key ? S.teams.find(t=>t.name.trim().toLowerCase()===key) || null : null; }
 function rosterName(key, num){ const t = savedTeam(key); return (t && t.players && t.players[num] && t.players[num].name) || ''; }
 
+
+/* ---------- Share settings with other refs: a link with #cfg=… (zipped) ---------- */
+const CFG_KEYS = ['halfLen','breakAt','breakLen','htLen','win','draw','loss','yellowLimit','subLimit','reasons','vibrate','fineY','fineR','fineR2','reportStyle','timeline2','ui','sign'];
+async function cfgCode(withLeagues){
+  const o = {v:1, s:{}}; for(const k of CFG_KEYS) if(S.settings[k] !== undefined) o.s[k] = S.settings[k];
+  if(withLeagues) o.l = (S.leagues||[]).map(L=>({id:L.id, name:L.name, teams:L.teams, copa:L.copa||'', rulesUrl:L.rulesUrl||'', rules:L.rules||''}));
+  return await gzipB64(JSON.stringify(o));
+}
+async function cfgDecode(code){
+  const c = String(code).trim().replace(/^.*#cfg=/, ''); const bin = atob(c.replace(/-/g,'+').replace(/_/g,'/'));
+  const u8 = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+  const o = JSON.parse(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  if(!o || o.v !== 1 || typeof o.s !== 'object') throw new Error('bad'); return o;
+}
+function cfgApply(o){
+  for(const k of CFG_KEYS) if(o.s[k] !== undefined) S.settings[k] = o.s[k];
+  let nl = 0; for(const L of (o.l||[])){ if(!L || !L.name || !Array.isArray(L.teams)) continue; const have = (S.leagues = S.leagues||[]).find(x=>x.id===L.id || x.name===L.name);
+    if(!have){ S.leagues.push({id:L.id || 'lg'+uid(), name:String(L.name).slice(0,60), teams:L.teams.slice(0,40).map(t=>({name:String(t.name).slice(0,40), color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:'#666666'})), copa:/^https:\/\//.test(L.copa)?L.copa:'', rulesUrl:/^https:\/\//.test(L.rulesUrl)?L.rulesUrl:'', rules:String(L.rules||'').slice(0,5000)}); nl++; } }
+  ensureReasons(); ensureFines(); applyUI(); touchMeta(); return nl;
+}
+async function cfgOffer(code){
+  try{ const o = await cfgDecode(code); const s = o.s;
+    openSheet(`<h3>Use these settings?</h3><p style="margin:0">Halves ${s.halfLen??'?'} min · water break at ${s.breakAt??'?'} · halftime ${s.htLen??'?'} · ${s.subLimit ? s.subLimit+' subs' : 'no sub limit'} · win ${s.win??3} / tie ${s.draw??1}${o.l && o.l.length ? ` · ${o.l.length} league${o.l.length>1?'s':''}: ${esc(o.l.map(l=>l.name).join(', '))}` : ''}</p>
+      <p class="mute" style="margin:0;font-size:13px">Your games, rosters, name and live link stay as they are. Leagues you already have are kept.</p>
+      <div class="row2"><button class="btn pri" data-act="cfgYes">Use them</button><button class="btn" data-act="closeSheet">No thanks</button></div>`);
+    sheetCtx = {cfg:o};
+  }catch(e){ toast('That settings link or code does not work'); }
+}
+
+/* ---------- Player ID cards with a QR code, and scanning one to log a sub (Android Chrome) ---------- */
+function idCardsHTML(t){
+  const pl = Object.entries(t.players||{}).filter(([n])=>isNum(n)).sort((a,b)=>+a[0]-+b[0]);
+  if(!pl.length) return '<p>No players with numbers on this team yet.</p>';
+  return `<div class="idcards">${pl.map(([n,p])=>{ let svg = ''; try{ const q = qrcode(0,'M'); q.addData(`RML1|${t.name}|${n}|${p.name||''}`); q.make(); svg = q.createSvgTag({cellSize:3, margin:1, scalable:true}); }catch(e){}
+    return `<div class="idc"><div class="idt" style="background:${t.color};color:${textOn(t.color)}">${esc(t.name)}</div><div class="idb"><div><div class="idn">#${esc(n)}</div><div class="idname">${esc(p.name||'')}</div></div><div class="idq">${svg}</div></div></div>`; }).join('')}</div>`;
+}
+function printIdCards(id){ const t = teamById(id); if(!t) return;
+  let box = $('#printBox'); if(!box){ box = document.createElement('div'); box.id = 'printBox'; document.body.appendChild(box); }
+  box.innerHTML = `<div class="msheet"><h1>${esc(t.name)} · player cards</h1><p>Cut along the lines. The referee scans a card to log the player coming in.</p>${idCardsHTML(t)}</div>`;
+  document.documentElement.classList.add('printing');
+  const done = () => { document.documentElement.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done); setTimeout(() => { try{ window.print(); }catch(e){ done(); } }, 60);
+}
+let scanStream = null, scanTimer = null;
+function scanStop(){ clearInterval(scanTimer); scanTimer = null; if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream = null; } }
+async function scanCard(){
+  if(!('BarcodeDetector' in window)){ toast('This browser cannot scan. Use Chrome on Android, or tap + Number'); return; }
+  openSheet(`<h3>Scan a player card</h3><video id="scanV" class="scanv" playsinline muted></video><p class="mute" style="margin:0;font-size:13px">Point the camera at a player card</p><button class="btn" data-act="scanClose">Close</button>`);
+  try{ scanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false}); }catch(e){ closeSheet(); toast('Camera blocked · allow it for this site'); return; }
+  const v = $('#scanV'); if(!v){ scanStop(); return; } v.srcObject = scanStream; try{ await v.play(); }catch(e){}
+  const det = new BarcodeDetector({formats:['qr_code']});
+  scanTimer = setInterval(async ()=>{ if(!$('#scanV')){ scanStop(); return; } try{ const r = await det.detect(v); if(r && r.length){ const txt = r[0].rawValue || ''; scanStop(); closeSheet(); scanResult(txt); } }catch(e){} }, 300);
+}
+function scanResult(txt){
+  const g = liveGame(); if(!g) return; const m = String(txt).split('|');
+  if(m[0] !== 'RML1' || m.length < 3){ toast('That is not a player card from this app'); buzz([300]); return; }
+  const tn = m[1].trim().toLowerCase(), num = m[2].trim(), pname = (m[3]||'').trim();
+  const side = ['A','B'].find(sd => teamOf(g, sd).name.trim().toLowerCase() === tn);
+  if(!side){ flash = {html:`<b>✗ #${esc(num)} ${esc(pname)} plays for ${esc(m[1])}</b><br>Not a team in this game`, kind:'redcard', undo:false, until:Date.now()+6000}; buzz([300,100,300]); renderLive(); return; }
+  const ban = activeBansFor(teamKey(g, side), kickTime(g)).find(b=>b.num===num);
+  if(ban){ flash = {html:`<b>⛔ #${esc(num)} ${esc(pname)} is SUSPENDED</b><br>${ban.left} more game${ban.left>1?'s':''} to serve · not logged`, kind:'redcard', undo:false, until:Date.now()+8000}; buzz([400,100,400]); renderLive(); return; }
+  logSub(side, num, pname);
+}
 /* ---------- Referee crew for one game ---------- */
 function crewSheet(){ const g = gameById(viewArg); if(!g) return; const c = g.crew || S.settings.crew || {};
   openSheet(`<h3>Referee crew · this game</h3><label class="f">Referee<input id="gcRef" value="${esc(c.ref||'')}"></label><label class="f">Assistant 1<input id="gcA1" value="${esc(c.a1||'')}"></label><label class="f">Assistant 2<input id="gcA2" value="${esc(c.a2||'')}"></label>
@@ -1013,7 +1084,7 @@ function renderSetup(){
   if(!draft) newDraft();
   const past = [...new Set(S.games.filter(g=>g.status!=='setup').flatMap(g=>[teamOf(g,'A').name, teamOf(g,'B').name]))].sort();
   const box = side => { const t = draft.tm[side]; return `<section class="card">
-      <div class="thead" style="--cb:${t.color};--cf:${textOn(t.color)}"><span class="tname">Team ${side==='A'?1:2} · ${esc(draftName(side))}</span></div>
+      <div class="thead" style="--cb:${t.color};--cf:${textOn(t.color)}"><span class="tname"><span class="tlbl">Team ${side==='A'?1:2}</span> · ${esc(draftName(side))}</span></div>
       <label class="f">Team name (what you write in the report)<input type="text" id="sName${side}" list="pastTeams" value="${esc(t.name)}" placeholder="${esc(colorName(t.color))}" autocomplete="off"></label>
       <div class="f">Shirt color<div class="colors">${COLORS.map(([n,c])=>`<button class="${c===t.color?'on':''}" style="background:${c}" data-act="setupColor" data-side="${side}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('')}</div></div>
       <label class="f">Captain (optional)<input type="text" id="sCap${side}" value="${esc(draft['cap'+side])}" placeholder="#10 Juan"></label></section>`; };
@@ -1054,7 +1125,7 @@ function renderSetup(){
 /* Belle Glade League teams and shirt colors come from the league's standings sheet (Nov 17). Edit them in the app any time. */
 const PRESET_LEAGUES = [{id:'lg-belleglade', name:'Belle Glade League', teams:[
   {name:'Grenadye Alaso', color:'#2563eb'}, {name:'Clewiston Tigers', color:'#dc2626'}, {name:'SNM', color:'#f97316'}, {name:'Muck City', color:'#facc15'},
-  {name:'Duda', color:'#dc2626'}, {name:'Mauro', color:'#111827'}, {name:'Cañeros', color:'#f5f5f5'}]}];
+  {name:'Deportivo Bewbo', color:'#dc2626'}, {name:'Mauro', color:'#111827'}, {name:'Cañeros', color:'#f5f5f5'}]}];
 /* Official table copied from Copa Fácil (copafacil.com/-8wuv2, read Sat Dec 12 2026 11:30 PM; results through Sun Dec 6).
    Rows: [team, Pts, PJ, G, E, P, GF, GC]. Replaces the stored table only when this one is newer. */
 const PRESET_CF = {'lg-belleglade':{at:Date.parse('2026-12-12T23:30:00-05:00'), copa:'https://copafacil.com/-8wuv2', rows:[
@@ -1208,11 +1279,12 @@ function unSub(side){
   const L = S.settings.subLimit||0; flash = {html:`Sub removed · ${esc(teamOf(g,side).name)} ${subCount(g,side)}${L?'/'+L:''}`, kind:'plain', undo:false, until:Date.now()+2500};
   buzz([60]); touchGame(g); renderLive();
 }
-function logSub(side){
+function logSub(side, num, pname){
   const g = liveGame(); if(!g) return; const i = info(g); const now = Date.now();
   const e = {id:uid(), type:'sub', side, half:i?i.half:1, min:i?i.label:"0'", n:i?i.n:0, at:now};
+  if(num){ e.num = num; e.inn = 1; const t0 = teamOf(g, side); t0.players = t0.players || {}; if(!t0.players[num]) t0.players[num] = {name:pname||''}; else if(pname && !t0.players[num].name) t0.players[num].name = pname; if(pname) rememberName(g, side, num, pname); }
   g.events.push(e); const n = subCount(g, side), L = S.settings.subLimit||0; const t = esc(teamOf(g,side).name);
-  let html = `✓ SUB ${t} · ${ordinal(n)}${L?' of '+L:''} · ${esc(e.min)}`, kind = 'note';
+  let html = `✓ SUB ${t}${num ? ` · ${esc(numLabel(num))}${pname ? ' '+esc(pname) : ''} in` : ''} · ${ordinal(n)}${L?' of '+L:''} · ${esc(e.min)}`, kind = 'note';
   if(L && n===L){ html += '<br><b>Last sub allowed</b>'; kind = 'yellow'; buzz([70,70,70]); }
   else if(L && n>L){ html = `<b>${ordinal(n)} SUB · ${t} · OVER THE LIMIT (${L})</b>`; kind = 'redcard'; buzz([300,100,300]); }
   else buzz([60]);
@@ -1240,7 +1312,7 @@ function cardCountHTML(g, side){
   const y = g.events.filter(e=>e.side===side && e.type==='yellow').length, r = g.events.filter(e=>e.side===side && e.type==='red').length;
   return `<div class="cardct" aria-label="${y} yellow, ${r} red"><span class="y"><i></i><b>${y}</b></span><span class="r"><i></i><b>${r}</b></span></div>`;
 }
-function evShort(g, e){ if(e.type==='sub') return 'Substitution'; const nm = teamOf(g, e.side).name; return evText(g, e).replace(' · '+nm+' ', ' ').replace(' · '+nm, '').replace('by '+nm+' ', ''); }
+function evShort(g, e){ if(e.type==='sub') return e.num ? `Sub in ${numLabel(e.num)}${isNum(e.num) && playerName(g, e.side, e.num) ? ' '+playerName(g, e.side, e.num) : ''}` : 'Substitution'; const nm = teamOf(g, e.side).name; return evText(g, e).replace(' · '+nm+' ', ' ').replace(' · '+nm, '').replace('by '+nm+' ', ''); }
 function logHTML(g){
   if(!g.events.length) return '<p class="mute" style="margin:0">Nothing logged yet.</p>';
   const sided = e => e.side && e.type!=='pause';
@@ -1375,7 +1447,7 @@ function renderMods(){
     return;
   }
   el.className = 'mods'; el.style.setProperty('--mc', voiceOK ? 5 : 4);
-  el.innerHTML = `<button class="mod ${mods.pk?'on':''}" data-act="mod" data-m="pk">PK</button><button class="mod ${mods.og?'on':''}" data-act="mod" data-m="og">Own goal</button><button class="mod" data-act="note">Note</button><button class="mod" data-act="undo">Undo</button>${voiceOK?`<button class="mod mic ${voice.on?'on':''}" data-act="voice" aria-label="Log by voice">🎤 Voice</button>`:''}`;
+  el.innerHTML = `<button class="mod ${mods.pk?'on':''}" data-act="mod" data-m="pk">PK</button><button class="mod ${mods.og?'on':''}" data-act="mod" data-m="og">Own goal</button><button class="mod" data-act="note">Note</button><button class="mod" data-act="undo">Undo</button>${'BarcodeDetector' in window ? '<button class="mod" data-act="scanCard" aria-label="Scan a player card to log a sub">📷 Sub</button>' : ''}${voiceOK?`<button class="mod mic ${voice.on?'on':''}" data-act="voice" aria-label="Log by voice">🎤 Voice</button>`:''}`;
 }
 /* Voice (experimental): "goal blue 10", "yellow white 7", "red card Tigers 4", "own goal red 3", "penalty goal blue 9". */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1675,6 +1747,7 @@ function liveMenu(){
     <button class="btn" data-act="clockSheet">Change period / adjust clock</button>
     <button class="btn" data-act="previewReport">Preview report</button>
     <button class="btn" data-act="pensFromLive">End game → penalty shootout</button>
+    <button class="btn" data-act="simpleToggle">${ui().simple ? 'Simple mode: ON · show everything' : 'Simple mode: OFF · hide extras'}</button>
     <button class="btn" data-act="goHomeLive">Home (game keeps running)</button>
     <button class="btn danger" data-act="cancelGame">Delete this game</button>
     <button class="btn" data-act="closeSheet">Close</button>`);
@@ -1694,7 +1767,7 @@ const PRESET_SCHEDULE = [
   ['hs-0121b','2027-01-21','17:00','Pahokee (B)','Seminole Ridge (B)'], ['hs-0121g','2027-01-21','18:30','Pahokee (G)','Seminole Ridge (G)'],
   // Belle Glade League (Pioneer Park, Sunday) · master schedule Nov 17
   ['bg-1206a','2026-12-06','17:00','Cañeros','Muck City'], ['bg-1206b','2026-12-06','19:00','Clewiston Tigers','Grenadye Alaso'],
-  ['bg-1213a','2026-12-13','15:00','Muck City','Clewiston Tigers'], ['bg-1213b','2026-12-13','17:00','Cañeros','Duda'], ['bg-1213c','2026-12-13','19:00','Mauro','SNM'],
+  ['bg-1213a','2026-12-13','15:00','Muck City','Clewiston Tigers'], ['bg-1213b','2026-12-13','17:00','Cañeros','Deportivo Bewbo'], ['bg-1213c','2026-12-13','19:00','Mauro','SNM'],
 ];
 const TEAM_COLORS = {'grenadye alaso':'#2563eb','clewiston tigers':'#dc2626','snm':'#f97316','muck city':'#facc15','duda':'#dc2626','mauro':'#111827','cañeros':'#f5f5f5','caneros':'#f5f5f5'};
 /* League fines (Dec 8): straight red $50, second-yellow red $25, no fine for a yellow. Set once; edit on the Fines screen. */
@@ -1705,7 +1778,20 @@ function ensureReasons(){
   const rest = r.filter(x=>!want.includes(x)); const next = [...want, ...rest];
   if(next.join('|') !== r.join('|')){ S.settings.reasons = next; touchMeta(); }
 }
+/* Team renames (same team, new name): league list, schedule, saved rosters and past games, once. */
+const RENAMES = [['duda', 'Deportivo Bewbo']];
+function applyRenames(){
+  S.renamed = S.renamed || []; let ch = false;
+  for(const [oldKey, nw] of RENAMES){ if(S.renamed.includes(oldKey)) continue; const m = n => (n||'').trim().toLowerCase() === oldKey;
+    for(const L of (S.leagues||[])) for(const t of L.teams) if(m(t.name)){ t.name = nw; }
+    for(const f of (S.schedule||[])){ if(m(f.A)) f.A = nw; if(m(f.B)) f.B = nw; }
+    for(const t of (S.teams||[])) if(m(t.name)){ const dup = S.teams.find(x=>x!==t && x.name.trim().toLowerCase()===nw.toLowerCase()); if(dup){ dup.players = {...t.players, ...dup.players}; t.name = nw + ' (old)'; } else t.name = nw; }
+    for(const g of (S.games||[])){ for(const sd of ['A','B']){ if(g.tm && g.tm[sd] && m(g.tm[sd].name)) g.tm[sd].name = nw; if(g.names && m(g.names[sd])) g.names[sd] = nw; } }
+    S.renamed.push(oldKey); ch = true; }
+  if(ch) touchMeta();
+}
 function mergePresets(){
+  applyRenames();
   S.schedule = S.schedule || []; S.schedDeleted = S.schedDeleted || [];
   let added = 0;
   for(const [id,date,time,A,B] of PRESET_SCHEDULE){
@@ -2239,6 +2325,7 @@ function teamSheet(id){
     <button class="btn sm" data-act="rowAdd">+ Add player</button></div>
     <details class="f"><summary>Paste a list of players</summary><textarea id="rPaste" rows="6" placeholder="10 Carlos Ruiz&#10;7 Juan Pérez&#10;…"></textarea><span class="mute" style="font-size:12px">One player per line: number, then name.</span><button class="btn sm" data-act="rosterPaste">Add these players</button></details>
     <button class="btn pri" data-act="saveTeam">Save team</button>
+    <button class="btn" data-act="idCards">🪪 ID cards with QR</button>
     <div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn danger" data-act="delTeam">Delete team</button></div>`);
 }
 function saveTeam(){
@@ -2273,6 +2360,12 @@ function renderSettings(){
     <section class="card"><h2>Vibration</h2><label class="chk"><input type="checkbox" id="cV" ${s.vibrate?'checked':''}> Vibrate at 10, 5 and 3 min left, time up, water breaks, and every minute while paused</label>
       <button class="btn" data-act="testVib">Test vibration</button>
       <p class="mute" style="margin:0;font-size:13px">If you feel nothing, your phone or browser blocks it here; the screen colors still change.</p></section>
+    <section class="card"><h2>Language · Idioma</h2>
+      <div class="row2"><button class="btn ${ui().lang!=='es'?'pri':''}" data-act="setLang" data-l="en">English</button><button class="btn ${ui().lang==='es'?'pri':''}" data-act="setLang" data-l="es">Español</button></div>
+      <p class="mute" style="margin:0;font-size:13px" data-nt>Reports you send stay as you write them. Los informes que envías no cambian.</p></section>
+    <section class="card"><h2>Simple mode</h2>
+      <label class="chk"><input type="checkbox" id="uSimple" ${ui().simple?'checked':''}> Simple mode: only the clock, score, cards and the match log</label>
+      <p class="mute" style="margin:0;font-size:13px">Hides subs, card counts, kickoff ball, PK / own goal / note buttons, voice and spectator messages. You can also switch it from the ☰ menu during a game.</p></section>
     <section class="card"><h2>Look &amp; layout</h2>
       <label class="f">Theme<select id="uTheme">${[['dark','Dark (default)'],['night','Night · pure black, saves battery'],['field','Field green'],['light','Light'],['sun','Bright sun · black on white, extra contrast']].map(([v,t])=>`<option value="${v}" ${ui().theme===v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="f">Button color<select id="uAcc">${[['green','Green (default)'],['blue','Blue'],['teal','Teal'],['orange','Orange'],['purple','Purple'],['pink','Pink']].map(([v,t])=>`<option value="${v}" ${ui().acc===v?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -2292,6 +2385,10 @@ function renderSettings(){
       <label class="chk"><input type="checkbox" id="cSign" ${s.sign?'checked':''}> Ask both captains (and you) to sign on the phone</label>
       <p class="mute" style="margin:0;font-size:13px">Off by default. Signatures show on the report and the printed match sheet.</p></section>
     <button class="btn pri" data-act="saveSettings">Save settings</button>
+    <section class="card"><h2>Share my settings</h2>
+      <p class="mute" style="margin:0;font-size:13px">Send another ref a link with your game times, points, subs, card reasons, fines and look. Your name and your games are not included.</p>
+      <label class="chk"><input type="checkbox" id="shLeagues" checked> Include my leagues (teams, colors, Copa Fácil link, rules)</label>
+      <div class="row2"><button class="btn" data-act="shareCfg">📤 Share settings</button><button class="btn" data-act="importCfgSheet">📥 Use someone's settings</button></div></section>
     <section class="card"><h2>Backup</h2><p class="sync" data-sync style="text-align:left"></p>
       <div class="row2"><button class="btn" data-act="copyBackup">Copy backup</button><button class="btn" data-act="restoreSheet">Restore backup</button></div>
       <p class="mute" style="margin:0;font-size:13px">Copy backup puts all your data on the clipboard. Paste it in a note or email to yourself.</p></section>
@@ -2305,10 +2402,160 @@ function saveSettings(){
   s.win = n('#cW',3); s.draw = n('#cD',1); s.loss = n('#cL',0); s.yellowLimit = n('#cY',3); s.subLimit = n('#cSub',6);
   s.reasons = $('#cR').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!s.reasons.length) s.reasons = [...DEF.reasons];
   s.vibrate = $('#cV').checked;
-  const u = ui(); u.theme = $('#uTheme').value; u.acc = $('#uAcc').value; u.size = $('#uSize').value; u.clockUp = $('#uClock').value==='up'; u.hold = parseFloat($('#uHold').value)||1;
+  const u = ui(); u.simple = $('#uSimple').checked; u.theme = $('#uTheme').value; u.acc = $('#uAcc').value; u.size = $('#uSize').value; u.clockUp = $('#uClock').value==='up'; u.hold = parseFloat($('#uHold').value)||1;
   u.leftHand = $('#uLeft').checked; u.h24 = $('#uH24').checked; u.logOld = $('#uLogOld').checked; u.hide = [...document.querySelectorAll('.uShow')].filter(x=>!x.checked).map(x=>x.dataset.k);
   s.crew = {ref:$('#crRef').value.trim(), a1:$('#crA1').value.trim(), a2:$('#crA2').value.trim()}; s.sign = $('#cSign').checked;
   applyUI(); touchMeta(); toast('Settings saved');
+}
+
+/* ================= Spanish (Settings → Language). Screens only: reports sent to the league stay as written. ================= */
+const ES = {
+'Scheduled today · tap to start':'Programados hoy · toca para empezar','Start ›':'Empezar ›','New game':'Nuevo partido','Another game':'Otro partido','Penalties':'Penales',
+"Today's games":'Partidos de hoy','No games yet today.':'Todavía no hay partidos hoy.','Live view for spectators':'En vivo para el público',
+"One link and QR code that never change. People see the clock, score and match log of the game you're running. They can't change anything.":'Un enlace y un código QR que nunca cambian. La gente ve el reloj, el marcador y el resumen del partido que estás pitando. No pueden cambiar nada.',
+"One link and QR code that never change. People see the clock, score and match log of the game you're running. They can't change anything.":'Un enlace y un código QR que nunca cambian. La gente ve el reloj, el marcador y el resumen del partido que estás pitando. No pueden cambiar nada.',
+'Turn on live view':'Activar en vivo','League message · results, standings, bans, fines':'Mensaje para la liga · resultados, tabla, suspensiones, multas','Send league message':'Enviar mensaje a la liga',
+'Copy':'Copiar',"Coming up · games you'll probably ref next":'Próximos · partidos que probablemente pitarás','No red cards in their last 3 games':'Sin rojas en sus últimos 3 partidos',
+'Standings':'Tabla','Suspensions':'Suspensiones','All games':'Todos los partidos','Fines':'Multas','Schedule':'Calendario','Settings & backup':'Ajustes y respaldo',
+'Saved on this phone · Online backup off in this view':'Guardado en este teléfono · respaldo en línea apagado aquí','← Home':'← Inicio','From your schedule · tap to fill':'De tu calendario · toca para llenar',
+'Every game starts empty. Numbers show up as you log goals and cards. Team colors are remembered by name.':'Cada partido empieza vacío. Los números aparecen cuando anotas goles y tarjetas. Los colores se recuerdan por el nombre del equipo.',
+'Date':'Fecha','Scheduled start':'Hora programada','League':'Liga','Other / type it':'Otro / escríbelo','Team 1':'Equipo 1','Team 2':'Equipo 2','Edit teams':'Editar equipos','New league':'Nueva liga',
+'✓ Nobody suspended on these teams.':'✓ Nadie suspendido en estos equipos.','Team name (what you write in the report)':'Nombre del equipo (como sale en el informe)','Shirt color':'Color de camiseta','Captain (optional)':'Capitán (opcional)',
+'Kickoff · 1st half':'Saque inicial · 1.er tiempo','The other team kicks off the 2nd half. You can change it during the game.':'El otro equipo saca en el 2.º tiempo. Puedes cambiarlo durante el partido.','Flip a coin':'Lanzar moneda',
+'Water breaks this game?':'¿Pausas de hidratación en este partido?','Yes, water breaks':'Sí, con pausas','No water breaks':'Sin pausas','You can add or skip water breaks during the game: tap the period name under the time.':'Puedes agregar o quitar pausas durante el partido: toca el nombre del tiempo debajo de la hora.',
+'Pre-game check (optional)':'Revisión antes del partido (opcional)','Numbered jerseys':'Camisetas con número','Goalie shirt':'Camiseta del portero','Shin guards':'Espinilleras','Tap once = OK, twice = problem. Goes in the report.':'Un toque = bien, dos = problema. Sale en el informe.',
+'Times for this game (minutes)':'Tiempos de este partido (minutos)','Half':'Tiempo','Water break at':'Pausa de hidratación al','Break length':'Duración de la pausa','Halftime':'Medio tiempo','Water break at 0 = no water break.':'Pausa al 0 = sin pausa.',
+'Kick off now':'Empezar ahora','No-show · the other team wins 3–0':'No se presentó · el otro equipo gana 3–0','did not show':'no se presentó','hold 1 sec':'mantén 1 s','hold 0.5 sec':'mantén 0.5 s','hold 2 sec':'mantén 2 s',
+'Copy table':'Copiar tabla','Team':'Equipo','Update numbers':'Actualizar números','Add Copa Fácil numbers':'Agregar números de Copa Fácil','Open Copa Fácil ↗':'Abrir Copa Fácil ↗','Add Copa Fácil link':'Agregar enlace de Copa Fácil',
+'Top scorers · only games you logged':'Goleadores · solo partidos que registraste','Top scorers':'Goleadores','No finished games yet.':'Todavía no hay partidos terminados.','Cards by team · only games you logged':'Tarjetas por equipo · solo partidos que registraste','Cards by team':'Tarjetas por equipo',
+'📜 League rules':'📜 Reglas de la liga','📜 Rules':'📜 Reglas',
+'+ Add team':'+ Agregar equipo','Teams & players':'Equipos y jugadores','Rosters are optional. When a team here has the same name as a team in your game, its players\' names show up by themselves. Names you type during a game are saved here too.':'Las listas son opcionales. Si un equipo aquí tiene el mismo nombre que uno de tu partido, los nombres de sus jugadores salen solos. Los nombres que escribes durante un partido también se guardan aquí.',
+'League teams · no roster yet':'Equipos de la liga · sin lista todavía','Edit':'Editar',
+'Settings':'Ajustes','Default game times (minutes)':'Tiempos normales (minutos)','Points':'Puntos','Win':'Victoria','Tie':'Empate','Loss':'Derrota','Yellow limit':'Límite de amarillas','Subs per team (0 = no limit)':'Cambios por equipo (0 = sin límite)',
+'Card reasons (one per line)':'Motivos de tarjeta (uno por línea)','Vibration':'Vibración','Vibrate at 10, 5 and 3 min left, time up, water breaks, and every minute while paused':'Vibrar a los 10, 5 y 3 min del final, al terminar el tiempo, en las pausas y cada minuto en pausa',
+'Test vibration':'Probar vibración','If you feel nothing, your phone or browser blocks it here; the screen colors still change.':'Si no sientes nada, tu teléfono o navegador lo bloquea aquí; los colores de la pantalla sí cambian.',
+'Simple mode':'Modo sencillo','Simple mode: only the clock, score, cards and the match log':'Modo sencillo: solo reloj, marcador, tarjetas y resumen',
+'Hides subs, card counts, kickoff ball, PK / own goal / note buttons, voice and spectator messages. You can also switch it from the ☰ menu during a game.':'Oculta cambios, conteo de tarjetas, balón de saque, botones de penal / autogol / nota, voz y mensajes al público. También lo cambias desde el menú ☰ durante el partido.',
+'Language':'Idioma','Look & layout':'Apariencia y diseño','Theme':'Tema','Dark (default)':'Oscuro (normal)','Night · pure black, saves battery':'Noche · negro puro, ahorra batería','Field green':'Verde cancha','Light':'Claro','Bright sun · black on white, extra contrast':'Sol fuerte · negro sobre blanco, más contraste',
+'Button color':'Color de botones','Green (default)':'Verde (normal)','Blue':'Azul','Teal':'Verde azulado','Orange':'Naranja','Purple':'Morado','Pink':'Rosa','Text and button size':'Tamaño de texto y botones','Normal':'Normal','Large':'Grande','Extra large':'Muy grande',
+'Big clock shows':'El reloj grande muestra','Time left (counts down)':'Tiempo que falta (cuenta atrás)','Game time (counts up: 0–40, 40–80)':'Tiempo de juego (cuenta hacia arriba: 0–40, 40–80)','Hold to confirm (Next, no-show)':'Mantener para confirmar (Siguiente, no se presentó)',
+'Half a second':'Medio segundo','1 second (default)':'1 segundo (normal)','2 seconds':'2 segundos','Left-handed: PAUSE and +1 on the left':'Zurdo: PAUSA y +1 a la izquierda','24-hour time (15:30 instead of 3:30 PM)':'Hora de 24 h (15:30 en vez de 3:30 PM)','Match log: oldest first':'Resumen: lo más viejo primero',
+'Show on the clock screen:':'Mostrar en la pantalla del reloj:','Sub counters':'Contador de cambios','Yellow/red counts per team':'Amarillas/rojas por equipo','Kickoff ball ⚽':'Balón de saque ⚽','Running clock line':'Línea del reloj corrido','Message spectators button':'Botón de mensajes al público','Voice button':'Botón de voz',
+'Referee crew (optional)':'Equipo arbitral (opcional)','Goes on every report and match sheet. You can change it for one game on the report.':'Sale en cada informe y acta. Puedes cambiarlo para un partido en el informe.','Referee':'Árbitro','Assistant 1':'Asistente 1','Assistant 2':'Asistente 2',
+'After the game':'Después del partido','Ask both captains (and you) to sign on the phone':'Pedir la firma de los dos capitanes (y la tuya) en el teléfono','Off by default. Signatures show on the report and the printed match sheet.':'Apagado al inicio. Las firmas salen en el informe y en el acta impresa.',
+'Save settings':'Guardar ajustes','Share my settings':'Compartir mis ajustes','Send another ref a link with your game times, points, subs, card reasons, fines and look. Your name and your games are not included.':'Envía a otro árbitro un enlace con tus tiempos, puntos, cambios, motivos de tarjeta, multas y apariencia. Tu nombre y tus partidos no van incluidos.',
+'Include my leagues (teams, colors, Copa Fácil link, rules)':'Incluir mis ligas (equipos, colores, enlace de Copa Fácil, reglas)','📤 Share settings':'📤 Compartir ajustes',"📥 Use someone's settings":'📥 Usar ajustes de otro',
+'Backup':'Respaldo','Copy backup':'Copiar respaldo','Restore backup':'Restaurar respaldo','Copy backup puts all your data on the clipboard. Paste it in a note or email to yourself.':'Copiar respaldo pone todos tus datos en el portapapeles. Pégalos en una nota o un correo para ti.','Erase all data':'Borrar todos los datos',
+'Add the games once. On game day they show on the home screen: tap one and the names, colors and start time are filled in.':'Agrega los partidos una vez. El día del partido salen en el inicio: toca uno y se llenan los nombres, colores y la hora.',
+'Add games':'Agregar partidos','Game day':'Día de partido','One game per line (you can paste the league\'s message)':'Un partido por línea (puedes pegar el mensaje de la liga)','Copy last game day':'Copiar el último día de partidos',
+'A line like "12/7" changes the date for the lines after it. Times without am/pm from 1 to 8 are read as afternoon.':'Una línea como "12/7" cambia la fecha de las líneas siguientes. Las horas sin am/pm del 1 al 8 se leen como tarde.',
+'No games yet.':'Todavía no hay partidos.','Copy fines list':'Copiar lista de multas','Fine per card':'Multa por tarjeta','Red ($)':'Roja ($)','Yellow ($)':'Amarilla ($)','2nd yellow red ($)':'Roja por 2.ª amarilla ($)',
+'A second yellow is charged once, at the 2nd-yellow red price. Tap a card when the team pays.':'Una segunda amarilla se cobra una sola vez, al precio de roja por 2.ª amarilla. Toca una tarjeta cuando el equipo pague.',
+'No cards yet.':'Todavía no hay tarjetas.','Fines owed ›':'Multas pendientes ›','Teams are matched by the name you type for each game.':'Los equipos se reconocen por el nombre que escribes en cada partido.','Red cards':'Tarjetas rojas','No red cards yet.':'Todavía no hay rojas.',
+'Nobody close to the limit.':'Nadie cerca del límite.','A second yellow in one game counts as a red, not toward this total.':'Una segunda amarilla en un partido cuenta como roja, no para este total.',
+'Edit league':'Editar liga','League name':'Nombre de la liga','Teams · one per line: name, shirt color':'Equipos · uno por línea: nombre, color de camiseta','Copa Fácil page (optional) · paste the league\'s link':'Página de Copa Fácil (opcional) · pega el enlace de la liga',
+'League rules page (optional) · a link, like a Google Doc':'Página de reglas (opcional) · un enlace, como un Google Doc','League rules (optional) · you can open them during a game':'Reglas de la liga (opcional) · las puedes abrir durante el partido','League contact on WhatsApp (optional) · phone number with country code':'Contacto de la liga en WhatsApp (opcional) · número con código de país',
+'Save':'Guardar','Cancel':'Cancelar','Copy the numbers from Copa Fácil, top team first. One team per line:':'Copia los números de Copa Fácil, empezando por el primero. Un equipo por línea:','Spaces work too. You can paste a whole table.':'También sirven espacios. Puedes pegar la tabla completa.',
+'Save table':'Guardar tabla','Remove Copa Fácil table':'Quitar tabla de Copa Fácil','Edit team':'Editar equipo','Team name':'Nombre del equipo','Players (number, name)':'Jugadores (número, nombre)','+ Add player':'+ Agregar jugador','Paste a list of players':'Pegar una lista de jugadores',
+'One player per line: number, then name.':'Un jugador por línea: número y luego nombre.','Add these players':'Agregar estos jugadores','Save team':'Guardar equipo','Delete team':'Borrar equipo','🪪 ID cards with QR':'🪪 Carnés con QR',
+'📣 Message spectators':'📣 Mensaje al público','Show QR code':'Mostrar código QR','Share link':'Compartir enlace','On · your next game shows up automatically':'Activo · tu próximo partido sale solo','Scan to watch live':'Escanea para ver en vivo','Name spectators see':'Nombre que ve el público',
+'Copy link':'Copiar enlace','See what spectators see':'Ver lo que ve el público','Kick everyone out · new link':'Sacar a todos · enlace nuevo','Pause live view':'Pausar en vivo','Close':'Cerrar','Show this game on the live link':'Mostrar este partido en el enlace en vivo',
+'1st half ▾':'1.er tiempo ▾','2nd half ▾':'2.º tiempo ▾','PAUSE':'PAUSA','RESUME':'SEGUIR','▶ RESUME':'▶ SEGUIR','Running':'Corrido','· Add':'· Añadir','LIVE ✓':'EN VIVO ✓','WATER BREAK':'HIDRATACIÓN','HALFTIME':'MEDIO TIEMPO','Tap to return to the clock':'Toca para volver al reloj','END 1ST HALF':'FIN 1.er TIEMPO','END GAME':'FIN DEL PARTIDO','RESTART PLAY':'REANUDAR','START 2ND HALF':'EMPEZAR 2.º TIEMPO','PLAY ON':'SIGUE EL JUEGO',
+'+ Number':'+ Número','Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.':'Toca un número y luego Gol / Amarilla / Roja (o al revés). Mantén un número para ponerle nombre.',
+'GOAL':'GOL','YELLOW':'AMARILLA','RED':'ROJA','PK':'Penal','Own goal':'Autogol','Note':'Nota','Undo':'Deshacer','🎤 Voice':'🎤 Voz','Match log':'Resumen del partido','tap an entry to fix it':'toca una línea para corregirla','Nothing logged yet.':'Nada registrado todavía.','Nothing yet':'Nada todavía',
+'No shin guards':'Sin espinilleras','Equipment':'Equipo','Foul':'Falta','Dissent':'Protesta','Unsporting':'Antideportivo','Fighting':'Pelea','Bad language':'Lenguaje ofensivo','Handball':'Mano','Other':'Otro','Substitution':'Cambio',
+'Game note':'Nota del partido','Change period / adjust clock':'Cambiar tiempo / ajustar reloj','Preview report':'Ver informe','End game → penalty shootout':'Terminar → tanda de penales','Simple mode: OFF · hide extras':'Modo sencillo: APAGADO · ocultar extras','Simple mode: ON · show everything':'Modo sencillo: ACTIVO · mostrar todo',
+'Home (game keeps running)':'Inicio (el partido sigue)','Delete this game':'Borrar este partido','Clock & period':'Reloj y tiempo','Jump to':'Ir a','End game':'Terminar partido',
+'A period you jump to starts now with its full time. Breaks wait for you to tap Start; time added to a half comes off the next break.':'El tiempo al que vas empieza ahora con su duración completa. Las pausas esperan a que toques Empezar; el tiempo añadido a un tiempo se resta de la siguiente pausa.',
+'Water breaks':'Pausas de hidratación','Skip water breaks':'Quitar pausas','Add water break':'Agregar pausa','Skip removes the water breaks still to come. Add puts one at 20\' of each half still to play.':'Quitar elimina las pausas que faltan. Agregar pone una al 20\' de cada tiempo que falta.',
+'Kickoff · 2nd half':'Saque · 2.º tiempo','Adjust time left':'Ajustar tiempo que falta','Done':'Listo','Message spectators':'Mensaje al público',
+'⛈ Lightning delay · everyone off the field':'⛈ Retraso por rayos · todos fuera de la cancha','🌧 Weather delay':'🌧 Retraso por el clima','⏱ Time out · 3 min':'⏱ Tiempo fuera · 3 min','🚑 Injury · play stopped':'🚑 Lesión · juego detenido','💧 Water break':'💧 Pausa de hidratación','⏳ Game delayed':'⏳ Partido retrasado','🕐 Starting soon':'🕐 Empieza pronto','▶️ Game resumes':'▶️ Se reanuda el partido',
+'Or write your own':'O escribe el tuyo','Also add it to the match log':'Agregarlo también al resumen','Send to spectators':'Enviar al público','It stays on their screen until you clear it or send a new one (6 hours at most). Quick messages show in Spanish for people who chose Spanish.':'Se queda en su pantalla hasta que lo borres o envíes otro (6 horas como máximo). Los mensajes rápidos salen en español para quien eligió español.',
+'Clear':'Borrar','New':'Nuevo','Save note':'Guardar nota','Number':'Número','Name':'Nombre','Not playing today':'No juega hoy','Not a team in this game':'No es un equipo de este partido','Last sub allowed':'Último cambio permitido','Add note':'Agregar nota','Fix entry':'Corregir línea','Type':'Tipo','goal':'gol','yellow':'amarilla','red':'roja','note':'nota','sub':'cambio','pause':'pausa',
+'Number or name':'Número o nombre','Minute':'Minuto','Penalty':'Penal','Card reason':'Motivo de la tarjeta','Second yellow':'Segunda amarilla','Note text':'Texto de la nota','Delete entry':'Borrar línea','No cards this season.':'Sin tarjetas esta temporada.',
+'Reopen game':'Reabrir partido','Back to clock':'Volver al reloj','✓ Report copied':'✓ Informe copiado','Paste it in your text message.':'Pégalo en tu mensaje.','Penalty shootout':'Tanda de penales','Open penalty shootout':'Abrir tanda de penales','🖨 Match sheet':'🖨 Acta del partido','👤 Add ref crew':'👤 Agregar árbitros','👤 Crew':'👤 Árbitros',
+'Report text':'Texto del informe','Full report':'Informe completo','Short list':'Lista corta','Copa Fácil':'Copa Fácil','Include minute-by-minute timeline':'Incluir minuto a minuto','Send all games':'Enviar todos los partidos','Send this game':'Enviar este partido','Copy all games':'Copiar todos los partidos','Copy this game':'Copiar este partido',
+'All entries · tap to fix':'Todas las líneas · toca para corregir','+ Add entry':'+ Agregar línea','+ Add note':'+ Agregar nota','Report copied · paste it in your text':'Informe copiado · pégalo en tu mensaje','Referee crew · this game':'Árbitros · este partido','Your usual crew is in Settings.':'Tus árbitros de siempre están en Ajustes.',
+'Final':'Final','Send today\'s report':'Enviar informe de hoy','Copy today\'s report':'Copiar informe de hoy','Red card bans':'Suspensiones por roja','No ban':'Sin suspensión','Until you pick, the app counts 1 game.':'Hasta que elijas, la app cuenta 1 partido.','Signatures':'Firmas','✍️ Sign':'✍️ Firmar','Sign again':'Firmar de nuevo',
+'Save signature':'Guardar firma','Captain':'Capitán','Start next game ›':'Empezar el siguiente ›','Delete':'Borrar','Yes':'Sí','No':'No','No thanks':'No, gracias','Use them':'Usarlos','Use these settings?':'¿Usar estos ajustes?','Check it':'Revisar',
+"Use another ref's settings":'Usar ajustes de otro árbitro','Paste the link or code they sent':'Pega el enlace o el código que te enviaron','Your games, rosters, name and live link stay as they are. Leagues you already have are kept.':'Tus partidos, listas, nombre y enlace en vivo se quedan igual. Las ligas que ya tienes se conservan.',
+'Signal back · spectators are up to date ✓':'Volvió la señal · el público está al día ✓','Settings saved':'Ajustes guardados','League saved':'Liga guardada','Copa Fácil table saved':'Tabla de Copa Fácil guardada','Sent to spectators':'Enviado al público','Message cleared':'Mensaje borrado','+1 minute':'+1 minuto',
+'Copied. Paste it in your text message.':'Copiado. Pégalo en tu mensaje.','Already picked for the other team':'Ya está elegido para el otro equipo','Give the two teams different names':'Ponle nombres distintos a los dos equipos','Turn on live view first':'Primero activa en vivo','Type a message or tap a quick one':'Escribe un mensaje o toca uno rápido',
+'Type a number or a name':'Escribe un número o un nombre','No subs to remove':'No hay cambios que quitar','Water breaks removed':'Pausas quitadas','Sign first':'Firma primero','Simple mode on':'Modo sencillo activado','Simple mode off':'Modo sencillo apagado',
+'Live view paused · turn it on again from the home screen':'En vivo pausado · actívalo de nuevo desde el inicio','Next game filled in from your schedule':'Siguiente partido llenado desde tu calendario','That settings link or code does not work':'Ese enlace o código de ajustes no funciona',
+'Scan a player card':'Escanear carné','📷 Scan card':'📷 Escanear carné','Point the camera at a player card':'Apunta la cámara al carné del jugador','Print the cards':'Imprimir carnés','Sub in':'Entra al juego',
+'English':'English','Español':'Español','Kickoff':'Saque','Halftime ·':'Medio tiempo ·','1st half':'1.er tiempo','2nd half':'2.º tiempo','vs':'vs',
+'@Menu':'Menú','@Change period':'Cambiar tiempo','@Add one minute':'Agregar un minuto','@Adjust clock':'Ajustar reloj','@Log by voice':'Anotar por voz','@Your name':'Tu nombre','@Remove':'Quitar',
+'@Example: 5 min break, game restarts at 4:15':'Ejemplo: pausa de 5 min, se reanuda a las 4:15','@e.g. warned for dissent, two #7s on this team':'ej. advertido por protestar, dos #7 en este equipo',
+};
+const ES_RX = [
+  [/^(\d+) players? · (.+) shirts$/, (m,a,b)=>`${a} jugador${a==='1'?'':'es'} · camisetas ${ES[b]||b}`],
+  [/^Team ([12]) · (.+)$/, (m,a,b)=>`Equipo ${a} · ${ES[b]||b}`],
+  [/^✗ (.+) plays for (.+)$/, (m,a,b)=>`✗ ${a} juega para ${b}`], [/^⛔ (.+) is SUSPENDED$/, (m,a)=>`⛔ ${a} está SUSPENDIDO`],
+  [/^(\d+) more games? to serve · not logged$/, (m,a)=>`le falta${a==='1'?'':'n'} ${a} partido${a==='1'?'':'s'} · no se anotó`],
+  [/^✓ SUB (.*)$/, (m,a)=>`✓ CAMBIO ${a.replace(/ in · /,' entra · ').replace(/ of /,' de ')}`],
+  [/^Water break \((1st|2nd) half\)$/, (m,a)=>`Pausa de hidratación (${a==='1st'?'1.er':'2.º'} tiempo)`],
+  [/^● (1st|2nd) half · (.*)$/, (m,a,b)=>`● ${a==='1st'?'1.er':'2.º'} tiempo · ${b}`],
+  [/^(\d+) yellow, (\d+) red$/, (m,a,b)=>`${a} amarilla${a==='1'?'':'s'}, ${b} roja${b==='1'?'':'s'}`],
+  [/^(Numbered jerseys|Goalie shirt|Shin guards) (.+)$/, (m,a,b)=>`${ES[a]} ${b}`],
+  [/^Next period, hold for ([\d.]+) seconds?$/, (m,a)=>`Siguiente tiempo, mantén ${a} s`],
+  [/^(Remove|Add) a sub for (.+)$/, (m,a,b)=>`${a==='Add'?'Agregar':'Quitar'} un cambio de ${b}`], [/^Add a number to (.+)$/, (m,a)=>`Agregar un número a ${a}`],
+  [/^✓ (GOAL|YELLOW|RED) (.*)$/, (m,a,b)=>`✓ ${ES[a]} ${b}`],
+  [/^SUB (\d+)(\/\d+)?$/, (m,a,b)=>`CAMB ${a}${b||''}`],
+  [/^(1st|2nd) half · (.*)$/, (m,a,b)=>`${a==='1st'?'1.er':'2.º'} tiempo · ${b}`],
+  [/^Halftime (\d+–\d+) · (.*)$/, (m,a,b)=>`Medio tiempo ${a} · ${b}`],
+  [/^Start (.*)$/, (m,a)=>'Inicio ' + a.replace(/water break/g,'pausa').replace(/halftime/g,'medio tiempo').replace(/2nd half/g,'2.º tiempo').replace(/ends/g,'termina')],
+  [/^Today: (\d+) goals?, (\d+) yellow, (\d+) red · Season: (\d+) goals?$/, (m,a,b,c,d)=>`Hoy: ${a} gol${a==='1'?'':'es'}, ${b} amarilla${b==='1'?'':'s'}, ${c} roja${c==='1'?'':'s'} · Temporada: ${d} gol${d==='1'?'':'es'}`],
+  [/^Season cards: (.*)$/, (m,a)=>`Tarjetas de la temporada: ${a}`],
+  [/^Yellow card watch \(limit (\d+)\)$/, (m,a)=>`Vigilancia de amarillas (límite ${a})`],
+  [/^Copa Fácil table · updated (.*)$/, (m,a)=>`Tabla de Copa Fácil · actualizada ${a}`], [/^Copa Fácil table(.*)$/, (m,a)=>`Tabla de Copa Fácil${a}`],
+  [/^👁 (\d+) watching now \(updates every 1–2 min\)$/, (m,a)=>`👁 ${a} viendo ahora (se actualiza cada 1–2 min)`],
+  [/^Live view · (.*)$/, (m,a)=>`En vivo · ${a}`], [/^Note · (.*)$/, (m,a)=>`Nota · ${a}`],
+  [/^Send result to (.*)$/, (m,a)=>`Enviar resultado a ${a}`], [/^📤 Send result to (.*)$/, (m,a)=>`📤 Enviar resultado a ${a}`],
+  [/^Send all games (.*)$/, (m,a)=>`Enviar todos los partidos ${a}`], [/^Last sent (.*)$/, (m,a)=>`Último envío ${a}`],
+  [/^Kicked off at the scheduled time \((.*)\)$/, (m,a)=>`Empezó a la hora programada (${a})`],
+  [/^(.+) did not show, hold for ([\d.]+) seconds?$/, (m,a,b)=>`${a} no se presentó, mantén ${b} s`],
+  [/^Hold the button for ([\d.]+) seconds?$/, (m,a)=>`Mantén el botón ${a} s`],
+  [/^Settings applied(.*)$/, (m,a)=>`Ajustes aplicados${a.replace('league','liga').replace('leagues','ligas').replace('added','agregadas')}`],
+  [/^Showing now: (.*)$/, (m,a)=>`Mostrando ahora: ${a}`],
+  [/^⛔ Cannot play: ?(.*)$/, (m,a)=>`⛔ No puede jugar: ${a}`], [/^⛔ Cannot play today$/, ()=>'⛔ No pueden jugar hoy'],
+  [/^(\d+) more games? to serve$/, (m,a)=>`le falta${a==='1'?'':'n'} ${a} partido${a==='1'?'':'s'}`],
+  [/^Game in progress · (.*)$/, (m,a)=>`Partido en curso · ${trESfr(a) || a}`],
+  [/^(\d+) games? left$/, (m,a)=>`falta${a==='1'?'':'n'} ${a} partido${a==='1'?'':'s'}`],
+  [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (.*)$/, (m,a,b)=>`${({Sun:'dom',Mon:'lun',Tue:'mar',Wed:'mié',Thu:'jue',Fri:'vie',Sat:'sáb'})[a]}, ${b}`],
+];
+/* Phrases inside the clock lines (times change every second) */
+const ES_FR = [['water break at','pausa a las'],['half ends','termina el tiempo'],['game ends at','termina a las'],['game ends','termina el partido'],['stoppage','tiempo añadido'],['was due','tocaba a las'],['Water break','Pausa de hidratación'],['Halftime','Medio tiempo'],
+  ['Running','Corrido'],['· Add','· Añadir'],['no signal, will retry','sin señal, reintentando'],['relay busy, will retry','servidor ocupado, reintentando'],['PAUSED','EN PAUSA'],['GET READY','PREPÁRENSE'],['left','restantes'],['OVER BY','PASADO POR'],['TIME','TIEMPO'],['over','pasado'],
+  ['2nd half started','empezó el 2.º tiempo'],['Play restarted','juego reanudado'],['1st half','1.er tiempo'],['2nd half','2.º tiempo'],['water break','pausa de hidratación'],['No signal.','Sin señal.'],
+  ['Spectators see the game as of','El público ve el partido como estaba a las'],['Keep logging; it sends by itself when the signal is back.','Sigue anotando; se envía solo cuando vuelva la señal.']];
+const ES_LOG = [[/^Sub in\b/, 'Entra'], [/^Goal\b/, 'Gol'], [/^Yellow\b/, 'Amarilla'], [/^Red\b/, 'Roja'], [/^Own goal\b/, 'Autogol'], [/^Note\b/, 'Nota'], [/^Substitution$/, 'Cambio'], [/\(2nd yellow\)/, '(2.ª amarilla)'], [/\bown goal\b/, 'autogol']];
+const ES_FR_ZONES = '#clocksub,#runline,#infoT,#status,#period,#liveWarn,.info,.tl';
+function trES(t){
+  const k = t.replace(/\s+/g,' ').trim(); if(!k) return null;
+  if(Object.prototype.hasOwnProperty.call(ES, k)) return t.replace(t.trim(), ES[k]);
+  for(const [rx, f] of ES_RX){ if(rx.test(k)) return t.replace(t.trim(), k.replace(rx, f)); }
+  return null;
+}
+function trESfr(t){ let out = t; for(const [a,b] of ES_FR) out = out.split(a).join(b); return out === t ? null : out; }
+const NT = 'pre,script,style,textarea,input,select option[data-nt],[data-nt],.tname,.tx,.rep,.msheet';
+function translateNode(root){
+  if(!root || document.documentElement.lang !== 'es') return;
+  const el = root.nodeType === 1 ? root : root.parentElement; if(!el || el.closest('pre,script,style,[data-nt],.rep,.msheet,.rulestx')) return;
+  const w = document.createTreeWalker(root.nodeType === 1 ? root : root.parentNode, NodeFilter.SHOW_TEXT); let n;
+  const list = root.nodeType === 3 ? [root] : []; if(root.nodeType === 1) while(n = w.nextNode()) list.push(n);
+  for(const tn of list){ const p = tn.parentElement; if(!p || p.classList.contains('tname') || p.closest('pre,script,style,textarea,[data-nt],.rep,.msheet,.rulestx')) continue;
+    if(p.closest('.ev2 .tx,.ev .tx')){ let v = tn.nodeValue, o = v; for(const [rx, sp] of ES_LOG) v = v.replace(rx, sp); if(v !== o) tn.nodeValue = v; continue; }
+    let r = trES(tn.nodeValue); if(r == null && p.closest(ES_FR_ZONES)) r = trESfr(tn.nodeValue); if(r != null && r !== tn.nodeValue) tn.nodeValue = r; }
+  if(root.nodeType === 1) for(const e of [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')]) for(const a of ['placeholder','aria-label','title']){ const v = e.getAttribute && e.getAttribute(a); if(!v) continue;
+    const r = ES['@'+v] || (()=>{ const x = trES(v); return x; })(); if(r && r !== v) e.setAttribute(a, r); }
+}
+let esObs = null;
+function langWatch(){
+  if(document.documentElement.lang === 'es'){ translateNode(document.body);
+    if(!esObs){ esObs = new MutationObserver(ms => { for(const m of ms){ if(m.type === 'characterData') translateNode(m.target); else m.addedNodes.forEach(x => translateNode(x)); } });
+      esObs.observe(document.body, {childList:true, subtree:true, characterData:true}); } }
+  else if(esObs){ esObs.disconnect(); esObs = null; }
 }
 
 /* ================= Actions ================= */
@@ -2358,6 +2605,8 @@ const ACT = {
   endPeriodS: () => { closeSheet(); const g = liveGame(); if(g) endPeriod(g); },
   clockSheet: clockSheet,
   liveMenu: liveMenu,
+  setLang: el => { ui().lang = el.dataset.l; touchMeta(); applyUI(); rerender(); renderSettings(); },
+  simpleToggle: () => { ui().simple = !ui().simple; applyUI(); touchMeta(); closeSheet(); renderLive(); toast(ui().simple ? 'Simple mode on' : 'Simple mode off'); },
   action: el => { const type = el.dataset.type; if(sel){ doLog(type, sel.side, sel.num); return; } armed = armed===type ? null : type; renderLive(); },
   mod: el => { const m = el.dataset.m; mods[m] = !mods[m]; if(m==='og' && mods.og) mods.pk = false; if(m==='pk' && mods.pk) mods.og = false; if(!sel && !armed) armed = 'goal'; renderLive(); },
   clearSel: () => { sel = null; armed = null; mods = {pk:false, og:false}; flash = null; renderLive(); },
@@ -2430,6 +2679,15 @@ const ACT = {
   liveQR: () => liveQRSheet(),
   msgSheet: () => msgSheet(),
   crewSheet: () => crewSheet(),
+  idCards: () => { const id = sheetCtx && sheetCtx.id; ACT.saveTeam && ACT.saveTeam(); printIdCards(id); },
+  scanCard: () => scanCard(),
+  scanClose: () => { scanStop(); closeSheet(); },
+  shareCfg: async () => { const code = await cfgCode($('#shLeagues').checked); const url = location.origin + location.pathname + '#cfg=' + code;
+    if(navigator.share){ try{ await navigator.share({title:'Ref Match Log settings', text:'My referee app settings. Open this link to use them:', url}); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+    copyText(url); },
+  importCfgSheet: () => openSheet(`<h3>Use another ref's settings</h3><label class="f">Paste the link or code they sent<textarea id="cfgIn" rows="4"></textarea></label><button class="btn pri" data-act="cfgCheck">Check it</button>`),
+  cfgCheck: () => { const v = $('#cfgIn').value; closeSheet(); cfgOffer(v); },
+  cfgYes: () => { const o = sheetCtx && sheetCtx.cfg; closeSheet(); if(!o) return; const nl = cfgApply(o); rerender(); toast(`Settings applied${nl ? ` · ${nl} league${nl>1?'s':''} added` : ''}`); },
   crewSave: () => { const g = gameById(viewArg); if(!g) return; g.crew = {ref:$('#gcRef').value.trim(), a1:$('#gcA1').value.trim(), a2:$('#gcA2').value.trim()}; touchGame(g); closeSheet(); renderReport(); },
   matchSheet: () => printMatchSheet(),
   sigPad: el => sigPad(el.dataset.k),
@@ -2557,6 +2815,7 @@ setInterval(()=>{
 
 /* ================= Boot ================= */
 mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); applyUI();
+if(/^#cfg=/.test(location.hash)){ const code = location.hash.slice(5); history.replaceState(null, '', location.pathname + location.search); setTimeout(()=>cfgOffer(code), 600); }
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
 if(liveGame()) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go('home');
 /* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
