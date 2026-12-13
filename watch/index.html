@@ -327,7 +327,7 @@ function score(g){
 /* Words on this page in English and Spanish. Each viewer picks; the choice stays on their phone. */
 const TX = {
   en:{
-    a2hsT:'Keep this game one tap away', a2hsI:'iPhone: tap Share ⬆️, then “Add to Home Screen”.', a2hsA:'Android: tap ⋮ (top right), then “Add to Home screen”.', a2hsX:'Got it',
+    rules:'📜 League rules ↗', a2hsT:'Keep this game one tap away', a2hsI:'iPhone: tap Share ⬆️, then “Add to Home Screen”.', a2hsA:'Android: tap ⋮ (top right), then “Add to Home screen”.', a2hsX:'Got it',
     voiceOn:'🔊 Voice on', voiceOff:'🔈 Voice off', vGoal:'Goal', vNum:'number', vHT:'Halftime', vFT:'Full time', vKO:'Kick-off', vH2:'Second half',
     msgK:{lightning:'⛈ Lightning delay · everyone off the field', weather:'🌧 Weather delay', timeout:'⏱ Time out · 3 min', injury:'🚑 Injury · play stopped', water:'💧 Water break', delayed:'⏳ Game delayed', soon:'🕐 Starting soon', resume:'▶️ Game resumes'},
     msgFrom:'Message from the referee', cant:'⛔ Cannot play today', left:n=>n>1?`${n} games left`:'1 game left', follow:'☆ Follow', following:'★ Following', followNote:n=>`★ Following ${n} · alerts only for their games`, unfollow:'Stop',
@@ -347,7 +347,7 @@ const TX = {
     shareLink:'📲 Share link', shareT:'Share this live game', scan:'Point a phone camera at the code to watch', copy:'Copy link', copied:'Copied ✓', shareBtn:'Share…', close:'Close',
     shareMsg:'Watch the game live', lang:'Español', liveGame:'Live game', result:'Match result', vs:'vs'},
   es:{
-    a2hsT:'Ten este partido a un toque', a2hsI:'iPhone: toca Compartir ⬆️ y luego “Agregar a inicio”.', a2hsA:'Android: toca ⋮ (arriba a la derecha) y luego “Agregar a la pantalla principal”.', a2hsX:'Entendido',
+    rules:'📜 Reglas de la liga ↗', a2hsT:'Ten este partido a un toque', a2hsI:'iPhone: toca Compartir ⬆️ y luego “Agregar a inicio”.', a2hsA:'Android: toca ⋮ (arriba a la derecha) y luego “Agregar a la pantalla principal”.', a2hsX:'Entendido',
     voiceOn:'🔊 Voz sí', voiceOff:'🔈 Voz no', vGoal:'Gol', vNum:'número', vHT:'Medio tiempo', vFT:'Final del partido', vKO:'Arranca el partido', vH2:'Segundo tiempo',
     msgK:{lightning:'⛈ Retraso por rayos · todos fuera de la cancha', weather:'🌧 Retraso por el clima', timeout:'⏱ Tiempo fuera · 3 min', injury:'🚑 Lesión · juego detenido', water:'💧 Pausa de hidratación', delayed:'⏳ Partido retrasado', soon:'🕐 Empieza pronto', resume:'▶️ Se reanuda el partido'},
     msgFrom:'Mensaje del árbitro', cant:'⛔ No pueden jugar hoy', left:n=>n>1?`faltan ${n} partidos`:'falta 1 partido', follow:'☆ Seguir', following:'★ Siguiendo', followNote:n=>`★ Siguiendo a ${n} · alertas solo de sus partidos`, unfollow:'Dejar',
@@ -393,11 +393,13 @@ function leagueHTML(g){
   const u = typeof L.u === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.u) ? L.u : '';
   const rows = (L.tb||[]).map((r,i)=>{ const gd = r[6]-r[7]; return `<tr class="${isFav(r[0])?'fav':''}"><td>${i+1}</td><td class="tn"><span class="sw" style="background:${esc(r[1])}"></span>${esc(r[0])}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${r[8]}</td></tr>`; }).join('');
   const ts = (L.ts||[]).map(x=>`<div class="tsr"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} #${esc(x[2])}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
-  if(!rows && !u) return '';
+  const ru = typeof L.r === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.r) ? L.r : '';
+  if(!rows && !u && !ru) return '';
   return `<div class="card"><h2>${t.table} · ${esc(L.n||'')}</h2>
     ${rows ? `<div class="tblwrap"><table><thead><tr><th>#</th><th style="text-align:left">${lang==='es'?'Equipo':'Team'}</th>${t.hdr.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><span class="mute" style="font-size:12px">${L.cf ? t.cfNote(new Date(L.cf).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) : t.tbNote}</span>` : ''}
     ${ts ? `<h2 style="margin-top:6px">${t.top}</h2>${ts}${L.cf ? `<span class="mute" style="font-size:12px">${t.topNote}</span>` : ''}` : ''}
-    ${u ? `<a class="copa" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t.copa}</a>` : ''}</div>`;
+    ${u ? `<a class="copa" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t.copa}</a>` : ''}
+    ${ru ? `<a class="copa" href="${esc(ru)}" target="_blank" rel="noopener noreferrer">${t.rules}</a>` : ''}</div>`;
 }
 
 const gameTitle = () => (state && state.name && state.name !== 'Live game') ? state.name : T().liveGame;
