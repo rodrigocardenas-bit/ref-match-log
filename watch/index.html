@@ -107,6 +107,13 @@ h2{font:700 13px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color
 .tblwrap th{color:var(--mute);font-weight:700;font-size:12px}
 .tblwrap .tn{text-align:left;white-space:nowrap}
 .tblwrap .pts{font-weight:800}
+.tblwrap .tn{white-space:normal}
+.tblwrap tr.lvW td{background:rgba(34,197,94,.22)} .tblwrap tr.lvD td{background:rgba(250,204,21,.18)} .tblwrap tr.lvD .lvs{color:#facc15} .tblwrap tr.zout td:first-child{box-shadow:inset 4px 0 #ef4444} .zk.zout{background:#ef4444} .tblwrap tr.lvL td{background:rgba(239,68,68,.22)}
+.tblwrap tr.lvW .lvs{color:#22c55e} .tblwrap tr.lvL .lvs{color:#ef4444}
+.tblwrap tr.zbye td:first-child{box-shadow:inset 4px 0 #22c55e} .tblwrap tr.zpi td:first-child{box-shadow:inset 4px 0 #38bdf8}
+.zk{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px} .zk.zbye{background:#22c55e} .zk.zpi{background:#38bdf8}
+.fm{display:inline-block;min-width:18px;padding:0 3px;font-size:11px;font-weight:800;border-radius:4px;text-align:center;color:#fff} .fm.W{background:#16a34a} .fm.D{background:#6b7280} .fm.L{background:#dc2626}
+.tgpop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;overflow:auto;padding:0 12px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(255,255,255,.3)}
 .dayr{display:grid;grid-template-columns:62px minmax(0,1fr) auto minmax(0,1fr) 52px;gap:6px;align-items:center;font-size:14px;padding:6px 4px;border-bottom:1px solid var(--line)}
 .dayr.on{background:rgba(239,68,68,.14);border-radius:8px}
@@ -388,15 +395,30 @@ function shareLink(){
   el.querySelector('#cpy').onclick = async ev => { try{ await navigator.clipboard.writeText(url); }catch(e){ const i = el.querySelector('.lnk'); i.select(); try{ document.execCommand('copy'); }catch(err){} } ev.target.textContent = t.copied; };
   const sh = el.querySelector('#shr'); if(sh) sh.onclick = () => { navigator.share({title: (state && state.name) || t.liveGame, text: t.shareMsg, url}).catch(()=>{}); };
 }
+let lastLg = null;
+function teamGames(i){
+  const L = lastLg; if(!L || !L.tb || !L.tb[i]) return; const nm = L.tb[i][0], k = nm.trim().toLowerCase(), es = lang==='es';
+  const fs = (L.fx||[]).filter(f=>[f[2],f[3]].some(x=>String(x).trim().toLowerCase()===k));
+  const box = document.createElement('div'); box.className = 'tgpop';
+  box.innerHTML = `<div class="card" style="max-width:520px;margin:40px auto"><h2><span class="sw" style="background:${esc(L.tb[i][1])}"></span>${esc(nm)} · ${i+1}</h2>
+    ${fs.length ? fs.map(f=>{ const home = String(f[2]).trim().toLowerCase()===k, opp = home ? f[3] : f[2], my = f[4]==null ? null : home ? [f[4],f[5]] : [f[5],f[4]];
+      const res = my ? (my[0]>my[1]?'W':my[0]<my[1]?'L':'D') : '';
+      return `<div class="tsr"><span style="flex:1;min-width:0">${esc(new Date(f[0]+'T12:00').toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'}))}${f[1]?' · '+esc(f[1]):''}<br><b>${home?'vs':'@'} ${esc(opp)}</b>${f[7]?' <span class="mute">'+esc(f[7])+'</span>':''}</span>${my?`<span class="fm ${res}">${res}</span> <b>${my[0]}–${my[1]}</b>`:''}${f[6]==='l'?` <span class="fm L">LIVE</span>`:''}</div>`; }).join('') : `<p class="mute">${es?'Partidos no disponibles ahora.':'Games not available right now.'}</p>`}
+    <button class="bell" onclick="this.closest('.tgpop').remove()">${es?'Cerrar':'Close'}</button></div>`;
+  box.onclick = e => { if(e.target===box) box.remove(); }; document.body.appendChild(box);
+}
 function leagueHTML(g){
   const L = g.lg; if(!L) return ''; const t = T();
   const u = typeof L.u === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.u) ? L.u : '';
-  const rows = (L.tb||[]).map((r,i)=>{ const gd = r[6]-r[7]; return `<tr class="${isFav(r[0])?'fav':''}"><td>${i+1}</td><td class="tn"><span class="sw" style="background:${esc(r[1])}"></span>${esc(r[0])}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${r[8]}</td></tr>`; }).join('');
+  lastLg = L;
+  const rows = (L.tb||[]).map((r,i)=>{ const gd = r[6]-r[7]; const lv = /^[WDL]$/.test(r[9]||'') ? r[9] : '', z = /^(bye|pi|out)$/.test(r[11]||'') ? r[11] : '';
+    return `<tr class="${isFav(r[0])?'fav':''} ${lv?'lv'+lv:''} z${z}" onclick="teamGames(${i})" style="cursor:pointer"><td>${i+1}</td><td class="tn"><span class="sw" style="background:${esc(r[1])}"></span>${esc(r[0])}${lv?` <b class="lvs">${esc(r[10]||'')}</b>`:''}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${r[8]}</td></tr>`; }).join('');
   const ts = (L.ts||[]).map(x=>`<div class="tsr"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} #${esc(x[2])}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
   const ru = typeof L.r === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.r) ? L.r : '';
   if(!rows && !u && !ru) return '';
   return `<div class="card"><h2>${t.table} · ${esc(L.n||'')}</h2>
-    ${rows ? `<div class="tblwrap"><table><thead><tr><th>#</th><th style="text-align:left">${lang==='es'?'Equipo':'Team'}</th>${t.hdr.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><span class="mute" style="font-size:12px">${L.cf ? t.cfNote(new Date(L.cf).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) : t.tbNote}</span>` : ''}
+    ${rows ? `<div class="tblwrap"><table><thead><tr><th>#</th><th style="text-align:left">${lang==='es'?'Equipo':'Team'}</th>${t.hdr.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>${L.po || (L.tb||[]).some(r=>r[9]) ? `<span class="mute" style="font-size:12px">${L.po ? `<span class="zk zbye"></span> ${lang==='es'?'pasa directo':'bye'} <span class="zk zpi"></span> ${lang==='es'?'repechaje':'play-in'}${(L.tb||[]).some(r=>r[11]==='out') ? ` <span class="zk zout"></span> ${lang==='es'?'eliminado':'out'}` : ''} · ` : ''}${lang==='es'?'En vivo: verde gana, amarillo empata, rojo pierde. Toca un equipo.':'Live: green winning, yellow tied, red losing. Tap a team.'}</span>` : ''}
+    <span class="mute" style="font-size:12px">${L.cf ? t.cfNote(new Date(L.cf).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) : t.tbNote}</span>` : ''}
     ${ts ? `<h2 style="margin-top:6px">${t.top}</h2>${ts}${L.cf ? `<span class="mute" style="font-size:12px">${t.topNote}</span>` : ''}` : ''}
     ${u ? `<a class="copa" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t.copa}</a>` : ''}
     ${ru ? `<a class="copa" href="${esc(ru)}" target="_blank" rel="noopener noreferrer">${t.rules}</a>` : ''}</div>`;
