@@ -314,6 +314,8 @@ td.pts{font:800 18px var(--f-num)}
 .adjnow{font-size:14px;color:var(--mute)} .adjnow b{font:800 28px var(--f-num);color:var(--fg);margin-left:6px}
 .adjg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px} .adjg .btn{padding:14px 4px;font-size:16px}
 button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="sporty"]{font-family:'Oswald',sans-serif} button[data-font="modern"]{font-family:'Poppins',sans-serif} button[data-font="clear"]{font-family:'Atkinson Hyperlegible',sans-serif}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 46px 10px 46px minmax(0,1fr);gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.qn{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .qin{width:46px;text-align:center;font:800 20px var(--f-num);padding:6px 2px} .qg{text-align:center;font:800 20px var(--f-num)}
 .cantmini{font-size:12px;color:#ffb3b3;margin:-2px 0 2px 6px} .hero+.cantmini{margin:2px 0 0;font-size:14px;font-weight:700}
 .lgr{font-size:13px;border-top:1px solid var(--line);padding-top:6px} .lgtabs{margin:4px 0}
 .pill button{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;background:var(--panel)}
@@ -607,7 +609,7 @@ function allBans(){
   const list = []; const fs = finals();
   for(const g of fs) for(const e of g.events){
     if(e.type!=='red') continue;
-    const key = teamKey(g, e.side); const ban = (e.ban==null ? 1 : e.ban);
+    const key = teamKey(g, e.side); const ban = (e.ban==null ? (e.grp ? (S.settings.banRed2 ?? 1) : (S.settings.banRed ?? 1)) : e.ban);
     const served = fs.filter(x=>x!==g && kickTime(x)>kickTime(g) && sideOfKey(x, key)).length + lgTypedAfter(key, kickTime(g), Infinity);
     list.push({g, e, key, num:e.num, ban, set:e.ban!=null, served, left:Math.max(0, ban-served)});
   }
@@ -816,7 +818,7 @@ function liveSnapshot(g, maxEv){
       const nm = e.type!=='sub' && e.num && isNum(e.num) ? playerName(g, e.side, e.num) : ''; if(nm) r.push(nm.slice(0,24)); return r; });
   const nx = nextFixtureToday(g.date); const ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
   const A = teamOf(g,'A'), B = teamOf(g,'B'), c = g.clock || {};
-  return {v:1, t:Date.now(), name:(liveCfg().name||''),
+  return {v:1, t:Date.now(), name:(liveCfg().name||''), sh:liveShow(),
     g:{id:g.id, d:g.date, st:g.status, ko:g.kickoff, A:[A.name, A.color], B:[B.name, B.color], H:g.cfg.halfLen,
       segs:(g.segs||[]).map(x=>[x.k==='play'?1:0, x.half||0, x.len, (x.endsHalf?1:0)|(x.ht?2:0), x.actual ?? null, x.label||'']),
       c:{i:c.i||0, s:c.start||0, p:c.paused||0, pa:c.pauseAt||0, a:c.add||0},
@@ -855,6 +857,9 @@ function liveCant(names, atMs){
   return out.slice(0, 20);
 }
 /* No game on right now: spectators get the day's schedule (today, or the next game day within a week), the league table and suspensions. */
+/* What spectators see: table, top scorers, today's games, match log (Settings → Spectator page). */
+const LIVE_SHOW = [['table','League table'],['top','Top scorers'],['day',"Today's games"],['log','Match log']];
+function liveShow(){ const s = S.settings.liveShow || {}; const o = {}; for(const [k] of LIVE_SHOW) o[k] = s[k]!==false ? 1 : 0; return o; }
 function liveDayDate(){
   const t = todayStr(); if((S.schedule||[]).some(f=>f.date===t) || S.games.some(g=>g.date===t && g.status!=='setup')) return t;
   const nx = (S.schedule||[]).filter(f=>f.date>t && !f.gameId).map(f=>f.date).sort()[0];
@@ -864,7 +869,7 @@ function liveDaySnapshot(){
   const d = liveDayDate(); const dy = liveDay(d);
   const L = (S.leagues||[]).find(x=>x.id===S.settings.lastLeague) || (S.leagues||[])[0];
   const names = [...new Set(dy.filter(r=>r[5]==='').flatMap(r=>[r[1], r[2]]))];
-  return {v:1, t:Date.now(), name:(liveCfg().name||''), g:null, day:{d, dy, lg:L ? liveLeagueOf(L) : null, cp:liveCant(names, Date.now())}, msg:liveMsg()};
+  return {v:1, t:Date.now(), name:(liveCfg().name||''), sh:liveShow(), g:null, day:{d, dy, lg:L ? liveLeagueOf(L) : null, cp:liveCant(names, Date.now())}, msg:liveMsg()};
 }
 /* Send the right thing when no game is live: the latest game of today if it ended less than 6 h ago, otherwise the day view. */
 function liveIdle(force){
@@ -1078,9 +1083,6 @@ function renderHome(){
       ${todays.length ? `<div class="row2"><button class="btn pri" data-act="sendDay" data-date="${today}">Send today's report</button><button class="btn" data-act="copyDay" data-date="${today}">Copy today's report</button></div>` : ''}
     </section>` : ''}
     ${liveCardHTML()}
-    ${simple ? '' : `<section class="card"><h2>League message · results, standings, bans, fines</h2>
-      <div class="row2"><button class="btn pri" data-act="sendLeague">Send league message</button><button class="btn" data-act="copyLeague">Copy</button></div></section>`}
-    ${simple ? '' : comingUpHTML()}
     <button class="btn sm" data-act="homeSimple">${simple ? '⊞ Show everything' : '◻︎ Simple mode · just start games'}</button>
     <p class="sync" data-sync></p>`;
   renderSync();
@@ -1219,7 +1221,6 @@ function leagueSheet(isNew, id){
     <label class="f">League name<input type="text" id="lgName" value="${esc(L?L.name:'')}" placeholder="Belle Glade League"></label>
     <label class="f">Teams · one per line: name, shirt color<textarea id="lgTeams" rows="9" placeholder="Muck City, yellow">${esc(lines)}</textarea></label>
     <p class="mute" style="margin:0;font-size:12px">Colors: ${COLORS.map(c=>c[0]).join(', ')}.</p>
-    <label class="f">Copa Fácil page (optional) · paste the league's link<input type="url" id="lgCopa" inputmode="url" value="${esc(L&&L.copa||'')}" placeholder="https://copafacil.com/..."></label>
     <label class="f">League rules page (optional) · a link, like a Google Doc<input type="url" id="lgRulesUrl" inputmode="url" value="${esc(L&&L.rulesUrl||'')}" placeholder="https://..."></label>
     <label class="f">League rules (optional) · you can open them during a game<textarea id="lgRules" rows="5">${esc(L&&L.rules||'')}</textarea></label>
     <label class="f">League contact on WhatsApp (optional) · phone number with country code<input type="tel" id="lgWa" inputmode="tel" value="${esc(L&&L.wa||'')}" placeholder="1 561 555 0123"></label>
@@ -1945,6 +1946,9 @@ function fillFromFixture(f){
   if(draft.tm.A.color===draft.tm.B.color) draft.tm.B.color = draft.tm.A.color==='#f5f5f5' ? '#111827' : '#f5f5f5';
   const earlier = (S.schedule||[]).some(x=>x.date===f.date && x.id!==f.id && (x.time||'') < (f.time||''));
   draft.wb = !earlier && !S.games.some(g=>g.date===f.date && g.status!=='setup' && !g.pensOnly);
+  /* League game times (Edit tab) win over your Settings for that league's games */
+  const L = (S.leagues||[]).find(x=>!x.arch && (x.id===f.lg || (x.fx||[]).some(y=>y.sid===f.id))), gm = L && L.c && L.c.game;
+  if(gm){ draft.cfg = {...draft.cfg, ...gm}; if(gm.breakAt===0) draft.wb = false; draft.league = L.id; }
 }
 function renderSched(){
   const today = todayStr();
@@ -2274,7 +2278,8 @@ function renderStandings(){
       ${L.rules || L.rulesUrl ? `<button class="btn" data-act="rulesOpen" data-id="${L.id}">📜 League rules</button>` : ''}`
     : `<div class="card tblwrap"><table><thead><tr><th>#</th><th style="text-align:left">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>
       ${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="tn"><span class="sw" style="background:${r.t.color}"></span> ${esc(r.t.name)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF-r.GA}</td><td class="pts">${r.Pts}</td></tr>`).join('') || '<tr><td colspan="8" class="mute">No games yet.</td></tr>'}</tbody></table></div>`}
-    <section class="card"><h2>Discipline</h2><div class="row2"><button class="btn" data-act="spGo" data-v="susp">⛔ Suspensions</button><button class="btn" data-act="spGo" data-v="fines">💵 Fines</button></div></section>`;
+    <section class="card"><h2>Discipline</h2><div class="row2"><button class="btn" data-act="spGo" data-v="susp">⛔ Suspensions</button><button class="btn" data-act="spGo" data-v="fines">💵 Fines</button></div></section>
+    <section class="card"><h2>📣 League message · results, table, bans, fines</h2><div class="row2"><button class="btn pri" data-act="sendLeague">Send</button><button class="btn" data-act="copyLeague">Copy</button></div></section>`;
 }
 function standingsText(){
   const L = lgById(stdLg);
@@ -2297,7 +2302,7 @@ function renderSusp(){
     ${bans.length ? bans.map(b=>{ const t = teamOf(b.g, b.e.side); const nm = playerName(b.g, b.e.side, b.num);
       return `<div style="display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)">
         <div><span class="sw" style="background:${t.color}"></span> <b>${esc(t.name)} ${esc(numLabel(b.num))}${nm?' '+esc(nm):''}</b> · ${esc(fmtDate(b.g.date))} ${esc(b.e.min)}${b.e.reason?' · '+esc(b.e.reason):''}</div>
-        <div class="${b.left?'':'mute'}">${b.left ? `<b style="color:#ff9b9b">${b.left} game${b.left>1?'s':''} left</b>` : 'Served'} · served ${b.served} of ${b.ban}${b.set?'':' (length not set, counting 1)'}</div>
+        <div class="${b.left?'':'mute'}">${b.left ? `<b style="color:#ff9b9b">${b.left} game${b.left>1?'s':''} left</b>` : 'Served'} · served ${b.served} of ${b.ban}${b.set?'':' (default from Settings)'}</div>
         <div class="pill">${[0,1,2,3,4,5,6].map(n=>`<button class="${b.set&&b.ban===n?'on':''}" data-act="setBanS" data-gid="${b.g.id}" data-id="${b.e.id}" data-n="${n}">${n===0?'None':n}</button>`).join('')}</div></div>`; }).join('') : '<p class="mute" style="margin:0">No red cards yet.</p>'}
     </section>
     <section class="card"><h2>Yellow card watch (limit ${yl})</h2>
@@ -2416,9 +2421,14 @@ function renderSettings(){
     <h1>Settings</h1>
     <section class="card"><h2>Default game times (minutes)</h2>
       <div class="form3"><label class="f">Half<input type="number" id="cHalf" value="${s.halfLen}"></label><label class="f">Water break at<input type="number" id="cBrAt" value="${s.breakAt}"></label><label class="f">Break length<input type="number" id="cBrLen" value="${s.breakLen}"></label><label class="f">Halftime<input type="number" id="cHt" value="${s.htLen}"></label></div></section>
-    <section class="card"><h2>Points</h2>
-      <div class="form3"><label class="f">Win<input type="number" id="cW" value="${s.win}"></label><label class="f">Tie<input type="number" id="cD" value="${s.draw}"></label><label class="f">Loss<input type="number" id="cL" value="${s.loss}"></label><label class="f">Yellow limit<input type="number" id="cY" value="${s.yellowLimit}"></label></div>
+    <section class="card"><h2>Cards and bans</h2>
+      <div class="form3"><label class="f">Yellow limit<input type="number" id="cY" value="${s.yellowLimit}"></label>
+        <label class="f">Straight red · games out<select id="cBan">${[0,1,2,3,4,5].map(n=>`<option ${(s.banRed??1)===n?'selected':''}>${n}</option>`).join('')}</select></label>
+        <label class="f">2nd-yellow red · games out<select id="cBan2">${[0,1,2,3].map(n=>`<option ${(s.banRed2??1)===n?'selected':''}>${n}</option>`).join('')}</select></label></div>
+      <p class="mute" style="margin:0;font-size:12px">Bans start automatically after a red card. Change one player's ban on the Suspensions screen. Points for a win or tie are set in each league (Edit tab).</p>
       <label class="f" style="max-width:50%">Subs per team (0 = no limit)<input type="number" id="cSub" value="${s.subLimit??6}"></label></section>
+    <section class="card"><h2>Spectator page · what fans see</h2><div class="pill">${LIVE_SHOW.map(([k,n])=>`<button class="${(s.liveShow||{})[k]!==false?'on':''}" data-act="liveShowT" data-k="${k}">${n}</button>`).join('')}</div>
+      <p class="mute" style="margin:0;font-size:12px">The score and clock always show. Changes reach fans with your next update.</p></section>
     <section class="card"><h2>Card reasons (one per line)</h2><textarea id="cR">${esc(s.reasons.join('\n'))}</textarea></section>
     <section class="card"><h2>Vibration</h2><label class="chk"><input type="checkbox" id="cV" ${s.vibrate?'checked':''}> Vibrate at 10, 5 and 3 min left, time up, water breaks, and every minute while paused</label>
       <button class="btn" data-act="testVib">Test vibration</button>
@@ -2451,7 +2461,7 @@ function renderSettings(){
     <button class="btn pri" data-act="saveSettings">Save settings</button>
     <section class="card"><h2>Share my settings</h2>
       <p class="mute" style="margin:0;font-size:13px">Send another ref a link with your game times, points, subs, card reasons, fines and look. Your name and your games are not included.</p>
-      <label class="chk"><input type="checkbox" id="shLeagues" checked> Include my leagues (teams, colors, Copa Fácil link, rules)</label>
+      <label class="chk"><input type="checkbox" id="shLeagues" checked> Include my leagues (teams, colors, rules)</label>
       <div class="row2"><button class="btn" data-act="shareCfg">📤 Share settings</button><button class="btn" data-act="importCfgSheet">📥 Use someone's settings</button></div></section>
     <section class="card"><h2>Backup</h2><p class="sync" data-sync style="text-align:left"></p>
       <div class="row2"><button class="btn" data-act="copyBackup">Copy backup</button><button class="btn" data-act="restoreSheet">Restore backup</button></div>
@@ -2463,7 +2473,7 @@ function saveSettings(){
   const n = (id,d) => { const v = parseFloat($(id).value); return isFinite(v) ? v : d; };
   const s = S.settings;
   s.halfLen = n('#cHalf',40)||40; s.breakAt = n('#cBrAt',20); s.breakLen = n('#cBrLen',5); s.htLen = n('#cHt',15);
-  s.win = n('#cW',3); s.draw = n('#cD',1); s.loss = n('#cL',0); s.yellowLimit = n('#cY',3); s.subLimit = n('#cSub',6);
+  s.yellowLimit = n('#cY',3); s.banRed = n('#cBan',1); s.banRed2 = n('#cBan2',1); s.subLimit = n('#cSub',6);
   s.reasons = $('#cR').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!s.reasons.length) s.reasons = [...DEF.reasons];
   s.vibrate = $('#cV').checked;
   const u = ui(); u.simple = $('#uSimple').checked; u.theme = $('#uTheme').value; u.font = $('#uFont').value; u.acc = $('#uAcc').value; u.size = $('#uSize').value; u.clockUp = $('#uClock').value==='up'; u.hold = parseFloat($('#uHold').value)||1;
@@ -2508,7 +2518,7 @@ const ES = {
 'Referee crew (optional)':'Equipo arbitral (opcional)','Goes on every report and match sheet. You can change it for one game on the report.':'Sale en cada informe y acta. Puedes cambiarlo para un partido en el informe.','Referee':'Árbitro','Assistant 1':'Asistente 1','Assistant 2':'Asistente 2',
 'After the game':'Después del partido','Ask both captains (and you) to sign on the phone':'Pedir la firma de los dos capitanes (y la tuya) en el teléfono','Off by default. Signatures show on the report and the printed match sheet.':'Apagado al inicio. Las firmas salen en el informe y en el acta impresa.',
 'Save settings':'Guardar ajustes','Share my settings':'Compartir mis ajustes','Send another ref a link with your game times, points, subs, card reasons, fines and look. Your name and your games are not included.':'Envía a otro árbitro un enlace con tus tiempos, puntos, cambios, motivos de tarjeta, multas y apariencia. Tu nombre y tus partidos no van incluidos.',
-'Include my leagues (teams, colors, Copa Fácil link, rules)':'Incluir mis ligas (equipos, colores, enlace de Copa Fácil, reglas)','📤 Share settings':'📤 Compartir ajustes',"📥 Use someone's settings":'📥 Usar ajustes de otro',
+'Include my leagues (teams, colors, rules)':'Incluir mis ligas (equipos, colores, enlace de Copa Fácil, reglas)','📤 Share settings':'📤 Compartir ajustes',"📥 Use someone's settings":'📥 Usar ajustes de otro',
 'Backup':'Respaldo','Copy backup':'Copiar respaldo','Restore backup':'Restaurar respaldo','Copy backup puts all your data on the clipboard. Paste it in a note or email to yourself.':'Copiar respaldo pone todos tus datos en el portapapeles. Pégalos en una nota o un correo para ti.','Erase all data':'Borrar todos los datos',
 'Add the games once. On game day they show on the home screen: tap one and the names, colors and start time are filled in.':'Agrega los partidos una vez. El día del partido salen en el inicio: toca uno y se llenan los nombres, colores y la hora.',
 'Add games':'Agregar partidos','Game day':'Día de partido','One game per line (you can paste the league\'s message)':'Un partido por línea (puedes pegar el mensaje de la liga)','Copy last game day':'Copiar el último día de partidos',
@@ -2867,13 +2877,20 @@ function renderLeague(){
   if(lgTab==='players') body = plLeadersHTML(L);
   if(lgTab==='sched'){
     const grp = {}, key = fx => lgSchedBy==='week' ? lgWeek(fx.d) : lgRound(L,fx);
+    if(lgSchedBy==='quick'){ const qs = {}; for(const fx of lgFxSort(L.fx)){ if(L.baseThru && cfRows(L) && fx.d && fx.d<=L.baseThru) continue; const k = lgRound(L,fx); (qs[k] = qs[k]||[]).push(fx); }
+      body = `<div class="pill">${[['round','By round'],['week','By week'],['team','By team'],['quick','✏️ Quick scores']].map(([k,n])=>`<button class="${lgSchedBy===k?'on':''}" data-act="lgSchedBy" data-k="${k}">${n}</button>`).join('')}</div>
+        ${Object.entries(qs).map(([k,fs])=>`<section class="card"><h2>${esc(k)}${fs[0].r && fs[0].d ? ' · '+esc(fmtDate(fs[0].d)) : ''}</h2>${fs.map(fx=>{ const g = lgGame(fx), r = g ? lgResult(fx) : null;
+          return `<div class="qrow"><span class="qn">${esc(fx.A)}</span>${g ? `<b class="qg">${r.a}</b><span class="mute">–</span><b class="qg">${r.b}</b>` : `<input class="qin" data-id="${fx.id}" data-s="a" inputmode="numeric" maxlength="2" value="${fx.sa??''}" aria-label="${esc(fx.A)} goals"><span class="mute">–</span><input class="qin" data-id="${fx.id}" data-s="b" inputmode="numeric" maxlength="2" value="${fx.sb??''}" aria-label="${esc(fx.B)} goals">`}<span class="qn" style="text-align:right">${esc(fx.B)}</span></div>`; }).join('')}</section>`).join('') || '<p class="mute">No matches yet.</p>'}
+        <button class="btn pri" data-act="lgQuickSave">Save scores</button>
+        <p class="mute" style="margin:0;font-size:12px">For games you didn't ref. Leave both boxes empty if not played yet. Games you reffed show their score.</p>`;
+    } else {
     if(lgSchedBy==='team') for(const t of L.teams) grp[t.name] = lgFxSort(L.fx.filter(f=>lgKey(f.A)===lgKey(t.name) || lgKey(f.B)===lgKey(t.name)));
     else for(const fx of lgFxSort(L.fx)){ const k = key(fx); (grp[k] = grp[k]||[]).push(fx); }
-    body = `<div class="pill">${[['round','By round'],['week','By week'],['team','By team']].map(([k,n])=>`<button class="${lgSchedBy===k?'on':''}" data-act="lgSchedBy" data-k="${k}">${n}</button>`).join('')}</div>
+    body = `<div class="pill">${[['round','By round'],['week','By week'],['team','By team'],['quick','✏️ Quick scores']].map(([k,n])=>`<button class="${lgSchedBy===k?'on':''}" data-act="lgSchedBy" data-k="${k}">${n}</button>`).join('')}</div>
       ${Object.entries(grp).map(([k,fs])=>`<section class="card"><h2>${esc(k)}${lgSchedBy==='round' && fs[0] && fs[0].r && fs[0].d ? ' · '+esc(fmtDate(fs[0].d)) : ''}${lgSchedBy==='team' ? ` · ${fs.length} match${fs.length===1?'':'es'}` : ''}</h2>${fs.map(fx=>lgFxRow(L,fx)).join('') || '<p class="mute" style="margin:0">No matches.</p>'}</section>`).join('') || '<p class="mute">No matches yet. Add one, or make a smart schedule.</p>'}
       <div class="row2"><button class="btn" data-act="lgFxEdit">+ Add match</button><button class="btn pri" data-act="lgPlan">🧠 Smart schedule</button></div>${lgPlanHTML(L)}
       <p class="mute" style="margin:0;font-size:12px">Only you see this screen. Spectators see today's games and the table.</p>`;
-  }
+  } }
   if(lgTab==='teams') body = `${plDupesHTML(L)}<section class="card"><h2>Teams</h2>${L.teams.map((t,i)=>{ const p = L.c.prefs[t.name]||{}, st = savedTeam(lgKey(t.name)), np = st ? Object.keys(st.players||{}).length : 0;
       return `<div class="grow">${badge(t.name, t.color, 28)}<button class="gm" style="text-align:left" data-act="lgTeam" data-k="${esc(lgKey(t.name))}"><b>${esc(t.name)}</b><br><span class="mute" style="font-size:12px">${st && st.coach && st.coach.name ? '👤 '+esc(st.coach.name)+' · ' : ''}${np} player${np===1?'':'s'}${p.t||p.f?' · prefers '+[p.t==='late'?'late games':p.t==='early'?'early games':'', p.f||''].filter(Boolean).join(', '):''}</span></button><button class="btn sm" data-act="plRoster" data-tk="${esc(lgKey(t.name))}">Players</button><button class="btn sm" data-act="lgTeamEdit" data-i="${i}">Edit</button></div>`; }).join('')}
       <label class="f">Add teams (one per line)<textarea id="lgAddT" rows="3" placeholder="Muck City&#10;SNM"></textarea></label><button class="btn" data-act="lgAddTeams">Add teams</button>
@@ -2904,6 +2921,8 @@ function renderLeague(){
       <label class="f">Play each team<select id="lgFmt"><option value="1" ${c.fmt==1?'selected':''}>Once</option><option value="2" ${c.fmt==2?'selected':''}>Twice (home and away)</option></select></label>
       <label class="f">Fields (comma)<input id="lgFields" value="${esc(c.fields.join(', '))}"></label>
       <label class="f">Kickoff times (comma, 24 h)<input id="lgTimes" value="${esc(c.times.join(', '))}" placeholder="15:00, 17:00"></label>
+      <div class="mute" style="font-size:13px">Game times for this league (empty = your Settings)</div>
+      <div class="form3" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['halfLen','Half (min)'],['htLen','Halftime (min)'],['breakAt','Water break at (min, 0 = none)'],['breakLen','Water break length (min)']].map(([k,l])=>`<label class="f">${l}<input type="number" inputmode="numeric" id="lgG_${k}" value="${c.game && c.game[k]!=null ? c.game[k] : ''}" placeholder="${S.settings[k]}"></label>`).join('')}</div>
       <label class="f">Game days<div class="pill" id="lgDays">${LG_DAYS.map((n,i)=>`<button class="${c.days.includes(i)?'on':''}" data-act="lgDay" data-i="${i}">${n}</button>`).join('')}</div></label>
       ${cfRows(L) ? `<label class="f">Old table (before this app) includes games through<input type="date" id="lgBase" value="${esc(L.baseThru||'')}"></label>` : ''}
       <button class="btn pri" data-act="lgSave">Save</button></section>
@@ -3034,6 +3053,10 @@ const LG_ACT = {
       <label class="f">Place<input id="pwF" value="${esc(t.f||'')}" placeholder="${esc(L.c.fields[0]||'Field 1')}"></label>
       <button class="btn pri" data-act="lgPoWhenSave" data-id="${esc(el.dataset.id)}">Save</button><button class="btn" data-act="closeSheet">Cancel</button>`); },
   lgPoWhenSave: el => { const L = curLg(); L.c.po.when[el.dataset.id] = {d:$('#pwD').value, t:$('#pwT').value, f:($('#pwF').value||'').trim().slice(0,40)}; touchMeta(); closeSheet(); rerender(); },
+  lgQuickSave: () => { const L = curLg(); if(!L) return; let n = 0;
+    document.querySelectorAll('.qin').forEach(i=>{ const fx = L.fx.find(f=>f.id===i.dataset.id); if(!fx) return; const v = i.value.trim(); const k = i.dataset.s==='a' ? 'sa' : 'sb'; const nv = v==='' ? null : Math.max(0, parseInt(v)||0); if(fx[k]!==nv){ fx[k] = nv; n++; } });
+    for(const fx of L.fx) if((fx.sa==null) !== (fx.sb==null)){ if(fx.sa==null) fx.sa = 0; else fx.sb = 0; }
+    touchMeta(); toast(n ? 'Scores saved' : 'Nothing changed'); rerender(); liveIdle(true); },
   lgSchedBy: el => { lgSchedBy = el.dataset.k; rerender(); },
   lgDay: el => { const L = curLg(), i = +el.dataset.i, d = L.c.days; L.c.days = d.includes(i) ? (d.length>1 ? d.filter(x=>x!==i) : d) : [...d, i].sort(); touchMeta(); el.classList.toggle('on', L.c.days.includes(i)); },
   lgTbDel: el => { const L = curLg(); if(L.c.tb.length>1) L.c.tb.splice(+el.dataset.i, 1); touchMeta(); rerender(); },
@@ -3049,6 +3072,7 @@ const LG_ACT = {
     c.pen = $('#lgPen').checked; c.pw = lgNum('lgPw',2); c.pl = lgNum('lgPl',1); c.fmt = +$('#lgFmt').value;
     c.fields = list('lgFields').length ? list('lgFields') : ['Field 1']; c.times = list('lgTimes').filter(t=>/^\d{1,2}:\d{2}$/.test(t)).map(t=>t.padStart(5,'0'));
     if($('#lgBase')) L.baseThru = $('#lgBase').value;
+    { const gm = {}; for(const k of ['halfLen','htLen','breakAt','breakLen']){ const v = ($('#lgG_'+k)||{}).value; if(v!=='' && v!=null && isFinite(+v) && +v>=0) gm[k] = +v; } c.game = Object.keys(gm).length ? gm : null; }
     touchMeta(); toast('Saved'); rerender(); liveIdle(true); },
   lgDel: () => { const L = curLg(); openSheet(`<h3>Delete ${esc(L.name)}?</h3><p class="mute" style="margin:0">Its table and schedule are removed. Games you reffed stay in All games.</p>
     <button class="btn" data-act="lgDelYes" style="color:var(--red)">Delete</button><button class="btn" data-act="closeSheet">Cancel</button>`); },
@@ -3170,6 +3194,7 @@ function plCoachesHTML(L){
     return `<div class="grow"><span class="gm"><b>👤 ${esc(c.name)}</b><br><span class="mute" style="font-size:12px">${teams.map(t=>esc(t.name)).join(', ')}${nx ? ` · next: ${esc(fmtDate(nx.d))} ${nx.t?fmt12(nx.t):''} ${esc(nx.A)} vs ${esc(nx.B)}` : ''}</span></span></div>`; }).join('')}</section>`;
 }
 const PL_ACT = {
+  liveShowT: el => { const s = S.settings; s.liveShow = {...(s.liveShow||{})}; const k = el.dataset.k; s.liveShow[k] = s.liveShow[k]===false; touchMeta(); el.classList.toggle('on', s.liveShow[k]!==false); liveIdle(true); },
   homeSimple: () => { ui().simple = !ui().simple; applyUI(); touchMeta(); rerender(); toast(ui().simple ? 'Simple mode on' : 'Simple mode off'); },
   stdPlayers: el => { lgTab = 'players'; lgPlan = null; go('league', el.dataset.id); },
   spGo: el => { spLg = stdLg || ''; go(el.dataset.v); },
