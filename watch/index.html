@@ -24,6 +24,11 @@
   --f-ui:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color-scheme:dark;
 }
+:root[data-font="rounded"]{--f-ui:'Nunito',system-ui,sans-serif;--f-num:'Nunito',system-ui,sans-serif}
+:root[data-font="sporty"]{--f-ui:'Roboto',system-ui,sans-serif;--f-num:'Oswald','Arial Narrow',sans-serif}
+:root[data-font="modern"]{--f-ui:'Poppins',system-ui,sans-serif;--f-num:'Poppins',system-ui,sans-serif}
+:root[data-font="clear"]{--f-ui:'Atkinson Hyperlegible',system-ui,sans-serif;--f-num:'Atkinson Hyperlegible',system-ui,sans-serif}
+:root[data-bg="black"]{--bg:#000} :root[data-bg="green"]{--bg:#0b2a17} :root[data-bg="navy"]{--bg:#0c1a2e}
 :root[data-st="warn"]{--bg:#3b3108;--panel:rgba(0,0,0,.28);--clock:var(--yel)}
 :root[data-st="orange"]{--bg:#5c3105;--panel:rgba(0,0,0,.28);--clock:#fdba74;--mute:#ffd9b0}
 :root[data-st="danger"]{--bg:#521212;--panel:rgba(0,0,0,.3);--clock:#ff8080;--mute:#ffc9c9}
@@ -355,7 +360,7 @@ const TX = {
     table:'League table', top:'Top scorers', copa:'Full table on Copa Fácil ↗', hdr:['P','W','D','L','GD','Pts'], tbNote:'From the games this referee logged.',
     shareLink:'📲 Share link', shareT:'Share this live game', scan:'Point a phone camera at the code to watch', copy:'Copy link', copied:'Copied ✓', shareBtn:'Share…', close:'Close',
     shareMsg:'Watch the game live', lang:'Español', liveGame:'Live game', result:'Match result', vs:'vs',
-    langName:'English', team:'Team', bye:'bye', playin:'play-in', out:'out', liveLegend:'Live: green winning, yellow tied, red losing. Tap a team.', noTeamGames:'No games for this team right now.', pick:'Choose your language', saved:at=>`Last update: ${at}`},
+    langName:'English', team:'Team', bye:'bye', playin:'play-in', out:'out', liveLegend:'Live: green winning, yellow tied, red losing. Tap a team.', noTeamGames:'No games for this team right now.', pick:'Choose your language', saved:at=>`Last update: ${at}`, fontL:'Font', bgL:'Background', done:'Done'},
   ht:{
     rules:'📜 Règleman lig la ↗', a2hsT:'Mete match la sou ekran telefòn ou', a2hsI:'iPhone: peze Pataje ⬆️, epi “Ajoute sou ekran dakèy”.', a2hsA:'Android: peze ⋮ (anwo adwat), epi “Ajoute sou ekran dakèy”.', a2hsX:'Mwen konprann',
     voiceOn:'🔊 Vwa limen', voiceOff:'🔈 Vwa etenn', vGoal:'Gòl', vNum:'nimewo', vHT:'Mitan tan', vFT:'Fen match la', vKO:'Match la kòmanse', vH2:'Dezyèm mitan',
@@ -376,7 +381,7 @@ const TX = {
     table:'Klasman lig la', top:'Moun ki make plis gòl', copa:'Tablo konplè ↗', hdr:['J','G','N','P','DG','Pt'], tbNote:'Dapre match abit sa a anrejistre.',
     shareLink:'📲 Pataje lyen an', shareT:'Pataje match sa a', scan:'Mete kamera yon telefòn sou kòd la pou gade', copy:'Kopye lyen an', copied:'Kopye ✓', shareBtn:'Pataje…', close:'Fèmen',
     shareMsg:'Gade match la an dirèk', lang:'English', liveGame:'Match an dirèk', result:'Rezilta match la', vs:'kont',
-    langName:'Kreyòl', team:'Ekip', bye:'pase dirèk', playin:'baraj', out:'elimine', liveLegend:'An dirèk: vèt genyen, jòn egal, wouj pèdi. Peze sou yon ekip.', noTeamGames:'Pa gen match pou ekip sa a kounye a.', pick:'Chwazi lang ou', saved:at=>`Dènye nouvèl: ${at}`},
+    langName:'Kreyòl', team:'Ekip', bye:'pase dirèk', playin:'baraj', out:'elimine', liveLegend:'An dirèk: vèt genyen, jòn egal, wouj pèdi. Peze sou yon ekip.', noTeamGames:'Pa gen match pou ekip sa a kounye a.', pick:'Chwazi lang ou', saved:at=>`Dènye nouvèl: ${at}`, fontL:'Lèt', bgL:'Koulè fon', done:'Fini'},
   es:{
     rules:'📜 Reglas de la liga ↗', a2hsT:'Ten este partido a un toque', a2hsI:'iPhone: toca Compartir ⬆️ y luego “Agregar a inicio”.', a2hsA:'Android: toca ⋮ (arriba a la derecha) y luego “Agregar a la pantalla principal”.', a2hsX:'Entendido',
     voiceOn:'🔊 Voz sí', voiceOff:'🔈 Voz no', vGoal:'Gol', vNum:'número', vHT:'Medio tiempo', vFT:'Final del partido', vKO:'Arranca el partido', vH2:'Segundo tiempo',
@@ -397,18 +402,32 @@ const TX = {
     table:'Tabla de la liga', top:'Goleadores', copa:'Tabla completa en Copa Fácil ↗', hdr:['PJ','G','E','P','DG','Pts'], tbNote:'Con los partidos que registró este árbitro.',
     shareLink:'📲 Compartir enlace', shareT:'Comparte este partido en vivo', scan:'Apunta la cámara del teléfono al código para verlo', copy:'Copiar enlace', copied:'Copiado ✓', shareBtn:'Compartir…', close:'Cerrar',
     shareMsg:'Mira el partido en vivo', lang:'English', liveGame:'Partido en vivo', result:'Resultado', vs:'vs',
-    langName:'Español', team:'Equipo', bye:'pasa directo', playin:'repechaje', out:'eliminado', liveLegend:'En vivo: verde gana, amarillo empata, rojo pierde. Toca un equipo.', noTeamGames:'No hay partidos de este equipo ahora.', pick:'Elige tu idioma', saved:at=>`Última noticia: ${at}`}
+    langName:'Español', team:'Equipo', bye:'pasa directo', playin:'repechaje', out:'eliminado', liveLegend:'En vivo: verde gana, amarillo empata, rojo pierde. Toca un equipo.', noTeamGames:'No hay partidos de este equipo ahora.', pick:'Elige tu idioma', saved:at=>`Última noticia: ${at}`, fontL:'Letra', bgL:'Fondo', done:'Listo'}
 };
 let lang = 'en', langSet = false; try{ const l0 = localStorage.getItem('rmlw.lang'); if(['en','es','ht'].includes(l0)){ lang = l0; langSet = true; } }catch(e){}
 const T = () => TX[lang];
 const LOC = () => lang === 'es' ? 'es' : lang === 'ht' ? 'fr-HT' : 'en-US';
+const FONTS = [['classic','Classic',''], ['rounded','Rounded','Nunito:wght@400;600;700;800'], ['sporty','Sporty','Oswald:wght@500;600;700&family=Roboto:wght@400;500;700'],
+  ['modern','Modern','Poppins:wght@400;500;600;700;800'], ['clear','Easy to read','Atkinson+Hyperlegible:wght@400;700']];
+const BGS = [['dark','#0d1311'],['black','#000000'],['green','#0b2a17'],['navy','#0c1a2e']];
+function fontLoad(k){ const f = FONTS.find(x=>x[0]===k); if(!f || !f[2] || document.getElementById('font-'+k)) return;
+  const l = document.createElement('link'); l.id = 'font-'+k; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + f[2] + '&display=swap'; document.head.appendChild(l); }
+function look(kind, v){ const d = document.documentElement;
+  if(kind==='font' && FONTS.some(x=>x[0]===v)){ d.dataset.font = v; fontLoad(v); try{ localStorage.setItem('rmlw.font', v); }catch(e){} }
+  if(kind==='bg' && BGS.some(x=>x[0]===v)){ d.dataset.bg = v; try{ localStorage.setItem('rmlw.bg', v); }catch(e){} }
+  const x = document.querySelector('.lgpick'); if(x){ x.remove(); toggleLang(); } }
+try{ const f0 = localStorage.getItem('rmlw.font'), b0 = localStorage.getItem('rmlw.bg'); if(f0) look('font', f0); if(b0) look('bg', b0); }catch(e){}
 function setLang(l){ lang = ['en','es','ht'].includes(l) ? l : 'en'; langSet = true; try{ localStorage.setItem('rmlw.lang', lang); }catch(e){} document.documentElement.lang = lang; const x = document.querySelector('.lgpick'); if(x) x.remove(); render(true); }
 /* First visit: pick a language once; it is remembered on this phone. The 🌐 button changes it later. */
-function toggleLang(){ if(document.querySelector('.lgpick')) return; const x = document.createElement('div'); x.className = 'tgpop lgpick';
-  x.innerHTML = `<div class="card" style="max-width:420px;margin:16vh auto 0;gap:12px"><h2>🌐 Choose your language · Elige tu idioma · Chwazi lang ou</h2>
-    ${[['en','English'],['es','Español'],['ht','Kreyòl ayisyen']].map(([k,n])=>`<button class="bell" style="padding:16px;font-size:18px" onclick="setLang('${k}')">${n}</button>`).join('')}</div>`;
+function toggleLang(){ if(document.querySelector('.lgpick')) return; if(langSet) FONTS.forEach(f=>fontLoad(f[0])); const x = document.createElement('div'); x.className = 'tgpop lgpick';
+  const t = T(), d = document.documentElement, on = (a,b) => a===b ? 'outline:2px solid var(--goal)' : '';
+  x.innerHTML = `<div class="card" style="max-width:420px;margin:10vh auto 0;gap:10px"><h2>🌐 Choose your language · Elige tu idioma · Chwazi lang ou</h2>
+    ${[['en','English'],['es','Español'],['ht','Kreyòl ayisyen']].map(([k,n])=>`<button class="bell" style="padding:14px;font-size:18px;${langSet?on(lang,k):''}" onclick="setLang('${k}')">${n}</button>`).join('')}
+    ${langSet ? `<h2 style="margin-top:6px">Aa · ${t.fontL}</h2><div class="tbar2" style="grid-template-columns:repeat(2,minmax(0,1fr))">${FONTS.map(([k,n])=>`<button class="bell" style="font-family:${k==='classic'?'var(--f-ui)':({rounded:'Nunito',sporty:'Oswald',modern:'Poppins',clear:'Atkinson Hyperlegible'})[k]},sans-serif;${on(d.dataset.font||'classic',k)}" onclick="look('font','${k}')">${n}</button>`).join('')}</div>
+    <h2 style="margin-top:6px">🎨 ${t.bgL}</h2><div class="tbar2">${BGS.map(([k,c])=>`<button class="bell" aria-label="${k}" style="background:${c};height:44px;${on(d.dataset.bg||'dark',k)}" onclick="look('bg','${k}')"></button>`).join('')}</div>
+    <button class="bell" style="padding:12px" onclick="this.closest('.lgpick').remove()">${t.done}</button>` : ''}</div>`;
   document.body.appendChild(x); }
-function toolbar(){ const t = T(); return `<div class="tbar">${bellBtn()}<button class="bell" onclick="shareLink()">${t.shareLink}</button><button class="bell" onclick="toggleLang()">🌐 ${t.langName}</button></div>`; }
+function toolbar(){ const t = T(); return `<div class="tbar">${bellBtn()}<button class="bell" onclick="shareLink()">${t.shareLink}</button><button class="bell" onclick="toggleLang()">🌐 ${t.langName} · Aa</button></div>`; }
 /* Share this page: QR code + copy + the phone's share menu */
 function shareLink(){
   const t = T(), url = location.href; let svg = '';
