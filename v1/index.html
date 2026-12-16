@@ -2635,6 +2635,8 @@ function lgDefaults(L){
   L.c = Object.assign({w:3, d:1, l:0, pen:false, pw:2, pl:1, fmt:1, fields:['Field 1'], times:['15:00','17:00','19:00'], days:[0], start:'',
     tb:['pts','h2h','h2hgd','h2hgf','gd','gf','fp'], cols:['P','W','D','L','GF','GA','GD','Pts'], po:{on:true, bye:2, pairs:[[3,6],[4,5]], out:true, when:{}}, prefs:{}}, L.c||{});
   if(!L.c.days) L.c.days = [0]; if(!L.c.po.when) L.c.po.when = {};
+  L.c.cols = (L.c.cols||[]).filter(k=>LG_COLS.includes(k)); if(!L.c.cols.length) L.c.cols = ['P','W','D','L','GF','GA','GD','Pts'];
+  L.c.tb = (L.c.tb||[]).filter(k=>LG_TB[k]); if(!L.c.tb.length) L.c.tb = ['pts','h2h','h2hgd','h2hgf','gd','gf','fp'];
   L.fx = L.fx || []; return L;
 }
 function lgSetup(){
@@ -2645,6 +2647,7 @@ function lgSetup(){
     BG.c.times = ['15:00','17:00','19:00'];
     for(const f of (S.schedule||[]).filter(f=>f.id.startsWith('bg-'))) if(!BG.fx.some(x=>x.sid===f.id)) BG.fx.push({id:f.id, sid:f.id, d:f.date, t:f.time||'', f:'Field 1', A:f.A, B:f.B, r:0, sa:null, sb:null});
     touchMeta(); }
+  if(BG) for(const f of (S.schedule||[])) if(f.id.startsWith('bg-') && !f.lg) f.lg = BG.id;
   /* Dec 13 results from your report (a game you reffed on this phone wins over these). */
   if(BG && !BG.res1213){ BG.res1213 = 1; for(const [id,a,b] of [['bg-1213a',1,4],['bg-1213b',2,7],['bg-1213c',0,17]]){ const fx = BG.fx.find(f=>f.id===id); if(fx && fx.sa==null){ fx.sa = a; fx.sb = b; } } touchMeta(); }
 }
@@ -3434,7 +3437,8 @@ document.addEventListener('change', e=>{
   if(view==='setup' && ['sNameA','sNameB','sDate','sTime','sHalf','sBrAt','sBrLen','sHt'].includes(e.target.id)){
     readSetup();
     const side = e.target.id==='sNameA' ? 'A' : e.target.id==='sNameB' ? 'B' : null;
-    if(side && !draft.tm[side].picked){ const c = colorFor(draft.tm[side].name); if(c && c!==draft.tm[side].color){ draft.tm[side].color = c; renderSetup(); return; } }
+    if(side && !draft.tm[side].picked){ const c = colorFor(draft.tm[side].name); if(c && c!==draft.tm[side].color){ draft.tm[side].color = c;
+      setTimeout(()=>{ if(view!=='setup' || !draft) return; const a = document.activeElement, id = a && a.id, v = a && a.value; readSetup(); renderSetup(); const el = id && document.getElementById(id); if(el){ if(v!=null && el.value!==v) el.value = v; el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(err){} } }, 0); return; } }
     if(e.target.id==='sDate'){ renderSetup(); return; }
     const w = $('#warns'); if(w) w.innerHTML = warningsHTML(); }
 });
