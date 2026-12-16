@@ -456,13 +456,14 @@ function teamGames(i){
     <button class="bell" onclick="this.closest('.tgpop').remove()">${t.close}</button></div>`;
   box.onclick = e => { if(e.target===box) box.remove(); }; document.body.appendChild(box);
 }
+const SHOW = k => !(state && state.sh && state.sh[k] === 0);
 function leagueHTML(g){
-  const L = g.lg; if(!L) return ''; const t = T();
+  const L = g.lg; if(!L) return ''; const t = T(); if(!SHOW('table') && !SHOW('top')) return '';
   const u = typeof L.u === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.u) ? L.u : '';
   lastLg = L;
-  const rows = (L.tb||[]).map((r,i)=>{ const gd = r[6]-r[7]; const lv = /^[WDL]$/.test(r[9]||'') ? r[9] : '', z = /^(bye|pi|out)$/.test(r[11]||'') ? r[11] : '';
+  const rows = !SHOW('table') ? '' : (L.tb||[]).map((r,i)=>{ const gd = r[6]-r[7]; const lv = /^[WDL]$/.test(r[9]||'') ? r[9] : '', z = /^(bye|pi|out)$/.test(r[11]||'') ? r[11] : '';
     return `<tr class="${isFav(r[0])?'fav':''} ${lv?'lv'+lv:''} z${z}" onclick="teamGames(${i})" style="cursor:pointer"><td>${i+1}</td><td class="tn"><span class="sw" style="background:${esc(r[1])}"></span>${esc(r[0])}${lv?` <b class="lvs">${esc(r[10]||'')}</b>`:''}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${r[8]}</td></tr>`; }).join('');
-  const ts = (L.ts||[]).map(x=>`<div class="tsr"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} #${esc(x[2])}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
+  const ts = !SHOW('top') ? '' : (L.ts||[]).map(x=>`<div class="tsr"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} #${esc(x[2])}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
   const ru = typeof L.r === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.r) ? L.r : '';
   if(!rows && !u && !ru) return '';
   return `<div class="card"><h2>${t.table} · ${esc(L.n||'')}</h2>
@@ -536,7 +537,7 @@ function renderDay(full, t, pill, now){
     const hero = n ? `<div class="card nextc"><h2>${t.comingSoon}</h2><div class="nxteams"><div class="team" style="--cb:${esc(n.r[6])};--cf:${textOn(n.r[6])}">${esc(n.r[1])}</div><span class="mute">${t.vs}</span><div class="team" style="--cb:${esc(n.r[7])};--cf:${textOn(n.r[7])}">${esc(n.r[2])}</div></div><div class="nxwhen" id="nxwhen"></div></div>` : `<div class="wait"><b>${t.wait}</b><span class="mute">${t.noGames}</span></div>`;
     $('#app').innerHTML = `<div class="hdr"><h1>${esc(gameTitle())}</h1><span class="hdrR"><span id="watchers" class="mute"></span>${pill}</span></div>
       <div class="topline"><span class="tod" id="tod"></span><span class="tools"><button class="refresh" onclick="location.reload()">${t.refresh}</button></span></div>
-      ${msgHTML()}${hero}${toolbar()}${a2hsHTML()}${followNote()}${cantHTML(day.cp)}${dayHTML(day.dy, day.d)}${leagueHTML({lg:day.lg})}
+      ${msgHTML()}${hero}${toolbar()}${a2hsHTML()}${followNote()}${cantHTML(day.cp)}${SHOW('day') ? dayHTML(day.dy, day.d) : ''}${leagueHTML({lg:day.lg})}
       <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`; }
   const n = nextUpIn(day.dy, day.d); const w = $('#nxwhen'); if(w && n){ const same = new Date(n.at).toDateString() === new Date(now).toDateString();
     w.innerHTML = `${same ? '' : esc(new Date(n.at).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) + ' · '}${esc(fmt12(n.r[0]))} · <b>${n.mins > 0 ? t.inMin(n.mins) : t.soon}</b>`; }
@@ -585,9 +586,9 @@ function render(full){
         return `<div class="ev2" style="--cb:${esc(col(s))}"><i>${esc(e[3])}</i><span class="dot ${e[0]}"></span><span class="tx">${tx}</span></div>`; }).join('');
       return `<div class="logcol"><h3 style="--cb:${esc(col(s))};--cf:${textOn(col(s))}">${esc(tm(s))}</h3>${list || `<span class="none">${t.nothing}</span>`}</div>`; };
     const evs = g.ev.length ? `<div class="logcols">${col2('A')}${col2('B')}</div>` : '';
-    const nx = g.dy && g.dy.length ? dayHTML(g.dy, g.d) : state.nx && !live ? `<div class="card"><h2>${t.next}</h2><div><b>${state.nx[0]?esc(fmt12(state.nx[0]))+' · ':''}${esc(state.nx[1])} ${t.vs} ${esc(state.nx[2])}</b></div><div class="mute" style="font-size:13px">${t.nextS}</div></div>` : '';
+    const nx = !SHOW('day') ? '' : g.dy && g.dy.length ? dayHTML(g.dy, g.d) : state.nx && !live ? `<div class="card"><h2>${t.next}</h2><div><b>${state.nx[0]?esc(fmt12(state.nx[0]))+' · ':''}${esc(state.nx[1])} ${t.vs} ${esc(state.nx[2])}</b></div><div class="mute" style="font-size:13px">${t.nextS}</div></div>` : '';
     const koH = live && i ? (i.seg.ht ? 2 : i.half) : 1; const koS = g.kf ? g.kf[koH] : '';
-    const subs = s => g.sl ? `<div class="subsl">${t.subs(Math.max(0, g.sl - (g.sc ? g.sc[s==='A'?0:1] : 0)), g.sl)}</div>` : '';
+    const subs = s => '';
     const teamBox = s => `<div class="tside">${cards(s)}<div class="team" style="--cb:${esc(col(s))};--cf:${textOn(col(s))}">${esc(tm(s))}${koS===s ? `<span class="ko" title="${t.koT}">⚽</span>` : ''}</div>${live ? subs(s) : ''}<button class="star ${isFav(tm(s))?'on':''}" onclick="toggleFav(state.g.${s}[0])" aria-pressed="${isFav(tm(s))}">${isFav(tm(s)) ? t.following : t.follow}</button></div>`;
     $('#app').innerHTML = `
       <div class="hdr"><h1>${esc(gameTitle())}</h1><span class="hdrR"><span id="watchers" class="mute"></span>${pill}</span></div>
@@ -602,7 +603,7 @@ function render(full){
       ${followNote()}
       ${cantHTML(g.cp)}
       ${nx}
-      <div class="card"><h2>${t.log}</h2>${evs || `<span class="mute">${t.nothing}.</span>`}${g.en > g.ev.length ? `<span class="mute" style="font-size:12px">${t.latest(g.ev.length, g.en)}</span>` : ''}</div>
+      ${SHOW('log') ? `<div class="card"><h2>${t.log}</h2>${evs || `<span class="mute">${t.nothing}.</span>`}${g.en > g.ev.length ? `<span class="mute" style="font-size:12px">${t.latest(g.ev.length, g.en)}</span>` : ''}</div>` : ''}
       ${leagueHTML(g)}
       <div class="row2b"><button class="share" onclick="shareScore()">${t.shareScore}</button><button class="share alt" onclick="tvOn()">${t.big}</button></div>
       <div class="tvbar"><button class="bell ${voiceOn?'':'off'}" onclick="toggleVoice()" aria-pressed="${voiceOn}">${voiceOn ? t.voiceOn : t.voiceOff}</button><button class="bell" onclick="tvOff()">${t.exitBig}</button></div>
@@ -613,7 +614,7 @@ function render(full){
     const halfTxt = i.half===1 ? t.h1 : t.h2;
     $('#per').textContent = i.paused ? `${t.paused} · ${halfTxt}` : i.seg.k==='break' ? (i.seg.ht ? t.ht : `${t.wb} · ${halfTxt}`) : i.rem<=0 ? `${halfTxt} · ${t.added}` : halfTxt;
     const r = runInfo(g, segs, i, now);
-    $('#sub').innerHTML = (i.seg.k==='play' ? `<b>${esc(i.label)}</b>` : '') + (r ? `${i.seg.k==='play'?' · ':''}${t.running} <b>${fmtMS(r.run)}</b> · ${t.add} <b>+${fmtMS(r.add)}</b>` : '');
+    $('#sub').innerHTML = (i.seg.k==='play' ? `<b>${esc(i.label)}</b>` : '');
   }
   const cd = $('#countdown'); if(cd){ const n = nextUpIn(g.dy, g.d); cd.innerHTML = cdText(n); cd.hidden = !n; }
   const u = $('#upd'); if(u) u.textContent = new Date(state.t).toLocaleString(LOC(), Date.now() - state.t > 18*3600e3 ? {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'} : {hour:'numeric', minute:'2-digit', hour12:true});
