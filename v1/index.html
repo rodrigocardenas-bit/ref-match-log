@@ -331,12 +331,25 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
 .qact{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin:6px 0 2px}
 .qa{height:52px;border-radius:12px;font:800 16px var(--f-num);letter-spacing:.04em;color:#111;border:2px solid rgba(0,0,0,.25)} .qa.goal{grid-column:1/-1;height:76px;font-size:26px} .qa.red{color:#fff}
 .qa.goal{background:var(--goal)} .qa.yellow{background:#facc15} .qa.red{background:#ef4444} .qa:active{transform:scale(.96)}
-.teams.quick .chip.add{display:none}
 .teams.quick .thead{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation} .teams.quick .thead:active{filter:brightness(1.3)}
 .clockWrap{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 :root[data-hide~="names"] .chip .pn{display:none} :root[data-hide~="names"] .chip.hasname .cn{font-size:min(36px,8.6vw)}
 :root[data-hide~="goal"] .qa.goal{display:none} :root[data-hide~="goal"] .teams.quick .tscore::after{content:'+';font-size:20px;opacity:.75;margin-left:2px;vertical-align:top}
-:root[data-hide~="log"] #v-live .loghead,:root[data-hide~="log"] #v-live .log{display:none}
+/* each side in its team's color */
+.teams .tcol{border-radius:14px}
+:root:not([data-hide~="tint"]) .teams .tcol{background:color-mix(in srgb,var(--cb) 48%,var(--bg));padding:6px}
+/* edit screen: drag the parts and see it live */
+.editing .top{pointer-events:none;opacity:.5}
+.edtop{background:var(--panel-solid);border:2px solid var(--goal);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.edh{display:flex;align-items:center;gap:8px} .edh b{flex:1;font-size:18px} .edh .btn{flex:none;width:auto;padding:0 14px;min-height:44px}
+.edshow{display:flex;flex-wrap:wrap;gap:6px} .edshow button{border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:700;background:var(--panel);border:1px solid var(--line);color:var(--fg)} .edshow button.on{background:var(--goal);color:#04130b;border-color:transparent}
+.edfoot{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel-solid);border-top:2px solid var(--goal)} .edfoot .btn{flex:1;min-height:52px} .editing{padding-bottom:80px}
+.eblk{display:flex;flex-direction:column;gap:8px;border:2px dashed rgba(255,255,255,.4);border-radius:14px;padding:6px;position:relative;background:var(--bg)}
+.eblk.drag{z-index:5;box-shadow:0 14px 34px rgba(0,0,0,.65);border:2px solid var(--goal)}
+.ebody{pointer-events:none;display:flex;flex-direction:column;gap:8px} .eblk.off .ebody{opacity:.22}
+.ebar{display:flex;align-items:center;gap:6px}
+.egrip{flex:1;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:10px;background:var(--panel);font-weight:800;font-size:15px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none} .egrip i{font-style:normal;font-size:22px}
+.eb{width:48px;height:46px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:18px;flex:none;color:var(--fg)}
 .layrow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)} .layrow b{flex:1;font-size:15px} .layrow .btn{flex:none;width:54px;min-height:44px;padding:0}
 .tapl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px} .tapl span:nth-child(even){font-weight:800;text-align:right}
 .qph{background:var(--cb);color:var(--cf);padding:8px 12px;border-radius:10px;margin:0}
@@ -449,7 +462,7 @@ const COLORS = [
 const DEF = {halfLen:40, breakAt:20, breakLen:5, htLen:15, win:3, draw:1, loss:0, yellowLimit:3,
   reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full', lastReason:'', fineY:0, fineR:50, fineR2:25, fineOff:[], fineOn:[], subLimit:6};
 
-const UI_DEF = {font:'classic', simple:false, lang:'en', theme:'dark', size:'m', acc:'green', h24:false, hold:1, clockUp:false, leftHand:false, logOld:false, hide:[], order:['clock','teams','buttons','log']};
+const UI_DEF = {font:'classic', simple:false, lang:'en', theme:'dark', size:'m', acc:'green', h24:false, hold:1, clockUp:false, leftHand:false, logOld:false, hide:[], order:['clock','next','teams','status','extra','log']};
 /* Fonts: Classic is built in; the others load the first time they are picked (then work offline). */
 const FONTS = [['classic','Classic',''], ['rounded','Rounded','Nunito:wght@400;600;700;800'], ['sporty','Sporty','Oswald:wght@500;600;700&family=Roboto:wght@400;500;700'],
   ['modern','Modern','Poppins:wght@400;500;600;700;800'], ['clear','Easy to read','Atkinson+Hyperlegible:wght@400;700']];
@@ -474,7 +487,7 @@ function load(){
 let S = load();
 function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function touchMeta(){ S.metaUpdated = Date.now(); saveLocal(); markDirty('meta'); }
-function touchGame(g){ g.updatedAt = Date.now(); saveLocal(); markDirty('g_'+g.id); liveTouch(g); }
+function touchGame(g){ if(g && g.preview) return; g.updatedAt = Date.now(); saveLocal(); markDirty('g_'+g.id); liveTouch(g); }
 
 /* ================= Helpers ================= */
 const $ = s => document.querySelector(s);
@@ -859,6 +872,7 @@ async function liveTurnOn(){
 }
 async function liveSignKey(){ if(!liveKey) liveKey = await crypto.subtle.importKey('jwk', liveCfg().priv, {name:'ECDSA', namedCurve:'P-256'}, false, ['sign']); return liveKey; }
 function liveTouch(g){
+  if(g && g.preview) return;
   if(!liveOnFor(g)) return;
   if(g.status!=='live' && !(g.status==='final' && Date.now()-(g.endedAt||0) < 6*3600e3)) return;
   liveState.pending = g.id; clearTimeout(liveTimer); liveTimer = setTimeout(livePublish, 1500);   // wait 1.5 s so quick taps go out as one message
@@ -1098,6 +1112,7 @@ function renderBnav(){ const n = $('#bnav'); if(!n) return; const off = ['live',
   n.innerHTML = it.map(([v,ic,t])=>`<button class="${view===v || (v==='leagues' && view==='league') ? 'on' : ''}" data-act="go" data-v="${v}"><i>${ic}</i>${t}</button>`).join('')
     + (g ? `<button class="bgame" data-act="go" data-v="live"><i>⏱</i>${score(g).join('–')} live</button>` : `<button class="bstart" data-act="newGame"><i>▶</i>Start</button>`); }
 function go(v, arg){
+  if(v!=='live' && (editScr || previewG)){ editScr = false; previewG = null; }
   view = v; viewArg = arg ?? null;
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x.id==='v-'+v));
   if(v!=='live'){ document.documentElement.removeAttribute('data-st'); keepAwake(v==='pens'); }
@@ -1108,7 +1123,7 @@ function rerender(){
   ({home:renderHome, setup:renderSetup, live:renderLive, report:renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague})[view]();
   renderBnav();
 }
-function liveGame(){ const g = S.liveId && gameById(S.liveId); return g && g.status==='live' ? g : null; }
+function liveGame(){ if(previewG) return previewG; const g = S.liveId && gameById(S.liveId); return g && g.status==='live' ? g : null; }
 
 /* ================= Home ================= */
 function gameRow(g){
@@ -1221,8 +1236,8 @@ function renderSetup(){
     <div id="warns">${warningsHTML()}</div>
     ${box('A')}${box('B')}
     <section class="card"><h2>Kickoff · 1st half</h2>
-      <div class="row2">${['A','B'].map(sd=>`<button class="btn ${draft.ko1===sd?'pri':''}" data-act="setKO" data-side="${sd}">${draft.ko1===sd?'⚽ ':''}${esc(draftName(sd))}</button>`).join('')}</div>
-      <div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><p class="mute" style="margin:0;font-size:12px">The other team kicks off the 2nd half. You can change it during the game.</p><button class="btn sm" data-act="coin" style="flex:none">Flip a coin</button></div></section>
+      <div class="row2">${['A','B'].map(sd=>`<button class="btn ${(draft.ko1||'A')===sd?'pri':''}" data-act="setKO" data-side="${sd}">${(draft.ko1||'A')===sd?'⚽ ':''}${esc(draftName(sd))}</button>`).join('')}</div>
+      <div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><p class="mute" style="margin:0;font-size:12px">The other team kicks off the 2nd half. The team that kicks off first goes on the left of the game screen.</p><button class="btn sm" data-act="coin" style="flex:none">Flip a coin</button></div></section>
     <section class="card"><h2>Water breaks this game?</h2>
       <div class="row2"><button class="btn ${draft.wb?'pri':''}" data-act="setWB" data-v="1">Yes, water breaks</button><button class="btn ${draft.wb?'':'pri'}" data-act="setWB" data-v="0">No water breaks</button></div>
       <p class="mute" id="schedPrev" style="margin:0;font-size:13px">${esc(schedPreview())}</p>
@@ -1302,7 +1317,7 @@ function kickoff(mode){
   g.names = {A:g.tm.A.name, B:g.tm.B.name}; g.colors = {A:g.tm.A.color, B:g.tm.B.color};
   g.cfg = effectiveCfg(g);
   g.segs = buildSegs(g.cfg);
-  g.ko = g.ko1 ? {1:g.ko1, 2:other(g.ko1)} : null;
+  const k1 = g.ko1 || 'A'; g.ko = {1:k1, 2:other(k1)};   // left team kicks off the 1st half, right team the 2nd
   let start = Date.now();
   if(mode==='sched' && g.sched){ const [h,m] = g.sched.split(':').map(Number); const d = dateObj(g.date); d.setHours(h,m,0,0); if(d.getTime() < start) start = d.getTime(); }
   g.clock = {i:0, start, paused:0, pauseAt:null, add:0, al:{}};
@@ -1385,12 +1400,12 @@ function quickPick(type, side, evId){
   const fq = numFreq(k);   // remembered from earlier games: most used numbers first
   const nums = [...new Set([...numbersFor(g, side), ...Object.keys((st && st.players) || {}), ...Object.keys(fq)])].filter(n=>!((g.hidden && g.hidden[side]) || []).includes(n))
     .sort((a,b)=>(first[b]||0)-(first[a]||0) || (fq[b]||0)-(fq[a]||0) || sortNums(a,b)).slice(0, 12);
-  const head = type==='goal' ? (mods.og ? '⚽ Own goal' : '⚽ Goal') : type==='yellow' ? '🟨 Yellow' : '🟥 Red';
+  const head = type==='any' ? '➕ Player' : type==='goal' ? (mods.og ? '⚽ Own goal' : '⚽ Goal') : type==='yellow' ? '🟨 Yellow' : '🟥 Red';
   openSheet(`<h3 class="qph" style="--cb:${t.color};--cf:${textOn(t.color)}">${head} · ${esc(t.name)}</h3>
     <p class="mute" style="margin:0">${evId ? 'Saved. Tap the player if you know him.' : 'Which player?'}</p>
     <div class="qpick" data-ev="${esc(evId||'')}">${nums.map(n=>{ const pn = playerName(g, side, n) || rosterName(k, n); return `<button class="qnum" style="--cb:${t.color};--cf:${textOn(t.color)}" data-act="qNum" data-type="${type}" data-side="${side}" data-n="${esc(n)}" data-ev="${esc(evId||'')}">${esc(numLabel(n))}${pn?`<small>${esc(pn)}</small>`:''}${yel[n]?'<i class="qy">🟨</i>':''}${type==='goal' && cnt[n]?`<i class="qg">⚽${cnt[n]}</i>`:''}</button>`; }).join('')}</div>
     <div class="qpad" data-type="${type}" data-side="${side}" data-ev="${esc(evId||'')}"><div class="qdisp"><span class="mute">New number</span> <b id="qDisp">#</b></div>${['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button class="qk ${k==='✓'?'ok':''}" data-act="qKey" data-k="${k}">${k}</button>`).join('')}</div>
-    <button class="btn" data-act="${evId ? 'closeSheet' : 'qNoNum'}" data-type="${type}" data-side="${side}">${evId ? 'Done' : 'No number'}</button>`);
+    <button class="btn" data-act="${evId || type==='any' ? 'closeSheet' : 'qNoNum'}" data-type="${type}" data-side="${side}">${evId ? 'Done' : type==='any' ? 'Cancel' : 'No number'}</button>`);
   if(evId) quickPick.t = setTimeout(()=>{ const s = $('#sheet'), q = $('.qpick'); if(s && !s.hidden && q && q.dataset.ev===evId && !qBuf.v) closeSheet(); }, 8000);
 }
 function numFreq(key){ const f = {}; if(!key) return f;
@@ -1400,9 +1415,15 @@ const qBuf = {v:'', t:null};
 function qCommit(pad){ const v = qBuf.v; qBuf.v = ''; clearTimeout(qBuf.t); if(!v || !pad) return; quickSet(pad.dataset.type, pad.dataset.side, v, pad.dataset.ev); }
 function quickSet(type, side, n, evId){
   clearTimeout(quickPick.t); const g = liveGame(); if(!g) return; closeSheet();
+  if(type==='any'){ anyStep(g, side, n); return; }
   if(evId){ const e = g.events.find(x=>x.id===evId); if(e){ e.num = n; touchGame(g); if(flash) flash.html = flash.html.replace(/^(✓ (?:GOAL|OWN GOAL by) )([^·]*)/, (m0, a) => a + esc(who(g, e.side, n)) + ' '); } renderLive(); return; }
   doLog(type, side, n);
 }
+function anyStep(g, side, n){ const t = teamOf(g, side), st = pStats(g, side, n);
+  openSheet(`<h3 class="qph" style="--cb:${t.color};--cf:${textOn(t.color)}">${esc(numLabel(n))}${playerName(g, side, n) ? ' ' + esc(playerName(g, side, n)) : ''} · ${esc(t.name)}</h3>
+    ${st.goals || st.y ? `<p class="mute" style="margin:0">${st.goals ? st.goals + ' goal' + (st.goals>1?'s':'') + ' today' : ''}${st.goals && st.y ? ' · ' : ''}${st.y ? 'has a yellow · next yellow = red' : ''}</p>` : ''}
+    <div class="qact"><button class="qa goal" data-act="qAny" data-type="goal" data-side="${side}" data-n="${esc(n)}">⚽ GOAL</button><button class="qa yellow" data-act="qAny" data-type="yellow" data-side="${side}" data-n="${esc(n)}">YELLOW</button><button class="qa red" data-act="qAny" data-type="red" data-side="${side}" data-n="${esc(n)}">RED</button></div>
+    <button class="btn" data-act="closeSheet">Cancel</button>`); }
 function teamCol(g, side, sc){
   const t = teamOf(g, side), q = quickOn();
   const nums = q ? numbersFor(g, side).filter(n=>{ const s = pStats(g, side, n); return s.goals || s.y || s.r; }) : numbersFor(g, side);
@@ -1411,7 +1432,7 @@ function teamCol(g, side, sc){
     ${quickOn() ? `<div class="qact"><button class="qa goal" data-act="qAct" data-type="goal" data-side="${side}">⚽ GOAL</button><button class="qa yellow" data-act="qAct" data-type="yellow" data-side="${side}" aria-label="Yellow card ${esc(t.name)}">YELLOW</button><button class="qa red" data-act="qAct" data-type="red" data-side="${side}" aria-label="Red card ${esc(t.name)}">RED</button></div>` : ''}
     ${subBtnHTML(g, side)}
     ${cardCountHTML(g, side)}
-    ${q ? (nums.length ? `<div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}</div>` : '') : `<div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}<button class="chip add ${nums.length?'':'wide'}" data-act="addPlayer" data-side="${side}" aria-label="Add a number to ${esc(t.name)}">${nums.length?'+':'+ Number'}</button></div>`}</div>`;
+    ${q ? `<div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}<button class="chip add" data-act="qPlus" data-side="${side}" aria-label="Add a goal or card for a player of ${esc(t.name)}">+</button></div>` : `<div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}<button class="chip add ${nums.length?'':'wide'}" data-act="addPlayer" data-side="${side}" aria-label="Add a number to ${esc(t.name)}">${nums.length?'+':'+ Number'}</button></div>`}</div>`;
 }
 /* Sub counter: tap SUB in a team's bar each time that team subs; warns at the league limit (6). */
 const subCount = (g, side) => g.events.filter(e=>e.type==='sub' && e.side===side).length;
@@ -1467,27 +1488,29 @@ function logHTML(g){
   const col = sd => { const t = teamOf(g, sd); const evs = g.events.filter(e=>sided(e) && e.side===sd).sort(ui().logOld ? (a,b)=>a.at-b.at : (a,b)=>b.at-a.at);
     return `<div class="logcol"><h3 style="--cb:${t.color};--cf:${textOn(t.color)}">${esc(t.name)}</h3>${evs.length ? evs.map(e=>`<button class="ev2" data-act="editEv" data-id="${e.id}" style="--cb:${t.color}"><i>${esc(e.min)}</i><span class="dot ${e.type}"></span><span class="tx">${esc(evShort(g,e))}</span></button>`).join('') : '<span class="none">Nothing yet</span>'}</div>`; };
   const od = ui().logOld ? (a,b)=>a.at-b.at : (a,b)=>b.at-a.at; const rest = g.events.filter(e=>!sided(e)).sort(od);
-  return `<div class="logcols">${col('A')}${col('B')}</div>` + rest.map(e=>{
+  const LS = leftSide(g);
+  return `<div class="logcols">${col(LS)}${col(other(LS))}</div>` + rest.map(e=>{
     const cb = e.side ? teamOf(g, e.type==='goal'&&e.og ? other(e.side) : e.side).color : '#5b6b64';
     return `<button class="ev" data-act="editEv" data-id="${e.id}" style="--cb:${cb}"><i>${esc(e.min)}</i><span class="dot ${e.type}"></span><span class="tx">${esc(evText(g,e))}</span><span class="tm">${fmtTOD(e.at)}</span></button>`;
   }).join('');
 }
 function renderLive(){
   const g = liveGame(); if(!g){ go('home'); return; }
-  const [sa, sb] = score(g);
-  $('#v-live').innerHTML = `
+  const [sa, sb] = score(g), LS = leftSide(g);
+  $('#v-live').classList.toggle('editing', !!editScr);
+  $('#v-live').innerHTML = `${editScr ? edTopHTML() : ''}
     <div class="top"><button class="iconBtn" data-act="liveMenu" aria-label="Menu">☰</button>
       <div class="tod"><span id="tod"></span><button class="perBtn" id="period" data-act="clockSheet" aria-label="Change period"></button></div>
       <button class="pauseBtn" id="pauseBtn" data-act="pause">PAUSE</button><button class="plusBtn" data-act="plus1" aria-label="Add one minute">+1</button></div>
 ${liveBlocks({
-  clock: `    <button class="clockWrap" data-act="clockSheet" aria-label="Adjust clock. Hold to set the time"><span class="bigclock" id="bigclock">0:00</span><span class="sub" id="clocksub"></span><span class="sub runline" id="runline"></span></button>
-    <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="resumeBig" id="resumeBig" data-act="pause" hidden>▶ RESUME</button><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>`,
-  teams: `    <div class="teams ${sel?'has-sel':''} ${quickOn()?'quick':''}">${teamCol(g,'A',sa)}${teamCol(g,'B',sb)}</div>
+  clock: `    <button class="clockWrap" data-act="clockSheet" aria-label="Adjust clock. Hold to set the time"><span class="bigclock" id="bigclock">0:00</span><span class="sub" id="clocksub"></span><span class="sub runline" id="runline"></span></button>`,
+  next: `    <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="resumeBig" id="resumeBig" data-act="pause" hidden>▶ RESUME</button><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>`,
+  teams: `    <div class="teams ${sel?'has-sel':''} ${quickOn()?'quick':''}">${teamCol(g,LS,LS==='A'?sa:sb)}${teamCol(g,other(LS),LS==='A'?sb:sa)}</div>
     ${cantPlayHTML(g)}
     ${g.live !== false ? liveWarnHTML() + msgBarHTML() : ''}
     ${rulesBtnHTML(g) ? `<div class="msgbar">${rulesBtnHTML(g)}</div>` : ''}`,
-  buttons: `    <div class="status" id="status"></div>
-    <div class="actions ${armed?'armed':''}" ${quickOn()?'hidden':''}>
+  status: `    <div class="status" id="status"></div>`,
+  extra: `    <div class="actions ${armed?'armed':''}" ${quickOn()?'hidden':''}>
       <button class="act goal ${armed==='goal'?'on':''}" data-act="action" data-type="goal">GOAL</button>
       <button class="act yellow ${armed==='yellow'?'on':''}" data-act="action" data-type="yellow">YELLOW</button>
       <button class="act red ${armed==='red'?'on':''}" data-act="action" data-type="red">RED</button></div>
@@ -1496,9 +1519,44 @@ ${liveBlocks({
     <div class="log">${logHTML(g)}</div>`})}`;
   renderStatus(); renderMods(); renderClock(true);
 }
-const LAY = {clock:'Clock', teams:'Teams, score & numbers', buttons:'Messages & extra buttons', log:'Match log'};
-function layOrder(){ const o = (ui().order||[]).filter(k=>LAY[k]); for(const k in LAY) if(!o.includes(k)) o.push(k); return o; }
-function liveBlocks(b){ return layOrder().map(k=>b[k]).join('\n'); }
+const LAY = {clock:'Clock', next:'Period bar', teams:'Teams', status:'Messages', extra:'Extra buttons', log:'Match log'};
+const LAY_HIDE = ['status','extra','log'];
+function layOrder(){ const o = (ui().order||[]).flatMap(k=>k==='buttons' ? ['status','extra'] : [k]).filter(k=>LAY[k]);
+  if(!o.includes('next')){ const c = o.indexOf('clock'); o.splice(c<0 ? 0 : c+1, 0, 'next'); }
+  for(const k in LAY) if(!o.includes(k)) o.push(k); return [...new Set(o)]; }
+const blkOff = k => LAY_HIDE.includes(k) && (ui().hide||[]).includes(k);
+function liveBlocks(b){
+  if(editScr) return layOrder().map((k,ix,o)=>`<div class="eblk ${blkOff(k)?'off':''}" data-blk="${k}"><div class="ebar"><span class="egrip" data-grip="${k}"><i>↕</i>${LAY[k]}${blkOff(k)?' · hidden':''}</span><button class="eb" data-act="edMove" data-k="${k}" data-d="-1" ${ix?'':'disabled style="opacity:.3"'} aria-label="Move up">▲</button><button class="eb" data-act="edMove" data-k="${k}" data-d="1" ${ix<o.length-1?'':'disabled style="opacity:.3"'} aria-label="Move down">▼</button>${LAY_HIDE.includes(k) ? `<button class="eb" data-act="edHide" data-k="${k}" aria-label="Show or hide">${blkOff(k)?'🚫':'👁'}</button>` : ''}</div><div class="ebody">${b[k]}</div></div>`).join('\n');
+  return layOrder().map(k=> !blkOff(k) ? b[k] : k==='extra' && !quickOn() ? b[k].replace(/<div class="mods"[^]*$/, '') : '').join('\n'); }
+function leftSide(g){ return g.ko && g.ko[1]==='B' ? 'B' : 'A'; }
+/* edit screen */
+let editScr = false, previewG = null;
+const ED_SHOW = [['goal','Big GOAL'],['names','Names'],['subs','Subs'],['cards','Card counts'],['tint','Team colors'],['run','Running line'],['ko','Kickoff ball'],['msg','Message fans'],['voice','Voice']];
+function edTopHTML(){ const hd = ui().hide||[];
+  return `<div class="edtop"><div class="edh"><b>✏️ Edit screen${previewG?' · sample':''}</b><button class="btn" data-act="edReset">Reset</button><button class="btn pri" data-act="edDone">Done</button></div>
+    <span class="mute" style="font-size:13px">Drag ↕ to move a part. 👁 hides it. Tap to show or hide:</span>
+    <div class="edshow">${ED_SHOW.map(([k,t])=>`<button class="${hd.includes(k)?'':'on'}" data-act="edTog" data-k="${k}">${hd.includes(k)?'':'✓ '}${t}</button>`).join('')}</div></div>
+    <div class="edfoot"><button class="btn" data-act="edReset">Reset</button><button class="btn pri" data-act="edDone">✓ Done</button></div>`; }
+function makePreview(){ const s = S.settings, cfg = {halfLen:s.halfLen||40, breakAt:s.breakAt??20, breakLen:s.breakLen??5, htLen:s.htLen??15};
+  const tA = savedTeam('snm'), tB = savedTeam('mauro');
+  const A = {name:'SNM', color:(tA&&tA.color)||'#f97316', players:{}}, B = {name:'Mauro', color:(tB&&tB.color)||'#111111', players:{}};
+  const now = Date.now(), at = m => now - (6-m)*60000;
+  return {id:'preview', preview:true, status:'live', live:false, date:todayStr(), tm:{A, B}, names:{A:A.name, B:B.name}, colors:{A:A.color, B:B.color}, cfg, segs:buildSegs(cfg), ko:{1:'A', 2:'B'},
+    clock:{i:0, start:now-372000, paused:0, pauseAt:null, add:0, al:{}}, kickoff:now-372000,
+    events:[{id:'pv1', type:'goal', side:'A', num:'10', half:1, min:"3'", n:3, at:at(3)}, {id:'pv2', type:'yellow', side:'B', num:'7', half:1, min:"4'", n:4, at:at(4), reason:''}, {id:'pv3', type:'goal', side:'B', num:'23', half:1, min:"5'", n:5, at:at(5)}]}; }
+function edStart(){ closeSheet(); if(!S.liveId || !gameById(S.liveId) || gameById(S.liveId).status!=='live') previewG = makePreview(); editScr = true; sel = null; armed = null; flash = null; go('live'); }
+function edDone(){ const wasPrev = !!previewG; editScr = false; previewG = null; touchMeta(); if(wasPrev) go('settings'); else renderLive(); toast('Screen saved'); }
+let edDrag = null;
+document.addEventListener('pointerdown', e=>{ const gr = editScr && e.target.closest('[data-grip]'); if(!gr) return; e.preventDefault();
+  const blk = gr.closest('.eblk'); edDrag = {blk, y:e.pageY}; blk.classList.add('drag'); try{ gr.setPointerCapture(e.pointerId); }catch(_){} });
+document.addEventListener('pointermove', e=>{ if(!edDrag) return; e.preventDefault(); const b = edDrag.blk;
+  let dy = e.pageY - edDrag.y; const nx = b.nextElementSibling, pv = b.previousElementSibling;
+  if(nx && nx.classList.contains('eblk') && dy > nx.offsetHeight/2){ const t0 = b.offsetTop; b.before(nx); edDrag.y += b.offsetTop - t0; buzz([15]); }
+  else if(pv && pv.classList.contains('eblk') && -dy > pv.offsetHeight/2){ const t0 = b.offsetTop; b.after(pv); edDrag.y += b.offsetTop - t0; buzz([15]); }
+  dy = e.pageY - edDrag.y; b.style.transform = `translateY(${dy}px)`;
+  if(e.clientY < 80) window.scrollBy(0, -14); else if(e.clientY > innerHeight - 80) window.scrollBy(0, 14); }, {passive:false});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t, ()=>{ if(!edDrag) return; const b = edDrag.blk; edDrag = null; b.style.transform = ''; b.classList.remove('drag');
+  ui().order = [...document.querySelectorAll('#v-live .eblk')].map(x=>x.dataset.blk); touchMeta(); renderLive(); }));
 let lastInfoKey = '';
 function halfEndAt(g, now, i){
   // when the current half will end: after this part, the water break that follows, then the rest of the half
@@ -1598,8 +1656,9 @@ function renderMods(){
     el.scrollLeft = 0;
     return;
   }
-  el.className = 'mods'; el.style.setProperty('--mc', voiceOK ? 5 : 4);
-  el.innerHTML = `<button class="mod ${mods.pk?'on':''}" data-act="mod" data-m="pk">PK</button>${mods.pk ? `<button class="mod ${mods.pkx?'on':''}" data-act="mod" data-m="pkx">Missed</button>` : `<button class="mod ${mods.og?'on':''}" data-act="mod" data-m="og">Own goal</button>`}<button class="mod" data-act="note">Note</button><button class="mod" data-act="undo">Undo</button>${'BarcodeDetector' in window ? '<button class="mod" data-act="scanCard" aria-label="Scan a player card to log a sub">📷 Sub</button>' : ''}${voiceOK?`<button class="mod mic ${voice.on?'on':''}" data-act="voice" aria-label="Log by voice">🎤 Voice</button>`:''}`;
+  el.className = 'mods';
+  el.innerHTML = `<button class="mod ${mods.pk?'on':''}" data-act="mod" data-m="pk">PK</button>${mods.pk ? `<button class="mod ${mods.pkx?'on':''}" data-act="mod" data-m="pkx">Missed</button>` : `<button class="mod ${mods.og?'on':''}" data-act="mod" data-m="og">Own goal</button>`}<button class="mod" data-act="note">Note</button><button class="mod" data-act="undo">Undo</button><button class="mod" data-act="redo" ${redoSt.length?'':'style="opacity:.4"'}>Redo</button>${'BarcodeDetector' in window ? '<button class="mod" data-act="scanCard" aria-label="Scan a player card to log a sub">📷 Sub</button>' : ''}${voiceOK?`<button class="mod mic ${voice.on?'on':''}" data-act="voice" aria-label="Log by voice">🎤 Voice</button>`:''}`;
+  const nb = el.children.length; el.style.setProperty('--mc', nb<=5 ? nb : Math.ceil(nb/2));
 }
 /* Voice (experimental): "goal blue 10", "yellow white 7", "red card Tigers 4", "own goal red 3", "penalty goal blue 9". */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1682,13 +1741,22 @@ function doLog(type, side, num){
   const cardEv = out.find(e=>e.type!=='goal' && !e.reason);
   reasonFor = cardEv ? {id:cardEv.id, until:now+3000} : null;
   flash = {html, kind, undo:true, ids:out.map(e=>e.id), until:now+(cardEv?8000:4000)};
-  sel = null; armed = null; mods = {pk:false, og:false};
+  sel = null; armed = null; mods = {pk:false, og:false}; redoSt = [];
   touchGame(g);
   renderLive();
+}
+let redoSt = [];
+function redo(){
+  const g = liveGame(), r = redoSt.pop(); if(!g || !r || r.gid!==g.id){ redoSt = []; toast('Nothing to redo'); renderMods(); return; }
+  if(r.kind==='ev'){ for(const {ix, e} of r.evs) g.events.splice(Math.min(ix, g.events.length), 0, e);
+    flash = {html:'Back: ' + esc(r.evs.map(x=>evText(g, x.e)).join(' + ')), kind:'plain', undo:false, until:Date.now()+2500}; }
+  else { const s = JSON.parse(r.snap); g.segs = s.segs; g.clock = s.clock; g.halfStart = s.halfStart||undefined; g.plus = s.plus||undefined; g.events = s.events; flash = {html:'Redone · clock is back', kind:'plain', undo:false, until:Date.now()+2500}; }
+  buzz([40]); touchGame(g); renderLive();
 }
 function undo(){
   const g = liveGame();
   if(g && flash && flash.nextSnap && Date.now() < flash.until){
+    redoSt.push({gid:g.id, kind:'clock', snap:JSON.stringify({segs:g.segs, clock:g.clock, halfStart:g.halfStart, plus:g.plus, events:g.events})});
     const s = JSON.parse(flash.nextSnap); g.segs = s.segs; g.clock = s.clock; g.halfStart = s.halfStart||undefined; g.plus = s.plus||undefined;
     if(s.nev!=null) g.events = g.events.filter((e,ix)=>ix < s.nev || e.type!=='pause');
     flash = {html:'Undone · clock is back where it was', kind:'plain', undo:false, until:Date.now()+2500};
@@ -1699,6 +1767,7 @@ function undo(){
   if(flash && flash.ids && Date.now() < flash.until) ids = flash.ids;
   else { const last = [...g.events].filter(e=>e.type!=='pause').sort((a,b)=>b.at-a.at)[0]; if(!last) return; ids = last.grp ? g.events.filter(e=>e.grp===last.grp).map(e=>e.id) : [last.id]; }
   const removed = g.events.filter(e=>ids.includes(e.id));
+  redoSt.push({gid:g.id, kind:'ev', evs:g.events.map((e,ix)=>({ix, e})).filter(x=>ids.includes(x.e.id))});
   g.events = g.events.filter(e=>!ids.includes(e.id));
   flash = {html:'Removed: '+esc(removed.map(e=>evText(g,e)).join(' + ')), kind:'plain', undo:false, until:Date.now()+2500};
   reasonFor = null; touchGame(g); renderLive();
@@ -1927,6 +1996,7 @@ function liveMenu(){
     <button class="btn" data-act="pensFromLive">End game → penalty shootout</button>
     <div class="row2"><button class="btn" data-act="qStandings">📊 Standings</button><button class="btn" data-act="qSched">📅 Today</button></div>
     <button class="btn" data-act="quickToggle">${quickOn() ? 'Buttons: team buttons · switch to classic' : 'Buttons: classic · switch to team buttons'}</button>
+    <button class="btn" data-act="edStart">✏️ Edit screen · move things around</button>
     <button class="btn" data-act="simpleToggle">${ui().simple ? 'Simple mode: ON · show everything' : 'Simple mode: OFF · hide extras'}</button>
     <button class="btn" data-act="goHomeLive">Home (game keeps running)</button>
     <button class="btn danger" data-act="cancelGame">Delete this game</button>
@@ -2564,11 +2634,11 @@ function renderSettings(){
       <label class="chk"><input type="checkbox" id="uH24" ${ui().h24?'checked':''}> 24-hour time (15:30 instead of 3:30 PM)</label>
       <label class="chk"><input type="checkbox" id="uLogOld" ${ui().logOld?'checked':''}> Match log: oldest first</label>
       <p class="mute" style="margin:4px 0 0;font-size:13px">Show on the clock screen:</p>
-      ${[['goal','Big GOAL buttons (off = tap the team score)'],['names','Player names on number squares'],['log','Match log'],['subs','Sub counters'],['cards','Yellow/red counts per team'],['ko','Kickoff ball ⚽'],['run','Running clock line'],['msg','Message spectators button'],['voice','Voice button']].map(([k,t])=>`<label class="chk"><input type="checkbox" class="uShow" data-k="${k}" ${(ui().hide||[]).includes(k)?'':'checked'}> ${t}</label>`).join('')}
+      ${[['goal','Big GOAL buttons (off = tap the team score)'],['names','Player names on number squares'],['log','Match log'],['tint','Team color behind each side'],['subs','Sub counters'],['cards','Yellow/red counts per team'],['ko','Kickoff ball ⚽'],['run','Running clock line'],['msg','Message spectators button'],['voice','Voice button']].map(([k,t])=>`<label class="chk"><input type="checkbox" class="uShow" data-k="${k}" ${(ui().hide||[]).includes(k)?'':'checked'}> ${t}</label>`).join('')}
     </section>
     <section class="card"><h2>Game screen layout</h2>
-      <p class="mute" style="margin:0;font-size:13px">Move parts up or down. The top bar (☰, PAUSE, +1) stays on top. Tap Save settings.</p>
-      <div id="layList">${layListHTML()}</div></section>
+      <p class="mute" style="margin:0;font-size:13px">Drag the parts of the game screen and see how it looks while you move them.</p>
+      <button class="btn pri" data-act="edStart">✏️ Edit the game screen</button></section>
     <section class="card"><h2>Your most used buttons</h2>${tapsHTML()}<button class="btn sm" data-act="tapsReset">Reset count</button></section>
     <section class="card"><h2>Referee crew (optional)</h2>
       <p class="mute" style="margin:0;font-size:13px">Goes on every report and match sheet. You can change it for one game on the report.</p>
@@ -2597,7 +2667,7 @@ function saveSettings(){
   s.reasons = $('#cR').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!s.reasons.length) s.reasons = [...DEF.reasons];
   s.vibrate = $('#cV').checked;
   const u = ui(); u.simple = $('#uSimple').checked; u.theme = $('#uTheme').value; u.font = $('#uFont').value; u.quick = $('#uQuick').value !== 'classic'; u.acc = $('#uAcc').value; u.size = $('#uSize').value; u.clockUp = $('#uClock').value==='up'; u.hold = parseFloat($('#uHold').value)||1;
-  u.leftHand = $('#uLeft').checked; u.h24 = $('#uH24').checked; u.logOld = $('#uLogOld').checked; u.hide = [...document.querySelectorAll('.uShow')].filter(x=>!x.checked).map(x=>x.dataset.k); if(layDraft) u.order = [...layDraft];
+  u.leftHand = $('#uLeft').checked; u.h24 = $('#uH24').checked; u.logOld = $('#uLogOld').checked; u.hide = [...document.querySelectorAll('.uShow')].filter(x=>!x.checked).map(x=>x.dataset.k); 
   s.crew = {ref:$('#crRef').value.trim(), a1:$('#crA1').value.trim(), a2:$('#crA2').value.trim()}; s.sign = $('#cSign').checked;
   applyUI(); touchMeta(); toast('Settings saved');
 }
@@ -2615,7 +2685,7 @@ const ES = {
 'Every game starts empty. Numbers show up as you log goals and cards. Team colors are remembered by name.':'Cada partido empieza vacío. Los números aparecen cuando anotas goles y tarjetas. Los colores se recuerdan por el nombre del equipo.',
 'Date':'Fecha','Scheduled start':'Hora programada','League':'Liga','Other / type it':'Otro / escríbelo','Team 1':'Equipo 1','Team 2':'Equipo 2','Edit teams':'Editar equipos','New league':'Nueva liga',
 '✓ Nobody suspended on these teams.':'✓ Nadie suspendido en estos equipos.','Team name (what you write in the report)':'Nombre del equipo (como sale en el informe)','Shirt color':'Color de camiseta','Captain (optional)':'Capitán (opcional)',
-'Kickoff · 1st half':'Saque inicial · 1.er tiempo','The other team kicks off the 2nd half. You can change it during the game.':'El otro equipo saca en el 2.º tiempo. Puedes cambiarlo durante el partido.','Flip a coin':'Lanzar moneda',
+'Kickoff · 1st half':'Saque inicial · 1.er tiempo','The other team kicks off the 2nd half. The team that kicks off first goes on the left of the game screen.':'El otro equipo saca en el 2.º tiempo. Puedes cambiarlo durante el partido.','Flip a coin':'Lanzar moneda',
 'Water breaks this game?':'¿Pausas de hidratación en este partido?','Yes, water breaks':'Sí, con pausas','No water breaks':'Sin pausas','You can add or skip water breaks during the game: tap the period name under the time.':'Puedes agregar o quitar pausas durante el partido: toca el nombre del tiempo debajo de la hora.',
 'Pre-game check (optional)':'Revisión antes del partido (opcional)','Numbered jerseys':'Camisetas con número','Goalie shirt':'Camiseta del portero','Shin guards':'Espinilleras','Tap once = OK, twice = problem. Goes in the report.':'Un toque = bien, dos = problema. Sale en el informe.',
 'Times for this game (minutes)':'Tiempos de este partido (minutos)','Half':'Tiempo','Water break at':'Pausa de hidratación al','Break length':'Duración de la pausa','Halftime':'Medio tiempo','Water break at 0 = no water break.':'Pausa al 0 = sin pausa.',
@@ -2749,7 +2819,11 @@ Object.assign(ES, {'⏱ Set the clock':'⏱ Cambiar el reloj','⏱ Set the clock
   'Game screen layout':'Orden de la pantalla del partido','Move parts up or down. The top bar (☰, PAUSE, +1) stays on top. Tap Save settings.':'Sube o baja las partes. La barra de arriba (☰, PAUSA, +1) se queda arriba. Toca Guardar ajustes.',
   'Your most used buttons':'Tus botones más usados','Reset count':'Borrar conteo','Nothing yet. Taps during games are counted here.':'Nada todavía. Aquí se cuentan los toques durante los partidos.',
   'Big GOAL buttons (off = tap the team score)':'Botones grandes de GOL (apagado = toca el marcador)','Player names on number squares':'Nombres en los cuadros de número','Match log':'Registro del partido',
-  'Clock':'Reloj','Teams, score & numbers':'Equipos, marcador y números','Messages & extra buttons':'Mensajes y botones extra'});
+  'Clock':'Reloj','Period bar':'Barra del periodo','Teams':'Equipos','Messages':'Mensajes','Extra buttons':'Botones extra','Redo':'Rehacer','Reset':'Restablecer','Done':'Listo',
+  'Drag ↕ to move a part. 👁 hides it. Tap to show or hide:':'Arrastra ↕ para mover una parte. 👁 la oculta. Toca para mostrar u ocultar:','✏️ Edit the game screen':'✏️ Editar la pantalla del partido',
+  '✏️ Edit screen · move things around':'✏️ Editar pantalla · mover cosas','Drag the parts of the game screen and see how it looks while you move them.':'Arrastra las partes de la pantalla del partido y mira cómo queda mientras las mueves.',
+  'Team color behind each side':'Color del equipo detrás de cada lado','➕ Player':'➕ Jugador','Big GOAL':'GOL grande','Names':'Nombres','Subs':'Cambios','Card counts':'Conteo de tarjetas','Team colors':'Colores de equipo','Running line':'Línea del reloj corrido','Kickoff ball':'Balón de saque','Message fans':'Mensaje al público','Voice':'Voz',
+  'The other team kicks off the 2nd half. The team that kicks off first goes on the left of the game screen.':'El otro equipo saca en el 2º tiempo. El equipo que saca primero va a la izquierda de la pantalla del partido.'});
 function langWatch(){
   if(document.documentElement.lang === 'es'){ translateNode(document.body);
     if(!esObs){ esObs = new MutationObserver(ms => { for(const m of ms){ if(m.type === 'characterData') translateNode(m.target); else m.addedNodes.forEach(x => translateNode(x)); } });
@@ -3515,6 +3589,15 @@ const ACT = {
   mod: el => { const m = el.dataset.m; mods[m] = !mods[m]; if(m==='pk' && !mods.pk) mods.pkx = false; if(m==='og' && mods.og) mods.pk = false; if(m==='pk' && mods.pk) mods.og = false; if(!sel && !armed) armed = 'goal'; renderLive(); },
   clearSel: () => { sel = null; armed = null; mods = {pk:false, og:false}; flash = null; renderLive(); },
   undo: undo,
+  redo: () => redo(),
+  qPlus: el => { sel = null; quickPick('any', el.dataset.side, ''); },
+  qAny: el => { closeSheet(); doLog(el.dataset.type, el.dataset.side, el.dataset.n); },
+  edStart: () => edStart(),
+  edDone: () => edDone(),
+  edReset: () => { const u = ui(); u.order = [...UI_DEF.order]; u.hide = []; applyUI(); touchMeta(); renderLive(); toast('Back to normal'); },
+  edMove: el => { const o = layOrder(), k = el.dataset.k, ix = o.indexOf(k), j = ix + Number(el.dataset.d); if(ix<0 || j<0 || j>=o.length) return; o.splice(ix,1); o.splice(j,0,k); ui().order = o; touchMeta(); renderLive(); },
+  edHide: el => { const u = ui(), k = el.dataset.k; u.hide = (u.hide||[]).includes(k) ? u.hide.filter(x=>x!==k) : [...(u.hide||[]), k]; applyUI(); touchMeta(); renderLive(); },
+  edTog: el => { const u = ui(), k = el.dataset.k; u.hide = (u.hide||[]).includes(k) ? u.hide.filter(x=>x!==k) : [...(u.hide||[]), k]; applyUI(); touchMeta(); renderLive(); },
   note: () => { closeSheet(); noteSheet(sel?sel.side:null, sel?sel.num:null); },
   noteFor: () => { const {side, num} = sheetCtx; closeSheet(); noteSheet(side, num); },
   noteReport: () => noteSheet(null, null),
@@ -3528,7 +3611,7 @@ const ACT = {
   key: el => { const k = el.dataset.k; if(k==='del') sheetCtx.val = sheetCtx.val.slice(0,-1); else if(sheetCtx.val.length<3) sheetCtx.val += k; $('#kdisp').innerHTML = sheetCtx.val ? '#'+sheetCtx.val : '&nbsp;'; },
   addNumOk: el => addNumOk(el.dataset.type),
   kmod: el => { const m = el.dataset.m; mods[m] = !mods[m]; if(m==='og' && mods.og) mods.pk = false; if(m==='pk' && mods.pk) mods.og = false; document.querySelectorAll('[data-act="kmod"]').forEach(b=>b.classList.toggle('on', !!mods[b.dataset.m])); },
-  setKO: el => { readSetup(); draft.ko1 = draft.ko1===el.dataset.side ? '' : el.dataset.side; renderSetup(); },
+  setKO: el => { readSetup(); draft.ko1 = el.dataset.side; renderSetup(); },
   coin: () => coinFlip(),
   koSheet: () => { const g = liveGame(); if(!g) return; openSheet(`<h3>Kickoff</h3>${koRowsHTML(g)}<button class="btn" data-act="closeSheet">Done</button>`); },
   koSet: el => { const g = liveGame(); if(!g) return; const h = +el.dataset.h, sd = el.dataset.side;
@@ -3682,7 +3765,7 @@ document.addEventListener('click', e=>{
 });
 /* tap counter (this phone only): shows which game buttons you use most, so they can be made faster */
 function tapCount(k){ try{ const t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); t[k] = (t[k]||0) + 1; localStorage.setItem('rml-taps', JSON.stringify(t)); }catch(e){} }
-const TAPN = {'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
+const TAPN = {redo:'Redo', qPlus:'+ (player)', qAny:'Goal/card from +', 'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
 function tapsHTML(){ let t = {}; try{ t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); }catch(e){}
   const top = Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,8);
   return top.length ? `<div class="tapl">${top.map(([k,n])=>`<span>${esc(TAPN[k]||k)}</span><span>${n}</span>`).join('')}</div>` : '<p class="mute" style="margin:0;font-size:13px">Nothing yet. Taps during games are counted here.</p>'; }
