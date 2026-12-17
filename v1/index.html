@@ -1112,7 +1112,8 @@ function renderBnav(){ const n = $('#bnav'); if(!n) return; const off = ['live',
   n.hidden = off; document.body.classList.toggle('has-bnav', !off); if(off) return;
   const g = liveGame(), it = [['home','🏠','Home'],['sched','📅','Schedule'],['standings','📊','Standings'],['leagues','🏆','Leagues']];
   n.innerHTML = it.map(([v,ic,t])=>`<button class="${view===v || (v==='leagues' && view==='league') ? 'on' : ''}" data-act="go" data-v="${v}"><i>${ic}</i>${t}</button>`).join('')
-    + (g ? `<button class="bgame" data-act="go" data-v="live"><i>⏱</i>${score(g).join('–')} live</button>` : `<button class="bstart" data-act="newGame"><i>▶</i>Start</button>`); }
+    + (g ? `<button class="bgame" data-act="go" data-v="live"><i>⏱</i>${score(g).join('–')} live</button>` : (()=>{ const nf = nextFixtureToday(todayStr());
+      return nf ? `<button class="bstart" data-act="schedStart" data-id="${nf.id}" aria-label="Start next game ${esc(nf.A)} vs ${esc(nf.B)}"><i>▶</i>${nf.time ? esc(fmt12(nf.time)) : 'Next'}</button>` : `<button class="bstart" data-act="newGame"><i>▶</i>Start</button>`; })()); }
 /* Phone back button: go back inside the app instead of closing it */
 const navStack = []; let navPop = false, navExit = 0, navLiveExit = 0;
 function navArm(){ try{ history.pushState({rml:'top'}, ''); }catch(e){} }
@@ -1247,6 +1248,7 @@ function renderSetup(){
   $('#v-setup').innerHTML = `
     <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button></div>
     <h1>New game</h1>
+    ${draft.fixtureId && draft.tm.A.name && draft.tm.B.name ? `<section class="card nxtk"><div class="row2" style="align-items:center"><span><b>${draft.sched ? esc(fmt12(draft.sched)) + ' · ' : ''}${esc(draft.tm.A.name)} vs ${esc(draft.tm.B.name)}</b><br><span class="mute" style="font-size:13px">From today's schedule · check below if you want</span></span><button class="btn big pri" data-act="kickoff" data-mode="now">▶ Kick off now</button></div></section>` : ''}
     ${(()=>{ const fx = (S.schedule||[]).filter(f=>f.date===draft.date && !f.gameId).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
       return fx.length ? `<section class="card"><h2>From your schedule · tap to fill</h2>${fx.map(f=>`<button class="btn ${draft.fixtureId===f.id?'pri':''}" style="text-align:left" data-act="schedFill" data-id="${f.id}">${f.time?fmt12(f.time)+' · ':''}${esc(f.A)} vs ${esc(f.B)}</button>`).join('')}</section>` : ''; })()}
     <p class="mute" style="margin:0;font-size:13px">Every game starts empty. Numbers show up as you log goals and cards. Team colors are remembered by name.</p>
@@ -1639,14 +1641,16 @@ function renderClock(force){
   const bigEnd = i.seg.k==='play' && i.seg.endsHalf;
   if(bigEnd && !i.paused){
     for(const [sec, k, p] of [[600,'m10',[180]],[300,'m5',[180,150,180]],[180,'m3',[600]]])
-      if(i.len > sec+10 && i.rem<=sec && i.rem>sec-10 && !al[k]){ al[k] = 1; buzz(p); }
+      if(i.len > sec+10 && i.rem<=sec && i.rem>sec-10 && !al[k]){ al[k] = 1; buzz(p); if(k==='m5') warnFlash('⏱ 5 MINUTES LEFT IN THE HALF'); }
   }
+  if(i.seg.k==='play' && !i.seg.endsHalf && !i.paused && i.len > 70 && i.rem<=60 && i.rem>50 && !al.w1){ al.w1 = 1; buzz([250,120,250,120,250]); warnFlash('💧 1 MINUTE TO THE WATER BREAK'); }
   // paused: buzz every full minute so you don't forget to resume
   if(i.paused){ const m = Math.floor(i.pausedFor/60), k = 'p'+g.clock.pauseAt+'_'+m; if(m>=1 && !al[k]){ al[k] = 1; buzz([400,150,400]); } }
   if(i.seg.k==='play' && i.rem<=0 && i.rem>-10 && !al.a0){ al.a0 = 1; buzz(bigEnd ? [2000,300,2000,300,2500] : [700,200,700]); }
   if(i.seg.k==='break' && i.rem<=30 && i.rem>20 && !al.b30){ al.b30 = 1; buzz([200,100,200]); }
   if(i.seg.k==='break' && i.rem<=0 && i.rem>-10 && !al.b0){ al.b0 = 1; buzz([800,200,800]); }
 }
+function warnFlash(html){ const now = Date.now(); if(flash && now < flash.until && flash.undo) return; flash = {html, kind:'warn', undo:false, until:now+7000}; renderStatus(); }
 function renderStatus(){
   const el = $('#status'); if(!el) return; const g = liveGame(); if(!g) return;
   const now = Date.now();
@@ -2648,7 +2652,7 @@ function renderSettings(){
     <section class="card"><h2>Spectator page · what fans see</h2><div class="pill">${LIVE_SHOW.map(([k,n])=>`<button class="${(s.liveShow||{})[k]!==false?'on':''}" data-act="liveShowT" data-k="${k}">${n}</button>`).join('')}</div>
       <p class="mute" style="margin:0;font-size:12px">The score and clock always show. Changes reach fans with your next update.</p></section>
     <section class="card"><h2>Card reasons (one per line)</h2><textarea id="cR">${esc(s.reasons.join('\n'))}</textarea></section>
-    <section class="card"><h2>Vibration</h2><label class="chk"><input type="checkbox" id="cV" ${s.vibrate?'checked':''}> Vibrate at 10, 5 and 3 min left, time up, water breaks, and every minute while paused</label>
+    <section class="card"><h2>Vibration</h2><label class="chk"><input type="checkbox" id="cV" ${s.vibrate?'checked':''}> Vibrate at 10, 5 and 3 min left, 1 min before a water break, time up, water breaks, and every minute while paused</label>
       <button class="btn" data-act="testVib">Test vibration</button>
       <p class="mute" style="margin:0;font-size:13px">If you feel nothing, your phone or browser blocks it here; the screen colors still change.</p></section>
     <section class="card"><h2>Language · Idioma</h2>
@@ -2731,7 +2735,7 @@ const ES = {
 '+ Add team':'+ Agregar equipo','Teams & players':'Equipos y jugadores','Rosters are optional. When a team here has the same name as a team in your game, its players\' names show up by themselves. Names you type during a game are saved here too.':'Las listas son opcionales. Si un equipo aquí tiene el mismo nombre que uno de tu partido, los nombres de sus jugadores salen solos. Los nombres que escribes durante un partido también se guardan aquí.',
 'League teams · no roster yet':'Equipos de la liga · sin lista todavía','Edit':'Editar',
 'Settings':'Ajustes','Default game times (minutes)':'Tiempos normales (minutos)','Points':'Puntos','Win':'Victoria','Tie':'Empate','Loss':'Derrota','Yellow limit':'Límite de amarillas','Subs per team (0 = no limit)':'Cambios por equipo (0 = sin límite)',
-'Card reasons (one per line)':'Motivos de tarjeta (uno por línea)','Vibration':'Vibración','Vibrate at 10, 5 and 3 min left, time up, water breaks, and every minute while paused':'Vibrar a los 10, 5 y 3 min del final, al terminar el tiempo, en las pausas y cada minuto en pausa',
+'Card reasons (one per line)':'Motivos de tarjeta (uno por línea)','Vibration':'Vibración','Vibrate at 10, 5 and 3 min left, 1 min before a water break, time up, water breaks, and every minute while paused':'Vibrar a los 10, 5 y 3 min del final, al terminar el tiempo, en las pausas y cada minuto en pausa',
 'Test vibration':'Probar vibración','If you feel nothing, your phone or browser blocks it here; the screen colors still change.':'Si no sientes nada, tu teléfono o navegador lo bloquea aquí; los colores de la pantalla sí cambian.',
 'Simple mode':'Modo sencillo','Simple mode: only the clock, score, cards and the match log':'Modo sencillo: solo reloj, marcador, tarjetas y resumen',
 'Hides subs, card counts, kickoff ball, PK / own goal / note buttons, voice and spectator messages. You can also switch it from the ☰ menu during a game.':'Oculta cambios, conteo de tarjetas, balón de saque, botones de penal / autogol / nota, voz y mensajes al público. También lo cambias desde el menú ☰ durante el partido.',
@@ -2857,7 +2861,7 @@ Object.assign(ES, {'⏱ Set the clock':'⏱ Cambiar el reloj','⏱ Set the clock
   'Clock':'Reloj','Period bar':'Barra del periodo','Teams':'Equipos','Messages':'Mensajes','Extra buttons':'Botones extra','Redo':'Rehacer','Reset':'Restablecer','Done':'Listo',
   'Drag ↕ to move a part. 👁 hides it. Tap to show or hide:':'Arrastra ↕ para mover una parte. 👁 la oculta. Toca para mostrar u ocultar:','✏️ Edit the game screen':'✏️ Editar la pantalla del partido',
   '✏️ Edit screen · move things around':'✏️ Editar pantalla · mover cosas','Drag the parts of the game screen and see how it looks while you move them.':'Arrastra las partes de la pantalla del partido y mira cómo queda mientras las mueves.',
-  'Name (optional)':'Nombre (opcional)','+ Name':'+ Nombre','Name saved':'Nombre guardado','All players ›':'Todos los jugadores ›','Fans QR':'QR público','📺 Fans QR code':'📺 Código QR del público','Penalties':'Penales',
+  'Name (optional)':'Nombre (opcional)','⏱ 5 MINUTES LEFT IN THE HALF':'⏱ QUEDAN 5 MINUTOS DEL TIEMPO','💧 1 MINUTE TO THE WATER BREAK':'💧 1 MINUTO PARA LA HIDRATACIÓN','▶ Kick off now':'▶ Empezar ahora','Vibrate at 10, 5 and 3 min left, 1 min before a water break, time up, water breaks, and every minute while paused':'Vibrar a los 10, 5 y 3 min del final, 1 min antes de la hidratación, al terminar el tiempo, en las pausas de hidratación y cada minuto en pausa','From today\'s schedule · check below if you want':'Del calendario de hoy · revisa abajo si quieres','+ Name':'+ Nombre','Name saved':'Nombre guardado','All players ›':'Todos los jugadores ›','Fans QR':'QR público','📺 Fans QR code':'📺 Código QR del público','Penalties':'Penales',
   'Press back again to close the app':'Presiona atrás otra vez para cerrar la app','Press back again to leave the game screen · the clock keeps running':'Presiona atrás otra vez para salir del partido · el reloj sigue',
   'WATER BREAK':'PAUSA DE HIDRATACIÓN','WATER BREAK · GET READY':'HIDRATACIÓN · PREPÁRATE','WATER BREAK · TIME TO RESTART':'HIDRATACIÓN · HORA DE REANUDAR',
   'Team color behind each side':'Color del equipo detrás de cada lado','➕ Player':'➕ Jugador','Big GOAL':'GOL grande','Names':'Nombres','Subs':'Cambios','Card counts':'Conteo de tarjetas','Team colors':'Colores de equipo','Running line':'Línea del reloj corrido','Kickoff ball':'Balón de saque','Message fans':'Mensaje al público','Voice':'Voz',
@@ -3812,7 +3816,7 @@ document.addEventListener('click', e=>{
 });
 /* tap counter (this phone only): shows which game buttons you use most, so they can be made faster */
 function tapCount(k){ try{ const t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); t[k] = (t[k]||0) + 1; localStorage.setItem('rml-taps', JSON.stringify(t)); }catch(e){} }
-const TAPN = {nameAdd:'+ Name', nameSave:'Save name', liveQR:'Fans QR', liveOn:'Fans QR (turn on)', redo:'Redo', qPlus:'+ (player)', qAny:'Goal/card from +', 'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
+const TAPN = {schedStart:'Start next game', kickoff:'Kick off', nameAdd:'+ Name', nameSave:'Save name', liveQR:'Fans QR', liveOn:'Fans QR (turn on)', redo:'Redo', qPlus:'+ (player)', qAny:'Goal/card from +', 'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
 function tapsHTML(){ let t = {}; try{ t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); }catch(e){}
   const top = Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,8);
   return top.length ? `<div class="tapl">${top.map(([k,n])=>`<span>${esc(TAPN[k]||k)}</span><span>${n}</span>`).join('')}</div>` : '<p class="mute" style="margin:0;font-size:13px">Nothing yet. Taps during games are counted here.</p>'; }
