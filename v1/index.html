@@ -328,8 +328,8 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
 .champ .chl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase} .champ .chn{font:800 22px var(--f-ui);display:flex;align-items:center;gap:8px}
 .brk2{display:flex;gap:12px;overflow-x:auto;padding:6px 0;scroll-snap-type:x mandatory} .bcol2{display:flex;flex-direction:column;justify-content:space-around;gap:12px;flex:0 0 250px;scroll-snap-align:start}
 .seedline{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;border-top:2px dashed var(--line);padding-top:8px;margin-top:4px} .sdn{font:800 18px var(--f-num);min-width:24px;text-align:center;color:var(--mute)}
-.qact{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin:6px 0 2px}
-.qa{height:64px;border-radius:12px;font:800 22px var(--f-num);letter-spacing:.03em;color:#111;border:2px solid rgba(0,0,0,.25)}
+.qact{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin:6px 0 2px}
+.qa{height:52px;border-radius:12px;font:800 16px var(--f-num);letter-spacing:.04em;color:#111;border:2px solid rgba(0,0,0,.25)} .qa.goal{grid-column:1/-1;height:76px;font-size:26px} .qa.red{color:#fff}
 .qa.goal{background:var(--goal)} .qa.yellow{background:#facc15} .qa.red{background:#ef4444} .qa:active{transform:scale(.96)}
 .teams.quick .chips{display:none}
 .qph{background:var(--cb);color:var(--cf);padding:8px 12px;border-radius:10px;margin:0}
@@ -352,6 +352,13 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
 .t2 .tile:nth-child(3){background:rgba(34,197,94,.13);border-color:rgba(34,197,94,.45)} .t2 .tile:nth-child(4){background:rgba(167,139,250,.15);border-color:rgba(167,139,250,.45)}
 .tiles:not(.t2) .tile:nth-child(1){background:rgba(249,115,22,.12);border-color:rgba(249,115,22,.4)} .tiles:not(.t2) .tile:nth-child(2){background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.4)}
 .lgtabs button.on{background:var(--acc);color:#04263a;border-color:var(--acc)}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--panel-solid);border-top:1px solid var(--line);padding:5px max(6px,env(safe-area-inset-left,0px)) calc(5px + env(safe-area-inset-bottom,0px))}
+.bnav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-weight:700;color:var(--mute);padding:6px 0;border-radius:12px;background:none;border:0;min-height:52px}
+.bnav button.on{color:var(--fg);background:var(--panel)} .bnav i{font-style:normal;font-size:22px;line-height:1.1} .bnav .bgame{color:#fff;background:#dc2626} .bnav .bstart{color:#04130b;background:var(--goal)}
+body.has-bnav #app{padding-bottom:84px}
+.qnum{position:relative} .qnum .qy{position:absolute;top:2px;right:4px;font-style:normal;font-size:12px} .qnum .qg{position:absolute;top:2px;left:4px;font-style:normal;font-size:11px;font-family:var(--f-ui)}
+.qpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .qdisp{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 4px} .qdisp b{font:800 30px var(--f-num)}
+.qk{height:58px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font:800 26px var(--f-num);color:var(--fg)} .qk.ok{background:var(--goal);color:#04130b} .qk:active{transform:scale(.95)}
 .cantmini{font-size:12px;color:#ffb3b3;margin:-2px 0 2px 6px} .hero+.cantmini{margin:2px 0 0;font-size:14px;font-weight:700}
 .lgr{font-size:13px;border-top:1px solid var(--line);padding-top:6px} .lgtabs{margin:4px 0}
 .pill button{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;background:var(--panel)}
@@ -418,6 +425,7 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
   <section id="v-leagues" class="view"></section>
   <section id="v-league" class="view"></section>
 </div>
+<nav id="bnav" class="bnav" hidden></nav>
 <div id="sheet" hidden><div class="scrim" data-act="closeSheet"></div><div class="panel" id="sheetBody"></div></div>
 <div id="toast" hidden></div>
 
@@ -1076,6 +1084,12 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 
 /* ================= Navigation ================= */
 let view = 'home', viewArg = null;
+/* Quick bar: Home · Schedule · Standings · Leagues · the live game (or Start), one tap from any screen */
+function renderBnav(){ const n = $('#bnav'); if(!n) return; const off = ['live','setup','pens'].includes(view);
+  n.hidden = off; document.body.classList.toggle('has-bnav', !off); if(off) return;
+  const g = liveGame(), it = [['home','🏠','Home'],['sched','📅','Schedule'],['standings','📊','Standings'],['leagues','🏆','Leagues']];
+  n.innerHTML = it.map(([v,ic,t])=>`<button class="${view===v || (v==='leagues' && view==='league') ? 'on' : ''}" data-act="go" data-v="${v}"><i>${ic}</i>${t}</button>`).join('')
+    + (g ? `<button class="bgame" data-act="go" data-v="live"><i>⏱</i>${score(g).join('–')} live</button>` : `<button class="bstart" data-act="newGame"><i>▶</i>Start</button>`); }
 function go(v, arg){
   view = v; viewArg = arg ?? null;
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x.id==='v-'+v));
@@ -1085,6 +1099,7 @@ function go(v, arg){
 }
 function rerender(){
   ({home:renderHome, setup:renderSetup, live:renderLive, report:renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague})[view]();
+  renderBnav();
 }
 function liveGame(){ const g = S.liveId && gameById(S.liveId); return g && g.status==='live' ? g : null; }
 
@@ -1357,16 +1372,20 @@ function chipHTML(g, side, n){
 /* Team buttons (default): one tap = goal for that team; cards ask which player. Classic = number first. */
 const quickOn = () => ui().quick !== false;
 function quickPick(type, side, evId){
-  clearTimeout(quickPick.t); const g = liveGame(); if(!g) return; const t = teamOf(g, side), k = teamKey(g, side), st = savedTeam(k);
-  const nums = [...new Set([...numbersFor(g, side), ...Object.keys((st && st.players) || {})])].sort(sortNums);
+  clearTimeout(quickPick.t); qBuf.v = ''; clearTimeout(qBuf.t); const g = liveGame(); if(!g) return; const t = teamOf(g, side), k = teamKey(g, side), st = savedTeam(k);
+  const cnt = {}, yel = {}; for(const e of g.events) if(e.side===side && e.num){ if(e.type==='goal' && !e.og) cnt[e.num] = (cnt[e.num]||0) + 1; if(e.type==='yellow') yel[e.num] = (yel[e.num]||0) + 1; }
+  const first = type==='goal' ? cnt : yel;   // goals: today's scorers first · cards: players already on a yellow first
+  const nums = [...new Set([...numbersFor(g, side), ...Object.keys((st && st.players) || {})])].sort((a,b)=>(first[b]||0)-(first[a]||0) || sortNums(a,b));
   const head = type==='goal' ? (mods.og ? '⚽ Own goal' : '⚽ Goal') : type==='yellow' ? '🟨 Yellow' : '🟥 Red';
   openSheet(`<h3 class="qph" style="--cb:${t.color};--cf:${textOn(t.color)}">${head} · ${esc(t.name)}</h3>
     <p class="mute" style="margin:0">${evId ? 'Saved. Tap the player if you know him.' : 'Which player?'}</p>
-    <div class="qpick" data-ev="${esc(evId||'')}">${nums.map(n=>{ const pn = playerName(g, side, n) || rosterName(k, n); return `<button class="qnum" style="--cb:${t.color};--cf:${textOn(t.color)}" data-act="qNum" data-type="${type}" data-side="${side}" data-n="${esc(n)}" data-ev="${esc(evId||'')}">${esc(numLabel(n))}${pn?`<small>${esc(pn)}</small>`:''}</button>`; }).join('')}</div>
-    <div class="qrow2"><input id="qIn" type="text" inputmode="numeric" maxlength="3" placeholder="Other number"><button class="btn pri" data-act="qNumIn" data-type="${type}" data-side="${side}" data-ev="${esc(evId||'')}">OK</button></div>
+    <div class="qpick" data-ev="${esc(evId||'')}">${nums.map(n=>{ const pn = playerName(g, side, n) || rosterName(k, n); return `<button class="qnum" style="--cb:${t.color};--cf:${textOn(t.color)}" data-act="qNum" data-type="${type}" data-side="${side}" data-n="${esc(n)}" data-ev="${esc(evId||'')}">${esc(numLabel(n))}${pn?`<small>${esc(pn)}</small>`:''}${yel[n]?'<i class="qy">🟨</i>':''}${type==='goal' && cnt[n]?`<i class="qg">⚽${cnt[n]}</i>`:''}</button>`; }).join('')}</div>
+    <div class="qpad" data-type="${type}" data-side="${side}" data-ev="${esc(evId||'')}"><div class="qdisp"><span class="mute">New number</span> <b id="qDisp">#</b></div>${['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button class="qk ${k==='✓'?'ok':''}" data-act="qKey" data-k="${k}">${k}</button>`).join('')}</div>
     <button class="btn" data-act="${evId ? 'closeSheet' : 'qNoNum'}" data-type="${type}" data-side="${side}">${evId ? 'Done' : 'No number'}</button>`);
-  if(evId) quickPick.t = setTimeout(()=>{ const s = $('#sheet'), q = $('.qpick'); if(s && !s.hidden && q && q.dataset.ev===evId && !(document.activeElement && document.activeElement.id==='qIn')) closeSheet(); }, 8000);
+  if(evId) quickPick.t = setTimeout(()=>{ const s = $('#sheet'), q = $('.qpick'); if(s && !s.hidden && q && q.dataset.ev===evId && !qBuf.v) closeSheet(); }, 8000);
 }
+const qBuf = {v:'', t:null};
+function qCommit(pad){ const v = qBuf.v; qBuf.v = ''; clearTimeout(qBuf.t); if(!v || !pad) return; quickSet(pad.dataset.type, pad.dataset.side, v, pad.dataset.ev); }
 function quickSet(type, side, n, evId){
   clearTimeout(quickPick.t); const g = liveGame(); if(!g) return; closeSheet();
   if(evId){ const e = g.events.find(x=>x.id===evId); if(e){ e.num = n; touchGame(g); if(flash) flash.html = flash.html.replace(/^(✓ (?:GOAL|OWN GOAL by) )([^·]*)/, (m0, a) => a + esc(who(g, e.side, n)) + ' '); } renderLive(); return; }
@@ -1376,7 +1395,7 @@ function teamCol(g, side, sc){
   const t = teamOf(g, side); const nums = numbersFor(g, side);
   return `<div class="tcol" style="--cb:${t.color};--cf:${textOn(t.color)}">
     <div class="thead"><span class="tname">${esc(t.name)}</span>${koSide(g)===side ? `<button class="koTag" data-act="koSheet" aria-label="${esc(t.name)} kicks off this half. Tap to change" title="Kickoff">⚽</button>` : ''}<span class="tscore">${sc}</span></div>
-    ${quickOn() ? `<div class="qact"><button class="qa goal" data-act="qAct" data-type="goal" data-side="${side}">⚽ GOAL</button><button class="qa yellow" data-act="qAct" data-type="yellow" data-side="${side}" aria-label="Yellow card ${esc(t.name)}"></button><button class="qa red" data-act="qAct" data-type="red" data-side="${side}" aria-label="Red card ${esc(t.name)}"></button></div>` : ''}
+    ${quickOn() ? `<div class="qact"><button class="qa goal" data-act="qAct" data-type="goal" data-side="${side}">⚽ GOAL</button><button class="qa yellow" data-act="qAct" data-type="yellow" data-side="${side}" aria-label="Yellow card ${esc(t.name)}">YELLOW</button><button class="qa red" data-act="qAct" data-type="red" data-side="${side}" aria-label="Red card ${esc(t.name)}">RED</button></div>` : ''}
     ${subBtnHTML(g, side)}
     ${cardCountHTML(g, side)}
     <div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}<button class="chip add ${nums.length?'':'wide'}" data-act="addPlayer" data-side="${side}" aria-label="Add a number to ${esc(t.name)}">${nums.length?'+':'+ Number'}</button></div></div>`;
@@ -1551,7 +1570,7 @@ function renderStatus(){
     return;
   }
   el.className = 'status s-plain';
-  el.innerHTML = '<span class="msg">Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.</span>';
+  el.innerHTML = quickOn() ? '<span class="msg">GOAL under the team that scored. Cards: tap the card, then the number.</span>' : '<span class="msg">Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.</span>';
 }
 function renderMods(){
   const el = $('#mods'); if(!el) return;
@@ -1869,6 +1888,7 @@ function liveMenu(){
     <button class="btn" data-act="clockSheet">Change period / adjust clock</button>
     <button class="btn" data-act="previewReport">Preview report</button>
     <button class="btn" data-act="pensFromLive">End game → penalty shootout</button>
+    <div class="row2"><button class="btn" data-act="qStandings">📊 Standings</button><button class="btn" data-act="qSched">📅 Today</button></div>
     <button class="btn" data-act="quickToggle">${quickOn() ? 'Buttons: team buttons · switch to classic' : 'Buttons: classic · switch to team buttons'}</button>
     <button class="btn" data-act="simpleToggle">${ui().simple ? 'Simple mode: ON · show everything' : 'Simple mode: OFF · hide extras'}</button>
     <button class="btn" data-act="goHomeLive">Home (game keeps running)</button>
@@ -2592,7 +2612,7 @@ const ES = {
 '📣 Message spectators':'📣 Mensaje al público','Show QR code':'Mostrar código QR','Share link':'Compartir enlace','On · your next game shows up automatically':'Activo · tu próximo partido sale solo','Scan to watch live':'Escanea para ver en vivo','Name spectators see':'Nombre que ve el público',
 'Copy link':'Copiar enlace','See what spectators see':'Ver lo que ve el público','Kick everyone out · new link':'Sacar a todos · enlace nuevo','Pause live view':'Pausar en vivo','Close':'Cerrar','Show this game on the live link':'Mostrar este partido en el enlace en vivo',
 '1st half ▾':'1.er tiempo ▾','2nd half ▾':'2.º tiempo ▾','PAUSE':'PAUSA','RESUME':'SEGUIR','▶ RESUME':'▶ SEGUIR','Running':'Corrido','· Add':'· Añadir','LIVE ✓':'EN VIVO ✓','WATER BREAK':'HIDRATACIÓN','HALFTIME':'MEDIO TIEMPO','Tap to return to the clock':'Toca para volver al reloj','END 1ST HALF':'FIN 1.er TIEMPO','END GAME':'FIN DEL PARTIDO','RESTART PLAY':'REANUDAR','START 2ND HALF':'EMPEZAR 2.º TIEMPO','PLAY ON':'SIGUE EL JUEGO',
-'+ Number':'+ Número','Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.':'Toca un número y luego Gol / Amarilla / Roja (o al revés). Mantén un número para ponerle nombre.',
+'+ Number':'+ Número','GOAL under the team that scored. Cards: tap the card, then the number.':'GOL debajo del equipo que anotó. Tarjetas: toca la tarjeta y luego el número.','Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.':'Toca un número y luego Gol / Amarilla / Roja (o al revés). Mantén un número para ponerle nombre.',
 'GOAL':'GOL','YELLOW':'AMARILLA','RED':'ROJA','PK':'Penal','Own goal':'Autogol','Note':'Nota','Undo':'Deshacer','🎤 Voice':'🎤 Voz','Match log':'Resumen del partido','tap an entry to fix it':'toca una línea para corregirla','Nothing logged yet.':'Nada registrado todavía.','Nothing yet':'Nada todavía',
 'No shin guards':'Sin espinilleras','Equipment':'Equipo','Foul':'Falta','Dissent':'Protesta','Unsporting':'Antideportivo','Fighting':'Pelea','Bad language':'Lenguaje ofensivo','Handball':'Mano','Other':'Otro','Substitution':'Cambio',
 'Game note':'Nota del partido','Change period / adjust clock':'Cambiar tiempo / ajustar reloj','Preview report':'Ver informe','End game → penalty shootout':'Terminar → tanda de penales','Simple mode: OFF · hide extras':'Modo sencillo: APAGADO · ocultar extras','Simple mode: ON · show everything':'Modo sencillo: ACTIVO · mostrar todo',
@@ -3416,10 +3436,21 @@ const ACT = {
   clockSheet: clockSheet,
   liveMenu: liveMenu,
   setLang: el => { ui().lang = el.dataset.l; touchMeta(); applyUI(); rerender(); renderSettings(); },
+  qStandings: () => { const g = liveGame(), L = (g && leagueOf(g)) || lgById(S.settings.lastLeague) || (S.leagues||[]).find(x=>!x.arch);
+    if(!L || !L.c){ toast('No league table yet'); return; } const was = view; view = 'standings'; stdLg = L.id;
+    openSheet(`<h3>📊 ${esc(L.name)}</h3>${lgTableHTML(L)}<button class="btn" data-act="closeSheet">Back to the game</button>`); view = was; },
+  qSched: () => { const d = todayStr(), fs = (S.schedule||[]).filter(f=>f.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+    openSheet(`<h3>📅 Today</h3>${fs.map(f=>{ const g = f.gameId && gameById(f.gameId); return `<div class="grow"><span class="gm"><b>${f.time?esc(fmt12(f.time)):''}</b> ${esc(f.A)} vs ${esc(f.B)}</span>${g ? `<b>${score(g).join('–')}</b> <span class="tag ${g.status==='live'?'live':'final'}">${g.status==='live'?'Live':'Final'}</span>` : '<span class="tag">Next</span>'}</div>`; }).join('') || '<p class="mute">Nothing on today\'s schedule.</p>'}
+      <button class="btn" data-act="closeSheet">Back to the game</button>`); },
   qAct: el => { const g = liveGame(); if(!g) return; const type = el.dataset.type, side = el.dataset.side;
     if(type==='goal'){ const sd = mods.og ? other(side) : side; doLog('goal', sd, ''); const ev = g.events[g.events.length-1]; quickPick('goal', sd, ev && ev.id); }
     else quickPick(type, side, ''); },
   qNum: el => quickSet(el.dataset.type, el.dataset.side, el.dataset.n, el.dataset.ev),
+  qKey: el => { const pad = el.closest('.qpad'), k = el.dataset.k; clearTimeout(qBuf.t);
+    if(k==='⌫'){ qBuf.v = qBuf.v.slice(0,-1); } else if(k==='✓'){ if(qBuf.v) return qCommit(pad); return; } else qBuf.v = (qBuf.v + k).slice(0,3);
+    const d = $('#qDisp'); if(d) d.textContent = '#' + qBuf.v;
+    if(qBuf.v.length>=3 || (qBuf.v.length===2 && qBuf.v!=='00')) return qCommit(pad);      // 2 digits: saved right away
+    if(qBuf.v) qBuf.t = setTimeout(()=>{ if($('#qDisp') && qBuf.v) qCommit(pad); }, qBuf.v==='00' ? 1400 : 1200); },   // 1 digit: saved after a short pause
   qNumIn: el => { const v = ($('#qIn').value||'').trim().replace(/[^0-9A-Za-z]/g,'').slice(0,3); if(!v){ toast('Type a number'); return; } quickSet(el.dataset.type, el.dataset.side, v, el.dataset.ev); },
   qNoNum: el => { closeSheet(); doLog(el.dataset.type, el.dataset.side, ''); },
   quickToggle: () => { ui().quick = !quickOn(); applyUI(); touchMeta(); closeSheet(); renderLive(); toast(quickOn() ? 'Team buttons on' : 'Classic buttons on'); },
