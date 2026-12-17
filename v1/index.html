@@ -353,6 +353,8 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
 .eb{width:48px;height:46px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:18px;flex:none;color:var(--fg)}
 .layrow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)} .layrow b{flex:1;font-size:15px} .layrow .btn{flex:none;width:54px;min-height:44px;padding:0}
 .qname{grid-column:1/-1} .qname input{width:100%;font-size:16px}
+.acct{display:flex;align-items:center;gap:10px} .acct img{width:40px;height:40px;border-radius:50%;flex:none} .acct .gm{flex:1;min-width:0}
+.ppl{display:flex;flex-direction:column;gap:6px} .ppl .grow{align-items:center} .ppl .tag.wait{background:#6e5a00;color:#fff2b8} .ppl .tag.ok{background:#0f4d25;color:#d3f9df} .ppl .tag.no{background:#5c1414;color:#ffd0d0}
 .tapl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px} .tapl span:nth-child(even){font-weight:800;text-align:right}
 .qph{background:var(--cb);color:var(--cf);padding:8px 12px;border-radius:10px;margin:0}
 .qpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:44vh;overflow:auto}
@@ -1087,6 +1089,48 @@ async function initCloud(){
     renderSync(); flush();
   }catch(e){ cloud.st = 'retry'; renderSync(); }
 }
+/* ===== Accounts (Firebase): people sign in with Google, the owner approves them ===== */
+const FB_CFG = {apiKey:'AIzaSyAfY9xMr2XBBSHHKe50JqrVzU_dOsraJmg', authDomain:'ref-match-log-9f130.firebaseapp.com', projectId:'ref-match-log-9f130', storageBucket:'ref-match-log-9f130.firebasestorage.app', messagingSenderId:'753989009991', appId:'1:753989009991:web:fad8e12ae46ccdac0fa762'};
+const FB_OWNER = 'rodrigocardenas9042@gmail.com', FBV = '10.14.1';
+const ROLES = {ref:'Ref · runs games and enters scores', scores:'Scores · enters scores only'};
+const fb = {st:'off', auth:null, db:null, user:null, me:null, ppl:null, log:null, err:''};
+const fbOwner = () => !!(fb.user && fb.user.email && fb.user.email.toLowerCase()===FB_OWNER);
+function fbScript(src){ return new Promise((ok, no)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
+async function fbInit(){
+  if(fb.st==='ready' || fb.st==='loading') return; fb.st = 'loading'; acctRender();
+  try{ const b = `https://www.gstatic.com/firebasejs/${FBV}/`;
+    if(!window.firebase) await fbScript(b+'firebase-app-compat.js');
+    await Promise.all([fbScript(b+'firebase-auth-compat.js'), fbScript(b+'firebase-firestore-compat.js')]);
+    if(!firebase.apps.length) firebase.initializeApp(FB_CFG);
+    fb.auth = firebase.auth(); fb.db = firebase.firestore(); fb.st = 'ready'; try{ localStorage.setItem('rml-fb', '1'); }catch(e){}
+    fb.auth.onAuthStateChanged(async u => { fb.user = u; fb.me = null; fb.ppl = null; if(u){ try{ await fbMe(); if(fbOwner()) await fbPeople(); }catch(e){ fb.err = e.message; } } acctRender(); });
+  }catch(e){ fb.st = 'err'; fb.err = 'No internet or blocked'; }
+  acctRender();
+}
+async function fbMe(){ const u = fb.user, ref = fb.db.collection('users').doc(u.uid); let s = await ref.get();
+  if(!s.exists){ await ref.set({name:u.displayName||'', email:(u.email||'').toLowerCase(), photo:u.photoURL||'', status: fbOwner() ? 'ok' : 'waiting', at:Date.now()}); s = await ref.get(); }
+  fb.me = s.data(); }
+async function fbPeople(){ const s = await fb.db.collection('users').get(); fb.ppl = s.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>(a.status==='waiting'?0:1)-(b.status==='waiting'?0:1) || (b.at||0)-(a.at||0));
+  const l = await fb.db.collection('log').orderBy('at','desc').limit(15).get(); fb.log = l.docs.map(d=>d.data()); }
+async function fbLog(what){ try{ if(fb.user) await fb.db.collection('log').add({uid:fb.user.uid, name:fb.user.displayName||fb.user.email||'', what:String(what).slice(0,200), at:Date.now()}); }catch(e){} }
+async function fbSignIn(){ try{ const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'}); await fb.auth.signInWithPopup(p); }
+  catch(e){ if(/popup/i.test(e.code||'')) { try{ await fb.auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()); }catch(e2){ toast('Could not sign in'); } } else if(!/cancel|closed/i.test(e.code||'')) toast('Could not sign in'); } }
+function acctHTML(){
+  if(fb.st==='off') return `<p class="mute" style="margin:0;font-size:13px">Sign in with Google so you can let coaches or other refs enter scores. You approve each person and pick what they can do.</p><button class="btn pri" data-act="fbStart">Sign in with Google</button>`;
+  if(fb.st==='loading') return '<p class="mute" style="margin:0">Connecting…</p>';
+  if(fb.st==='err') return `<p class="mute" style="margin:0">Could not connect (${esc(fb.err)}).</p><button class="btn" data-act="fbRetry">Try again</button>`;
+  if(!fb.user) return `<p class="mute" style="margin:0;font-size:13px">Sign in with Google so you can let coaches or other refs enter scores. You approve each person and pick what they can do.</p><button class="btn pri" data-act="fbSignIn">Sign in with Google</button>`;
+  const u = fb.user, me = fb.me || {};
+  const head = `<div class="acct">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="gm"><b>${esc(u.displayName||'')}</b><br><span class="mute" style="font-size:13px">${esc(u.email||'')}</span></span><button class="btn sm" data-act="fbOut">Sign out</button></div>`;
+  if(!fbOwner()) return head + (me.status==='ok' ? `<p style="margin:0">✓ Approved · ${esc(ROLES[me.role]||'helper')}</p>` : me.status==='no' ? '<p style="margin:0">Not approved.</p>' : `<p style="margin:0">⏳ Waiting for the league ref to approve you.</p>`);
+  const ppl = (fb.ppl||[]).filter(p=>p.email!==FB_OWNER);
+  return head + `<p style="margin:0"><b>You are the owner.</b> People who sign in show up here.</p>
+    <div class="ppl">${ppl.length ? ppl.map(p=>`<div class="grow">${p.photo ? `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer" style="width:32px;height:32px;border-radius:50%">` : ''}<span class="gm"><b>${esc(p.name||p.email)}</b><br><span class="mute" style="font-size:12px">${esc(p.email)}${p.role && p.status==='ok' ? ' · '+esc(ROLES[p.role].split(' · ')[0]) : ''}</span></span>
+      <span class="tag ${p.status==='ok'?'ok':p.status==='no'?'no':'wait'}">${p.status==='ok'?'Approved':p.status==='no'?'Blocked':'Waiting'}</span><button class="btn sm" data-act="fbPerson" data-id="${esc(p.id)}">Change</button></div>`).join('') : '<p class="mute" style="margin:0;font-size:13px">Nobody yet. Send them the app link and ask them to sign in (Settings → Sign in with Google).</p>'}</div>
+    ${(fb.log||[]).length ? `<details><summary class="mute" style="font-size:13px">Who changed what</summary>${fb.log.map(l=>`<div class="mute" style="font-size:12px">${esc(fmtTOD(l.at))} ${esc(fmtDate(new Date(l.at).toISOString().slice(0,10)))} · <b>${esc(l.name)}</b> · ${esc(l.what)}</div>`).join('')}</details>` : ''}
+    <button class="btn sm" data-act="fbRefresh">↻ Refresh</button>`;
+}
+function acctRender(){ const el = $('#acctBox'); if(el) el.innerHTML = acctHTML(); }
 function renderSync(){
   const els = document.querySelectorAll('[data-sync]'); if(!els.length) return;
   const m = {ok:'Saved on this phone · Online backup on'+(cloud.last?' ('+fmtTOD(cloud.last)+')':''), retry:'Saved on this phone · Online backup will retry when there is signal',
@@ -2655,6 +2699,7 @@ function renderSettings(){
     <section class="card"><h2>Vibration</h2><label class="chk"><input type="checkbox" id="cV" ${s.vibrate?'checked':''}> Vibrate at 10, 5 and 3 min left, 1 min before a water break, time up, water breaks, and every minute while paused</label>
       <button class="btn" data-act="testVib">Test vibration</button>
       <p class="mute" style="margin:0;font-size:13px">If you feel nothing, your phone or browser blocks it here; the screen colors still change.</p></section>
+    <section class="card"><h2>👤 Account · who can help</h2><div id="acctBox" style="display:flex;flex-direction:column;gap:8px">${acctHTML()}</div></section>
     <section class="card"><h2>Language · Idioma</h2>
       <div class="row2"><button class="btn ${ui().lang!=='es'?'pri':''}" data-act="setLang" data-l="en">English</button><button class="btn ${ui().lang==='es'?'pri':''}" data-act="setLang" data-l="es">Español</button></div>
       <p class="mute" style="margin:0;font-size:13px" data-nt>Reports you send stay as you write them. Los informes que envías no cambian.</p></section>
@@ -2861,7 +2906,7 @@ Object.assign(ES, {'⏱ Set the clock':'⏱ Cambiar el reloj','⏱ Set the clock
   'Clock':'Reloj','Period bar':'Barra del periodo','Teams':'Equipos','Messages':'Mensajes','Extra buttons':'Botones extra','Redo':'Rehacer','Reset':'Restablecer','Done':'Listo',
   'Drag ↕ to move a part. 👁 hides it. Tap to show or hide:':'Arrastra ↕ para mover una parte. 👁 la oculta. Toca para mostrar u ocultar:','✏️ Edit the game screen':'✏️ Editar la pantalla del partido',
   '✏️ Edit screen · move things around':'✏️ Editar pantalla · mover cosas','Drag the parts of the game screen and see how it looks while you move them.':'Arrastra las partes de la pantalla del partido y mira cómo queda mientras las mueves.',
-  'Name (optional)':'Nombre (opcional)','⏱ 5 MINUTES LEFT IN THE HALF':'⏱ QUEDAN 5 MINUTOS DEL TIEMPO','💧 1 MINUTE TO THE WATER BREAK':'💧 1 MINUTO PARA LA HIDRATACIÓN','▶ Kick off now':'▶ Empezar ahora','Vibrate at 10, 5 and 3 min left, 1 min before a water break, time up, water breaks, and every minute while paused':'Vibrar a los 10, 5 y 3 min del final, 1 min antes de la hidratación, al terminar el tiempo, en las pausas de hidratación y cada minuto en pausa','From today\'s schedule · check below if you want':'Del calendario de hoy · revisa abajo si quieres','+ Name':'+ Nombre','Name saved':'Nombre guardado','All players ›':'Todos los jugadores ›','Fans QR':'QR público','📺 Fans QR code':'📺 Código QR del público','Penalties':'Penales',
+  'Name (optional)':'Nombre (opcional)','👤 Account · who can help':'👤 Cuenta · quién puede ayudar','Sign in with Google':'Entrar con Google','Sign out':'Salir','↻ Refresh':'↻ Actualizar','Who changed what':'Quién cambió qué','⏳ Waiting for the league ref to approve you.':'⏳ Esperando que el árbitro de la liga te apruebe.','Connecting…':'Conectando…','⏱ 5 MINUTES LEFT IN THE HALF':'⏱ QUEDAN 5 MINUTOS DEL TIEMPO','💧 1 MINUTE TO THE WATER BREAK':'💧 1 MINUTO PARA LA HIDRATACIÓN','▶ Kick off now':'▶ Empezar ahora','Vibrate at 10, 5 and 3 min left, 1 min before a water break, time up, water breaks, and every minute while paused':'Vibrar a los 10, 5 y 3 min del final, 1 min antes de la hidratación, al terminar el tiempo, en las pausas de hidratación y cada minuto en pausa','From today\'s schedule · check below if you want':'Del calendario de hoy · revisa abajo si quieres','+ Name':'+ Nombre','Name saved':'Nombre guardado','All players ›':'Todos los jugadores ›','Fans QR':'QR público','📺 Fans QR code':'📺 Código QR del público','Penalties':'Penales',
   'Press back again to close the app':'Presiona atrás otra vez para cerrar la app','Press back again to leave the game screen · the clock keeps running':'Presiona atrás otra vez para salir del partido · el reloj sigue',
   'WATER BREAK':'PAUSA DE HIDRATACIÓN','WATER BREAK · GET READY':'HIDRATACIÓN · PREPÁRATE','WATER BREAK · TIME TO RESTART':'HIDRATACIÓN · HORA DE REANUDAR',
   'Team color behind each side':'Color del equipo detrás de cada lado','➕ Player':'➕ Jugador','Big GOAL':'GOL grande','Names':'Nombres','Subs':'Cambios','Card counts':'Conteo de tarjetas','Team colors':'Colores de equipo','Running line':'Línea del reloj corrido','Kickoff ball':'Balón de saque','Message fans':'Mensaje al público','Voice':'Voz',
@@ -3780,6 +3825,21 @@ const ACT = {
   saveTeam: saveTeam,
   delTeam: () => { const id = sheetCtx.id; confirmSheet('Delete this team? Past games keep its name.', 'Delete team', () => { S.teams = S.teams.filter(t=>t.id!==id); touchMeta(); rerender(); }); },
   saveSettings: saveSettings,
+  fbStart: async () => { await fbInit(); if(fb.st==='ready' && !fb.user) fbSignIn(); },
+  fbRetry: () => { fb.st = 'off'; fbInit(); },
+  fbSignIn: () => fbSignIn(),
+  fbOut: async () => { try{ await fb.auth.signOut(); }catch(e){} toast('Signed out'); },
+  fbRefresh: async () => { try{ await fbPeople(); }catch(e){ toast('Could not refresh'); } acctRender(); },
+  fbPerson: el => { const p = (fb.ppl||[]).find(x=>x.id===el.dataset.id); if(!p) return; sheetCtx = {fbp:p};
+    openSheet(`<h3>${esc(p.name||p.email)}</h3><p class="mute" style="margin:0">${esc(p.email)}</p>
+      ${Object.entries(ROLES).map(([k,t])=>`<button class="btn ${p.status==='ok'&&p.role===k?'pri':''}" data-act="fbSet" data-s="ok" data-r="${k}">✓ Approve · ${esc(t)}</button>`).join('')}
+      <button class="btn" data-act="fbSet" data-s="waiting" data-r="">⏳ Put back to waiting</button>
+      <button class="btn danger" data-act="fbSet" data-s="no" data-r="">⛔ Block</button>
+      <button class="btn" data-act="closeSheet">Cancel</button>`); },
+  fbSet: async el => { const p = sheetCtx && sheetCtx.fbp; if(!p) return; closeSheet();
+    try{ await fb.db.collection('users').doc(p.id).update({status:el.dataset.s, role:el.dataset.r||'', by:Date.now()});
+      await fbLog((el.dataset.s==='ok' ? 'Approved ' : el.dataset.s==='no' ? 'Blocked ' : 'Set to waiting: ') + (p.name||p.email) + (el.dataset.r ? ' as ' + ROLES[el.dataset.r].split(' · ')[0] : ''));
+      await fbPeople(); toast('Saved'); }catch(e){ toast('Could not save: ' + (e.code||e.message)); } acctRender(); },
   layMove: el => { const o = layDraft || (layDraft = layOrder()), k = el.dataset.k, ix = o.indexOf(k), j = ix + Number(el.dataset.d); if(ix<0 || j<0 || j>=o.length) return; o.splice(ix,1); o.splice(j,0,k); const l = $('#layList'); if(l) l.innerHTML = layListHTML(); },
   tapsReset: () => { try{ localStorage.removeItem('rml-taps'); }catch(e){} toast('Count reset'); rerender(); },
   testVib: () => { let ok = false; try{ ok = navigator.vibrate ? navigator.vibrate([300,120,300]) : false; }catch(e){} toast(ok ? 'Sent a vibration. Did you feel it?' : 'This browser blocked vibration'); },
@@ -3816,7 +3876,7 @@ document.addEventListener('click', e=>{
 });
 /* tap counter (this phone only): shows which game buttons you use most, so they can be made faster */
 function tapCount(k){ try{ const t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); t[k] = (t[k]||0) + 1; localStorage.setItem('rml-taps', JSON.stringify(t)); }catch(e){} }
-const TAPN = {schedStart:'Start next game', kickoff:'Kick off', nameAdd:'+ Name', nameSave:'Save name', liveQR:'Fans QR', liveOn:'Fans QR (turn on)', redo:'Redo', qPlus:'+ (player)', qAny:'Goal/card from +', 'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
+const TAPN = {fbStart:'Sign in', schedStart:'Start next game', kickoff:'Kick off', nameAdd:'+ Name', nameSave:'Save name', liveQR:'Fans QR', liveOn:'Fans QR (turn on)', redo:'Redo', qPlus:'+ (player)', qAny:'Goal/card from +', 'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
 function tapsHTML(){ let t = {}; try{ t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); }catch(e){}
   const top = Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,8);
   return top.length ? `<div class="tapl">${top.map(([k,n])=>`<span>${esc(TAPN[k]||k)}</span><span>${n}</span>`).join('')}</div>` : '<p class="mute" style="margin:0;font-size:13px">Nothing yet. Taps during games are counted here.</p>'; }
@@ -3872,6 +3932,7 @@ mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); appl
 if(/^#cfg=/.test(location.hash)){ const code = location.hash.slice(5); history.replaceState(null, '', location.pathname + location.search); setTimeout(()=>cfgOffer(code), 600); }
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
 navInit();
+try{ if(localStorage.getItem('rml-fb')) setTimeout(fbInit, 1500); }catch(e){}
 if(liveGame()) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go('home');
 /* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
 function autoOpenCheck(){
