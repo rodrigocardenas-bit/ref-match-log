@@ -546,7 +546,7 @@ function renderDay(full, t, pill, now){
     const hero = n ? `<div class="card nextc"><h2>${t.comingSoon}</h2><div class="nxteams"><div class="team" style="--cb:${esc(n.r[6])};--cf:${textOn(n.r[6])}">${esc(n.r[1])}</div><span class="mute">${t.vs}</span><div class="team" style="--cb:${esc(n.r[7])};--cf:${textOn(n.r[7])}">${esc(n.r[2])}</div></div><div class="nxwhen" id="nxwhen"></div></div>` : `<div class="wait"><b>${t.wait}</b><span class="mute">${t.noGames}</span></div>`;
     $('#app').innerHTML = `<div class="hdr"><h1>${esc(gameTitle())}</h1><span class="hdrR"><span id="watchers" class="mute"></span>${pill}</span></div>
       <div class="topline"><span class="tod" id="tod"></span><span class="tools"><button class="refresh" onclick="location.reload()">${t.refresh}</button></span></div>
-      ${msgHTML()}${hero}${SHOW('day') ? dayHTML(day.dy, day.d) : ''}${leagueHTML({lg:day.lg})}${moreHTML(`${toolbar()}${followNote()}${cantHTML(day.cp)}${leagueHTML({lg:day.lg},'extra')}${a2hsHTML()}`)}
+      ${msgHTML()}${hero}${SHOW('day') ? dayHTML(day.dy, day.d) : ''}${leagueHTML({lg:day.lg})}${leagueHTML({lg:day.lg},'extra')}${moreHTML(`${toolbar()}${followNote()}${cantHTML(day.cp)}${a2hsHTML()}`)}
       <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`; }
   const n = nextUpIn(day.dy, day.d); const w = $('#nxwhen'); if(w && n){ const same = new Date(n.at).toDateString() === new Date(now).toDateString();
     w.innerHTML = `${same ? '' : esc(new Date(n.at).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) + ' · '}${esc(fmt12(n.r[0]))} · <b>${n.mins > 0 ? t.inMin(n.mins) : t.soon}</b>`; }
@@ -609,9 +609,9 @@ function render(full){
       <div class="clock">${live ? `<span class="big" id="big"></span><span class="per" id="per"></span><span class="sub" id="sub"></span>` : `<span class="per" style="font-size:26px">${g.ff ? t.final : t.ft}</span><span class="sub">${t.ended} · ${esc(new Date(g.ko).toLocaleDateString(LOC(), {weekday:'short', month:'numeric', day:'numeric'}))}</span>`}</div>
       ${nx}
       ${leagueHTML(g)}
+      ${leagueHTML(g,'extra')}
       ${moreHTML(`${toolbar()}${followNote()}${cantHTML(g.cp)}
       ${SHOW('log') ? `<div class="card"><h2>${t.log}</h2>${evs || `<span class="mute">${t.nothing}.</span>`}${g.en > g.ev.length ? `<span class="mute" style="font-size:12px">${t.latest(g.ev.length, g.en)}</span>` : ''}</div>` : ''}
-      ${leagueHTML(g,'extra')}
       <div class="row2b"><button class="share" onclick="shareScore()">${t.shareScore}</button><button class="share alt" onclick="tvOn()">${t.big}</button></div>${a2hsHTML()}`)}
       <div class="tvbar"><button class="bell ${voiceOn?'':'off'}" onclick="toggleVoice()" aria-pressed="${voiceOn}">${voiceOn ? t.voiceOn : t.voiceOff}</button><button class="bell" onclick="tvOff()">${t.exitBig}</button></div>
       <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`;
