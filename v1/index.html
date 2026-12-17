@@ -185,7 +185,8 @@ textarea{min-height:90px;resize:vertical}
 .lgTeams button{min-height:44px;border-radius:10px;font:700 13px/1.15 var(--f-ui);padding:4px;border:2px solid rgba(255,255,255,.2);overflow-wrap:anywhere}
 .lgTeams button.on{outline:3px solid var(--fg);outline-offset:1px}
 .lgTeams button.off{opacity:.35}
-.koTag{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.3);font-size:16px;line-height:28px;padding:0;border:1px solid rgba(255,255,255,.35)}
+.koTag .kon{position:absolute;right:-6px;bottom:-5px;min-width:16px;height:16px;border-radius:8px;background:#fff;color:#111;font:800 11px/16px var(--f-num);padding:0 3px;border:1px solid #111}
+.koTag{position:relative;flex:none;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.3);font-size:16px;line-height:28px;padding:0;border:1px solid rgba(255,255,255,.35)}
 .subCtl{display:grid;grid-template-columns:34px 1fr 56px;gap:4px;align-items:center}
 .subCtl .subBtn{text-align:center;padding:6px 2px}
 .subMinus{height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--fg);font:800 20px/1 var(--f-num)}
@@ -351,6 +352,7 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
 .egrip{flex:1;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:10px;background:var(--panel);font-weight:800;font-size:15px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none} .egrip i{font-style:normal;font-size:22px}
 .eb{width:48px;height:46px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:18px;flex:none;color:var(--fg)}
 .layrow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)} .layrow b{flex:1;font-size:15px} .layrow .btn{flex:none;width:54px;min-height:44px;padding:0}
+.qname{grid-column:1/-1} .qname input{width:100%;font-size:16px}
 .tapl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px} .tapl span:nth-child(even){font-weight:800;text-align:right}
 .qph{background:var(--cb);color:var(--cf);padding:8px 12px;border-radius:10px;margin:0}
 .qpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:44vh;overflow:auto}
@@ -1111,8 +1113,25 @@ function renderBnav(){ const n = $('#bnav'); if(!n) return; const off = ['live',
   const g = liveGame(), it = [['home','🏠','Home'],['sched','📅','Schedule'],['standings','📊','Standings'],['leagues','🏆','Leagues']];
   n.innerHTML = it.map(([v,ic,t])=>`<button class="${view===v || (v==='leagues' && view==='league') ? 'on' : ''}" data-act="go" data-v="${v}"><i>${ic}</i>${t}</button>`).join('')
     + (g ? `<button class="bgame" data-act="go" data-v="live"><i>⏱</i>${score(g).join('–')} live</button>` : `<button class="bstart" data-act="newGame"><i>▶</i>Start</button>`); }
+/* Phone back button: go back inside the app instead of closing it */
+const navStack = []; let navPop = false, navExit = 0, navLiveExit = 0;
+function navArm(){ try{ history.pushState({rml:'top'}, ''); }catch(e){} }
+function navInit(){ try{ history.replaceState({rml:'base'}, ''); }catch(e){} navArm(); }
+window.addEventListener('popstate', ()=>{
+  const sh = $('#sheet'); const now = Date.now();
+  if(sh && !sh.hidden){ closeSheet(); return navArm(); }
+  if(editScr){ edDone(); return navArm(); }
+  if(view==='live' && liveGame() && !previewG){
+    if(now - navLiveExit > 2500){ navLiveExit = now; toast('Press back again to leave the game screen · the clock keeps running'); return navArm(); }
+    navPop = true; go('home'); navPop = false; return navArm(); }
+  let p; while((p = navStack.pop())){ if(p.v==='setup' || p.v==='pens' || (p.v==='live' && !liveGame()) || p.v===view && p.a===viewArg) continue; break; }
+  if(p){ navPop = true; go(p.v, p.a); navPop = false; return navArm(); }
+  if(view!=='home'){ navPop = true; go('home'); navPop = false; return navArm(); }
+  if(now - navExit > 2500){ navExit = now; toast('Press back again to close the app'); setTimeout(()=>{ if(history.state && history.state.rml==='base') navArm(); }, 2600); return; }
+});
 function go(v, arg){
   if(v!=='live' && (editScr || previewG)){ editScr = false; previewG = null; }
+  if(!navPop && view && (v!==view || (arg ?? null)!==viewArg)){ navStack.push({v:view, a:viewArg}); if(navStack.length>40) navStack.shift(); }
   view = v; viewArg = arg ?? null;
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x.id==='v-'+v));
   if(v!=='live'){ document.documentElement.removeAttribute('data-st'); keepAwake(v==='pens'); }
@@ -1149,7 +1168,7 @@ function renderHome(){
       <button class="btn" data-act="newGame">Start a different game</button>`
       : `<button class="btn big ${lg?'':'pri'} hero" data-act="newGame">▶ ${lg?'Start another game':'Start a game'}<small>Pick the teams and go</small></button>`}
     ${simple ? '' : `<div class="tiles t2">${tile('🏆','Leagues','go','leagues')}${tile('📅','Schedule','go','sched')}${tile('📊','Standings','go','standings')}${tile('👕','Teams &amp; players','go','teams')}</div>
-    <div class="tiles">${tile('🥅','Penalty shootout','pensHome')}${tile('📋','All games','go','history')}${tile('⚙️','Settings','go','settings')}</div>`}
+    <div class="tiles" style="grid-template-columns:repeat(4,minmax(0,1fr))">${tile('📺','Fans QR', liveCfg() && liveCfg().on ? 'liveQR' : 'liveOn')}${tile('🥅','Penalties','pensHome')}${tile('📋','All games','go','history')}${tile('⚙️','Settings','go','settings')}</div>`}
     ${todaySchedHTML()}
     ${todays.length ? `<section class="card"><h2>Today's games</h2>
       ${todays.map(gameRow).join('')}
@@ -1404,9 +1423,9 @@ function quickPick(type, side, evId){
   openSheet(`<h3 class="qph" style="--cb:${t.color};--cf:${textOn(t.color)}">${head} · ${esc(t.name)}</h3>
     <p class="mute" style="margin:0">${evId ? 'Saved. Tap the player if you know him.' : 'Which player?'}</p>
     <div class="qpick" data-ev="${esc(evId||'')}">${nums.map(n=>{ const pn = playerName(g, side, n) || rosterName(k, n); return `<button class="qnum" style="--cb:${t.color};--cf:${textOn(t.color)}" data-act="qNum" data-type="${type}" data-side="${side}" data-n="${esc(n)}" data-ev="${esc(evId||'')}">${esc(numLabel(n))}${pn?`<small>${esc(pn)}</small>`:''}${yel[n]?'<i class="qy">🟨</i>':''}${type==='goal' && cnt[n]?`<i class="qg">⚽${cnt[n]}</i>`:''}</button>`; }).join('')}</div>
-    <div class="qpad" data-type="${type}" data-side="${side}" data-ev="${esc(evId||'')}"><div class="qdisp"><span class="mute">New number</span> <b id="qDisp">#</b></div>${['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button class="qk ${k==='✓'?'ok':''}" data-act="qKey" data-k="${k}">${k}</button>`).join('')}</div>
+    <div class="qpad" data-type="${type}" data-side="${side}" data-ev="${esc(evId||'')}">${qNameHTML('')}<div class="qdisp"><span class="mute">New number</span> <b id="qDisp">#</b></div>${['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button class="qk ${k==='✓'?'ok':''}" data-act="qKey" data-k="${k}">${k}</button>`).join('')}</div>
     <button class="btn" data-act="${evId || type==='any' ? 'closeSheet' : 'qNoNum'}" data-type="${type}" data-side="${side}">${evId ? 'Done' : type==='any' ? 'Cancel' : 'No number'}</button>`);
-  if(evId) quickPick.t = setTimeout(()=>{ const s = $('#sheet'), q = $('.qpick'); if(s && !s.hidden && q && q.dataset.ev===evId && !qBuf.v) closeSheet(); }, 8000);
+  if(evId) quickPick.t = setTimeout(()=>{ const s = $('#sheet'), q = $('.qpick'), nmi = $('#qName'); if(s && !s.hidden && q && q.dataset.ev===evId && !qBuf.v && !(nmi && (nmi.value || document.activeElement===nmi))) closeSheet(); }, 8000);
 }
 function numFreq(key){ const f = {}; if(!key) return f;
   for(const g of S.games||[]) for(const sd of ['A','B']) if(teamKey(g, sd)===key) for(const e of g.events||[]) if(e.side===sd && e.num && isNum(e.num) && (e.type==='goal' || e.type==='yellow' || e.type==='red')) f[e.num] = (f[e.num]||0) + 1;
@@ -1414,21 +1433,25 @@ function numFreq(key){ const f = {}; if(!key) return f;
 const qBuf = {v:'', t:null};
 function qCommit(pad){ const v = qBuf.v; qBuf.v = ''; clearTimeout(qBuf.t); if(!v || !pad) return; quickSet(pad.dataset.type, pad.dataset.side, v, pad.dataset.ev); }
 function quickSet(type, side, n, evId){
-  clearTimeout(quickPick.t); const g = liveGame(); if(!g) return; closeSheet();
-  if(type==='any'){ anyStep(g, side, n); return; }
-  if(evId){ const e = g.events.find(x=>x.id===evId); if(e){ e.num = n; touchGame(g); if(flash) flash.html = flash.html.replace(/^(✓ (?:GOAL|OWN GOAL by) )([^·]*)/, (m0, a) => a + esc(who(g, e.side, n)) + ' '); } renderLive(); return; }
+  clearTimeout(quickPick.t); const g = liveGame(); if(!g) return; const nmv = (($('#qName')||{}).value||'').trim(); closeSheet();
+  if(type==='any'){ anyStep(g, side, n, nmv); return; }
+  if(nmv) setPName(g, side, n, nmv);
+  if(evId){ const e = g.events.find(x=>x.id===evId); if(e){ e.num = n; touchGame(g); if(flash && isNum(n) && !playerName(g, e.side, n)){ flash.nameFor = {side:e.side, num:n}; flash.until = Math.max(flash.until, Date.now()+5000); } if(flash) flash.html = flash.html.replace(/^(✓ (?:GOAL|OWN GOAL by) )([^·]*)/, (m0, a) => a + esc(who(g, e.side, n)) + ' '); } renderLive(); return; }
   doLog(type, side, n);
 }
-function anyStep(g, side, n){ const t = teamOf(g, side), st = pStats(g, side, n);
+function setPName(g, side, num, name){ name = (name||'').trim().slice(0,40); if(!g || !num || !isNum(num) || !name) return; const t = teamOf(g, side); t.players = t.players || {}; t.players[num] = {...(t.players[num]||{}), name}; rememberName(g, side, num, name); touchGame(g); }
+const qNameHTML = v => `<div class="qname"><input id="qName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name (optional)" value="${esc(v||'')}"></div>`;
+function anyStep(g, side, n, nm){ const t = teamOf(g, side), st = pStats(g, side, n);
   openSheet(`<h3 class="qph" style="--cb:${t.color};--cf:${textOn(t.color)}">${esc(numLabel(n))}${playerName(g, side, n) ? ' ' + esc(playerName(g, side, n)) : ''} · ${esc(t.name)}</h3>
     ${st.goals || st.y ? `<p class="mute" style="margin:0">${st.goals ? st.goals + ' goal' + (st.goals>1?'s':'') + ' today' : ''}${st.goals && st.y ? ' · ' : ''}${st.y ? 'has a yellow · next yellow = red' : ''}</p>` : ''}
+    ${isNum(n) ? qNameHTML(nm || playerName(g, side, n)) : ''}
     <div class="qact"><button class="qa goal" data-act="qAny" data-type="goal" data-side="${side}" data-n="${esc(n)}">⚽ GOAL</button><button class="qa yellow" data-act="qAny" data-type="yellow" data-side="${side}" data-n="${esc(n)}">YELLOW</button><button class="qa red" data-act="qAny" data-type="red" data-side="${side}" data-n="${esc(n)}">RED</button></div>
     <button class="btn" data-act="closeSheet">Cancel</button>`); }
 function teamCol(g, side, sc){
   const t = teamOf(g, side), q = quickOn();
   const nums = q ? numbersFor(g, side).filter(n=>{ const s = pStats(g, side, n); return s.goals || s.y || s.r; }) : numbersFor(g, side);
   return `<div class="tcol" style="--cb:${t.color};--cf:${textOn(t.color)}">
-    <div class="thead" ${q ? `data-act="qAct" data-type="goal" data-side="${side}" data-score="${side}" role="button" aria-label="Goal ${esc(t.name)}. Hold to pick the player"` : ''}><span class="tname">${esc(t.name)}</span>${koSide(g)===side ? `<button class="koTag" data-act="koSheet" aria-label="${esc(t.name)} kicks off this half. Tap to change" title="Kickoff">⚽</button>` : ''}<span class="tscore">${sc}</span></div>
+    <div class="thead" ${q ? `data-act="qAct" data-type="goal" data-side="${side}" data-score="${side}" role="button" aria-label="Goal ${esc(t.name)}. Hold to pick the player"` : ''}><span class="tname">${esc(t.name)}</span>${koSide(g)===side ? `<button class="koTag" data-act="koSheet" aria-label="${esc(t.name)} kicks off this half. Tap to change" title="Kickoff">⚽<b class="kon">${koHalf(g)}</b></button>` : ''}<span class="tscore">${sc}</span></div>
     ${quickOn() ? `<div class="qact"><button class="qa goal" data-act="qAct" data-type="goal" data-side="${side}">⚽ GOAL</button><button class="qa yellow" data-act="qAct" data-type="yellow" data-side="${side}" aria-label="Yellow card ${esc(t.name)}">YELLOW</button><button class="qa red" data-act="qAct" data-type="red" data-side="${side}" aria-label="Red card ${esc(t.name)}">RED</button></div>` : ''}
     ${subBtnHTML(g, side)}
     ${cardCountHTML(g, side)}
@@ -1557,6 +1580,11 @@ document.addEventListener('pointermove', e=>{ if(!edDrag) return; e.preventDefau
   if(e.clientY < 80) window.scrollBy(0, -14); else if(e.clientY > innerHeight - 80) window.scrollBy(0, 14); }, {passive:false});
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t, ()=>{ if(!edDrag) return; const b = edDrag.blk; edDrag = null; b.style.transform = ''; b.classList.remove('drag');
   ui().order = [...document.querySelectorAll('#v-live .eblk')].map(x=>x.dataset.blk); touchMeta(); renderLive(); }));
+/* time left in this half: the part being played + the parts after the water break (null at halftime) */
+function halfLeft(g, i){ const seg = i.seg; if(seg.k==='break' && seg.ht) return null;
+  let t = seg.k==='play' ? i.rem : 0; if(seg.k==='play' && seg.endsHalf) return t;
+  for(let j=g.clock.i+1; j<g.segs.length; j++){ const s = g.segs[j]; if(s.k==='play') t += s.len; if(s.endsHalf || s.ht) break; }
+  return t; }
 let lastInfoKey = '';
 function halfEndAt(g, now, i){
   // when the current half will end: after this part, the water break that follows, then the rest of the half
@@ -1573,7 +1601,8 @@ function renderClock(force){
   const st = stateOf(g, i);
   if(document.documentElement.dataset.st !== st) document.documentElement.dataset.st = st;
   const bc = $('#bigclock'); if(!bc) return;
-  bc.textContent = ui().clockUp && i.seg.k==='play' ? fmtMS(Math.floor(i.played)) : i.rem >= 0 ? fmtMS(Math.ceil(i.rem - 0.001)) : '+' + fmtMS(-i.rem);
+  const hl = halfLeft(g, i);
+  bc.textContent = ui().clockUp && (i.seg.k==='play' || !i.seg.ht) ? fmtMS(Math.floor(i.played)) : hl==null ? (i.rem >= 0 ? fmtMS(Math.ceil(i.rem - 0.001)) : '+' + fmtMS(-i.rem)) : hl >= 0 ? fmtMS(Math.ceil(hl - 0.001)) : '+' + fmtMS(-hl);
   const pc = $('#pclock'); if(pc) pc.textContent = bc.textContent;
   $('#tod').innerHTML = todHTML(now);
   $('#period').textContent = (i.seg.k==='break' ? (i.seg.ht ? 'Halftime' : (i.half===1?'1st':'2nd')+' half · water break') : (i.half===1 ? '1st half' : '2nd half')) + ' ▾';
@@ -1585,6 +1614,7 @@ function renderClock(force){
   const pb = $('#pauseBtn'); pb.textContent = i.paused ? 'RESUME' : 'PAUSE'; pb.classList.toggle('on', i.paused);
   let t, btn = '';
   if(i.paused){ t = `PAUSED ${fmtMS(i.pausedFor)}`; }
+  else if(i.seg.k==='break' && !i.seg.ht){ t = i.rem<=0 ? 'WATER BREAK · TIME TO RESTART' : i.rem<=30 ? 'WATER BREAK · GET READY' : 'WATER BREAK'; }
   else if(i.seg.k==='break'){ t = i.rem<=0 ? `${i.seg.label} OVER BY ${fmtMS(-i.rem)}` : i.rem<=30 ? `${i.seg.label} · GET READY` : `${i.seg.label} · ${fmtMS(i.rem)} left`;
     if(i.seg.ht && g.ko && g.ko[2]) t += ` · KO ${teamOf(g, g.ko[2]).name}`; }
   else if(i.rem<=0){ t = `TIME +${fmtMS(-i.rem)}`;
@@ -1622,7 +1652,7 @@ function renderStatus(){
   const now = Date.now();
   if(flash && now < flash.until){
     el.className = 'status s-'+flash.kind;
-    el.innerHTML = `<span class="msg">${flash.html}</span>${flash.undo?'<button class="mini" data-act="undo">Undo</button>':''}`;
+    el.innerHTML = `<span class="msg">${flash.html}</span>${flash.nameFor?'<button class="mini" data-act="nameAdd">+ Name</button>':''}${flash.undo?'<button class="mini" data-act="undo">Undo</button>':''}`;
     return;
   }
   if(sel){
@@ -1740,7 +1770,7 @@ function doLog(type, side, num){
   }
   const cardEv = out.find(e=>e.type!=='goal' && !e.reason);
   reasonFor = cardEv ? {id:cardEv.id, until:now+3000} : null;
-  flash = {html, kind, undo:true, ids:out.map(e=>e.id), until:now+(cardEv?8000:4000)};
+  flash = {html, kind, undo:true, ids:out.map(e=>e.id), until:now+(cardEv?8000:5000), nameFor: num && isNum(num) && !playerName(g, side, num) ? {side, num} : null};
   sel = null; armed = null; mods = {pk:false, og:false}; redoSt = [];
   touchGame(g);
   renderLive();
@@ -1885,10 +1915,10 @@ const tBuf = {v:''};
 function tParse(v){ if(!v) return null; if(v.length<=2) return +v*60; const ss = +v.slice(-2), mm = +v.slice(0,-2); return ss>59 ? null : mm*60+ss; }
 function setTimeSheet(){
   const g = liveGame(); if(!g) return; const i = info(g); if(!i) return; tBuf.v = '';
-  const up = ui().clockUp && i.seg.k==='play', partMin = Math.round(i.seg.len/60);
-  const pre = up ? [0, 10, 20, g.cfg.halfLen] : [partMin, 10, 5, 1];
+  const up = ui().clockUp && (i.seg.k==='play' || !i.seg.ht), ht = i.seg.k==='break' && i.seg.ht;
+  const pre = up ? [0, 10, 20, g.cfg.halfLen] : ht ? [Math.round(i.seg.len/60), 10, 5, 1] : [g.cfg.halfLen, 20, 10, 5];
   openSheet(`<h3>⏱ Set the clock</h3>
-    <p class="mute" style="margin:0">${up ? 'Game time' : 'Time left'} now <b>${esc(($('#bigclock')||{}).textContent||'')}</b> · type the new time</p>
+    <p class="mute" style="margin:0">${up ? 'Game time' : ht ? 'Halftime left' : 'Time left in the half'} now <b>${esc(($('#bigclock')||{}).textContent||'')}</b> · type the new time</p>
     <div class="qpad tpad" data-up="${up?1:0}"><div class="qdisp"><span class="mute">Set to</span> <b id="tDisp">–:––</b></div>${['1','2','3','4','5','6','7','8','9','⌫','0','SET'].map(k=>`<button class="qk ${k==='SET'?'ok':''}" data-act="tKey" data-k="${k}">${k}</button>`).join('')}</div>
     <p class="mute" style="margin:0;font-size:13px">10 = 10:00 · 130 = 1:30 · 1045 = 10:45</p>
     <div class="adjg">${[...new Set(pre)].map(m=>`<button class="btn" data-act="tSet" data-t="${m*60}">${m}:00</button>`).join('')}</div>
@@ -1896,8 +1926,11 @@ function setTimeSheet(){
 }
 function setClockTo(t){
   const g = liveGame(); if(!g || t==null) return; const i = info(g); if(!i) return;
+  const hl = halfLeft(g, i);
   if(ui().clockUp && i.seg.k==='play'){ const d = t - i.played; if(i.el + d < 0){ toast('That is before this part started'); return; } g.clock.start -= d*1000; }
-  else g.clock.add += t - i.rem;
+  else if(hl==null) g.clock.add += t - i.rem;
+  else if(i.seg.k==='break'){ const nx = g.segs[g.clock.i+1]; if(nx && nx.k==='play') nx.len = Math.max(0, nx.len + t - hl); }
+  else g.clock.add += t - hl;
   touchGame(g); closeSheet(); renderClock(true); buzz([40]); toast('Clock set to ' + fmtMS(t));
 }
 function clockSheet(){
@@ -1996,6 +2029,7 @@ function liveMenu(){
     <button class="btn" data-act="pensFromLive">End game → penalty shootout</button>
     <div class="row2"><button class="btn" data-act="qStandings">📊 Standings</button><button class="btn" data-act="qSched">📅 Today</button></div>
     <button class="btn" data-act="quickToggle">${quickOn() ? 'Buttons: team buttons · switch to classic' : 'Buttons: classic · switch to team buttons'}</button>
+    <button class="btn" data-act="${liveCfg() && liveCfg().on ? 'liveQR' : 'liveOn'}">📺 Fans QR code</button>
     <button class="btn" data-act="edStart">✏️ Edit screen · move things around</button>
     <button class="btn" data-act="simpleToggle">${ui().simple ? 'Simple mode: ON · show everything' : 'Simple mode: OFF · hide extras'}</button>
     <button class="btn" data-act="goHomeLive">Home (game keeps running)</button>
@@ -2457,7 +2491,8 @@ function renderStandings(){
     <h1>Standings</h1>
     ${Ls.length>1 ? `<div class="pill">${Ls.map(x=>`<button class="${x.id===stdLg?'on':''}" data-act="stdLeague" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
     ${L ? `<section class="card"><h2>${esc(L.name)}</h2>${lgTableHTML(L)}</section>
-      <div class="row2"><button class="btn" data-act="lgOpen" data-id="${L.id}">Open league ›</button><button class="btn" data-act="stdPlayers" data-id="${L.id}">⚽ Top scorers</button></div>
+      ${topScorersHTML(L)}
+      <button class="btn" data-act="lgOpen" data-id="${L.id}">Open league ›</button>
       ${L.rules || L.rulesUrl ? `<button class="btn" data-act="rulesOpen" data-id="${L.id}">📜 League rules</button>` : ''}`
     : `<div class="card tblwrap"><table><thead><tr><th>#</th><th style="text-align:left">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>
       ${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="tn"><span class="sw" style="background:${r.t.color}"></span> ${esc(r.t.name)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF-r.GA}</td><td class="pts">${r.Pts}</td></tr>`).join('') || '<tr><td colspan="8" class="mute">No games yet.</td></tr>'}</tbody></table></div>`}
@@ -2822,6 +2857,9 @@ Object.assign(ES, {'⏱ Set the clock':'⏱ Cambiar el reloj','⏱ Set the clock
   'Clock':'Reloj','Period bar':'Barra del periodo','Teams':'Equipos','Messages':'Mensajes','Extra buttons':'Botones extra','Redo':'Rehacer','Reset':'Restablecer','Done':'Listo',
   'Drag ↕ to move a part. 👁 hides it. Tap to show or hide:':'Arrastra ↕ para mover una parte. 👁 la oculta. Toca para mostrar u ocultar:','✏️ Edit the game screen':'✏️ Editar la pantalla del partido',
   '✏️ Edit screen · move things around':'✏️ Editar pantalla · mover cosas','Drag the parts of the game screen and see how it looks while you move them.':'Arrastra las partes de la pantalla del partido y mira cómo queda mientras las mueves.',
+  'Name (optional)':'Nombre (opcional)','+ Name':'+ Nombre','Name saved':'Nombre guardado','All players ›':'Todos los jugadores ›','Fans QR':'QR público','📺 Fans QR code':'📺 Código QR del público','Penalties':'Penales',
+  'Press back again to close the app':'Presiona atrás otra vez para cerrar la app','Press back again to leave the game screen · the clock keeps running':'Presiona atrás otra vez para salir del partido · el reloj sigue',
+  'WATER BREAK':'PAUSA DE HIDRATACIÓN','WATER BREAK · GET READY':'HIDRATACIÓN · PREPÁRATE','WATER BREAK · TIME TO RESTART':'HIDRATACIÓN · HORA DE REANUDAR',
   'Team color behind each side':'Color del equipo detrás de cada lado','➕ Player':'➕ Jugador','Big GOAL':'GOL grande','Names':'Nombres','Subs':'Cambios','Card counts':'Conteo de tarjetas','Team colors':'Colores de equipo','Running line':'Línea del reloj corrido','Kickoff ball':'Balón de saque','Message fans':'Mensaje al público','Voice':'Voz',
   'The other team kicks off the 2nd half. The team that kicks off first goes on the left of the game screen.':'El otro equipo saca en el 2º tiempo. El equipo que saca primero va a la izquierda de la pantalla del partido.'});
 function langWatch(){
@@ -3127,7 +3165,7 @@ function renderLeague(){
   const L = lgById(viewArg); if(!L){ if(view==='league') go('leagues'); return; }
   const tabs = [['table','📊 Table'],['players','⚽ Players'],['sched','📅 Schedule'],['teams','👕 Teams'],['po','🏆 Playoffs'],['edit','⚙️ Edit']];
   let body = '';
-  if(lgTab==='table') body = `<section class="card">${lgTableHTML(L)}</section>`;
+  if(lgTab==='table') body = `<section class="card">${lgTableHTML(L)}</section>${topScorersHTML(L)}`;
   if(lgTab==='players') body = plLeadersHTML(L);
   if(lgTab==='sched'){
     const grp = {}, key = fx => lgSchedBy==='week' ? lgWeek(fx.d) : lgRound(L,fx);
@@ -3456,6 +3494,11 @@ function plRoster(tk){
     <button class="btn" data-act="closeSheet">Close</button>`);
   phWire('lgLogo', u => { if(phSet('logo:'+tk, u)){ toast('Logo saved'); rerender(); plRoster(tk); } });
 }
+/* Top 5 scorers under the league table */
+function topScorersHTML(L){ const all = Object.values(plStats(L)), color = tk => plTeamColor(L, tk);
+  const sec = (title, f, fmt, n) => { const xs = all.filter(x=>f(x)>0).sort((a,b)=>f(b)-f(a) || a.num.localeCompare(b.num)).slice(0, n||10);
+    return `<section class="card"><h2>${title}</h2>${xs.length ? xs.map((x,i)=>`<button class="grow ldr" data-act="plOpen" data-tk="${esc(x.tk)}" data-n="${esc(x.num)}"><span class="rk">${i+1}</span>${avatar(x.tk, x.num, 34)}<span class="gm"><b>${esc(plName(x.tk,x.num) || numLabel(x.num))}</b><br><span class="mute" style="font-size:12px">${badge(x.team, color(x.tk), 12)} ${esc(x.team)}${plName(x.tk,x.num) ? ' · '+esc(numLabel(x.num)) : ''}</span></span><b class="lv">${fmt ? fmt(x) : f(x)}</b></button>`).join('') : '<p class="mute" style="margin:0">Nothing yet.</p>'}</section>`; };
+  return sec('⚽ Top scorers', x=>x.g, null, 5).replace(/<\/section>$/, `<button class="btn sm" data-act="stdPlayers" data-id="${L.id}">All players ›</button></section>`); }
 /* League "Players" tab: leaders. */
 function plLeadersHTML(L){
   const all = Object.values(plStats(L)), color = tk => plTeamColor(L, tk);
@@ -3591,7 +3634,10 @@ const ACT = {
   undo: undo,
   redo: () => redo(),
   qPlus: el => { sel = null; quickPick('any', el.dataset.side, ''); },
-  qAny: el => { closeSheet(); doLog(el.dataset.type, el.dataset.side, el.dataset.n); },
+  qAny: el => { const nm = ($('#qName')||{}).value; closeSheet(); if(nm && nm.trim() && nm.trim()!==playerName(liveGame(), el.dataset.side, el.dataset.n)) setPName(liveGame(), el.dataset.side, el.dataset.n, nm); doLog(el.dataset.type, el.dataset.side, el.dataset.n); },
+  nameAdd: () => { const g = liveGame(), f = flash && flash.nameFor; if(!g || !f) return; sheetCtx = {nm:f};
+    openSheet(`<h3>Name for ${esc(numLabel(f.num))} · ${esc(teamOf(g, f.side).name)}</h3>${qNameHTML(playerName(g, f.side, f.num))}<div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="nameSave">Save</button></div>`); setTimeout(()=>{ const i = $('#qName'); if(i) i.focus(); }, 60); },
+  nameSave: () => { const g = liveGame(), f = sheetCtx && sheetCtx.nm, v = ($('#qName')||{}).value; if(g && f && v && v.trim()){ setPName(g, f.side, f.num, v); if(flash) flash.nameFor = null; toast('Name saved'); } closeSheet(); renderLive(); },
   edStart: () => edStart(),
   edDone: () => edDone(),
   edReset: () => { const u = ui(); u.order = [...UI_DEF.order]; u.hide = []; applyUI(); touchMeta(); renderLive(); toast('Back to normal'); },
@@ -3757,6 +3803,7 @@ document.addEventListener('click', e=>{
   const c = e.target.closest('[data-chip]');
   if(c){ if(longFired){ longFired = false; return; } const side = c.dataset.chip, num = c.dataset.num;
     if(armed){ doLog(armed, side, num); return; }
+    if(quickOn()){ sel = null; anyStep(liveGame(), side, num); return; }   // team buttons: tap #3 → Goal / Yellow / Red for #3
     sel = (sel && sel.side===side && sel.num===num) ? null : {side, num}; flash = null; renderLive(); return; }
   if(e.target.closest('[data-score],.clockWrap') && !e.target.closest('.koTag')){ clearTimeout(pressT); if(longFired){ longFired = false; return; } }
   const a = e.target.closest('[data-act]'); if(!a) return;
@@ -3765,7 +3812,7 @@ document.addEventListener('click', e=>{
 });
 /* tap counter (this phone only): shows which game buttons you use most, so they can be made faster */
 function tapCount(k){ try{ const t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); t[k] = (t[k]||0) + 1; localStorage.setItem('rml-taps', JSON.stringify(t)); }catch(e){} }
-const TAPN = {redo:'Redo', qPlus:'+ (player)', qAny:'Goal/card from +', 'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
+const TAPN = {nameAdd:'+ Name', nameSave:'Save name', liveQR:'Fans QR', liveOn:'Fans QR (turn on)', redo:'Redo', qPlus:'+ (player)', qAny:'Goal/card from +', 'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
 function tapsHTML(){ let t = {}; try{ t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); }catch(e){}
   const top = Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,8);
   return top.length ? `<div class="tapl">${top.map(([k,n])=>`<span>${esc(TAPN[k]||k)}</span><span>${n}</span>`).join('')}</div>` : '<p class="mute" style="margin:0;font-size:13px">Nothing yet. Taps during games are counted here.</p>'; }
@@ -3820,6 +3867,7 @@ setInterval(()=>{
 mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); applyUI(); setTimeout(()=>{ try{ liveIdle(true); }catch(e){} }, 4000);
 if(/^#cfg=/.test(location.hash)){ const code = location.hash.slice(5); history.replaceState(null, '', location.pathname + location.search); setTimeout(()=>cfgOffer(code), 600); }
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
+navInit();
 if(liveGame()) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go('home');
 /* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
 function autoOpenCheck(){
