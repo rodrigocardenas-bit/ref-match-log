@@ -316,6 +316,18 @@ td.pts{font:800 18px var(--f-num)}
 button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="sporty"]{font-family:'Oswald',sans-serif} button[data-font="modern"]{font-family:'Poppins',sans-serif} button[data-font="clear"]{font-family:'Atkinson Hyperlegible',sans-serif}
 .qrow{display:grid;grid-template-columns:minmax(0,1fr) 46px 10px 46px minmax(0,1fr);gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .qn{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .qin{width:46px;text-align:center;font:800 20px var(--f-num);padding:6px 2px} .qg{text-align:center;font:800 20px var(--f-num)}
+.porh{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap} .porh>b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)} .porh>.mute{flex:1;font-size:13px}
+.por{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.pom{display:flex;flex-direction:column;background:var(--panel-solid);border:1px solid var(--line);border-radius:14px;padding:2px 12px 8px;text-align:left;width:100%;color:var(--fg)}
+.pos{display:flex;align-items:center;gap:8px;padding:9px 0;font-size:17px} .pos+.pos{border-top:1px solid var(--line)}
+.pos .sd{min-width:26px;height:26px;border-radius:7px;background:var(--panel);display:inline-flex;align-items:center;justify-content:center;font:800 14px var(--f-num);color:var(--mute)}
+.pos .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pos .sc{font:800 22px var(--f-num)} .pos .sc small{font-size:11px;color:var(--mute)}
+.pos.w .nm,.pos.w .sc{color:var(--goal)} .pos.l{opacity:.5}
+.pow{font-size:13px;color:var(--acc);padding-top:2px} .pot{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding-top:8px}
+.champ{padding:12px;border-radius:12px;background:rgba(250,204,21,.15);color:var(--yel);display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.champ .chl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase} .champ .chn{font:800 22px var(--f-ui);display:flex;align-items:center;gap:8px}
+.brk2{display:flex;gap:12px;overflow-x:auto;padding:6px 0;scroll-snap-type:x mandatory} .bcol2{display:flex;flex-direction:column;justify-content:space-around;gap:12px;flex:0 0 250px;scroll-snap-align:start}
+.seedline{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;border-top:2px dashed var(--line);padding-top:8px;margin-top:4px} .sdn{font:800 18px var(--f-num);min-width:24px;text-align:center;color:var(--mute)}
 .cantmini{font-size:12px;color:#ffb3b3;margin:-2px 0 2px 6px} .hero+.cantmini{margin:2px 0 0;font-size:14px;font-weight:700}
 .lgr{font-size:13px;border-top:1px solid var(--line);padding-top:6px} .lgtabs{margin:4px 0}
 .pill button{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;background:var(--panel)}
@@ -2640,7 +2652,7 @@ function langWatch(){
 const LG_TB = {pts:'Points', h2h:'Head-to-head points', h2hgd:'Head-to-head goal difference', h2hgf:'Head-to-head goals', gd:'Goal difference', gf:'Goals for', ga:'Fewer goals against', w:'Wins', fp:'Fair play (fewer cards)'};
 const LG_COLS = ['P','W','D','L','GF','GA','GD','Pts','PPG','Win%','CS','Home','Away','Form','Streak','Y','R','FP','Next'];
 const LG_COLHELP = {PPG:'points per game', 'Win%':'win percentage', CS:'clean sheets', Home:'home W-D-L', Away:'away W-D-L', Streak:'current run', Y:'yellow cards', R:'red cards', FP:'fair play points (FIFA: yellow −1, 2nd-yellow red −3, red −4)', Next:'next opponent'};
-let lgTab = 'table', lgPlan = null, lgSchedBy = 'round';
+let lgTab = 'table', lgPlan = null, lgSchedBy = 'round', lgPoView = 'rounds';
 function lgDefaults(L){
   L.c = Object.assign({w:3, d:1, l:0, pen:false, pw:2, pl:1, fmt:1, fields:['Field 1'], times:['15:00','17:00','19:00'], days:[0], start:'',
     tb:['pts','h2h','h2hgd','h2hgf','gd','gf','fp'], cols:['P','W','D','L','GF','GA','GD','Pts'], po:{on:true, bye:2, pairs:[[3,6],[4,5]], out:true, when:{}}, prefs:{}}, L.c||{});
@@ -2814,9 +2826,10 @@ function lgPlanHTML(L){
 }
 /* Keep the app's own schedule (home screen, "Start next game", spectators' day list) in step with the league. */
 function lgSync(L){
-  const ids = new Set(L.fx.map(f=>f.sid));
-  S.schedule = (S.schedule||[]).filter(f=>!(f.lg===L.id && !ids.has(f.id)));
-  for(const fx of L.fx){ if(!fx.d) continue; let f = S.schedule.find(x=>x.id===fx.sid);
+  const po = L.c && L.c.po && L.c.po.on && !L.arch ? lgPoRounds(L).flat().map(m=>lgPoFx(L, m)).filter(f=>f.d && f.A && f.B) : [];
+  const all = [...L.fx, ...po], ids = new Set(all.map(f=>f.sid));
+  S.schedule = (S.schedule||[]).filter(f=>!(f.lg===L.id && !ids.has(f.id) && !f.gameId));
+  for(const fx of all){ if(!fx.d) continue; let f = S.schedule.find(x=>x.id===fx.sid);
     if(!f){ f = {id:fx.sid, lg:L.id}; S.schedule.push(f); }
     Object.assign(f, {date:fx.d, time:fx.t||'', A:fx.A, B:fx.B}); }
   touchMeta();
@@ -2829,28 +2842,54 @@ const lgOrd = n => n + (['th','st','nd','rd'][(n%100-20)%10] || ['th','st','nd',
 /* Common playoff formats. Most pro leagues (FIFA style) have none: 1st is champion. */
 const LG_PO = [['none','No playoffs · 1st is champion', null], ['top4','Top 4 · semis 1v4, 2v3', [0, [[1,4],[2,3]]]], ['bye2','Top 2 bye · 3v6, 4v5', [2, [[3,6],[4,5]]]],
   ['top8','Top 8 · quarters 1v8, 2v7, 3v6, 4v5', [0, [[1,8],[2,7],[3,6],[4,5]]]], ['final','Final · 1st vs 2nd', [0, [[1,2]]]]];
-/* Bracket: first round = the pairs; then bye teams + winners, best seed plays worst, until a final. */
-function lgBracket(L){
-  const p = L.c.po, rows = lgTable(L).filter(r=>!lgLeft(r.name)), nm = s => rows[s-1] ? rows[s-1].name : '';
-  const seed = s => ({lab:lgOrd(s), name:nm(s), best:s});
-  const rounds = []; let entries = [];
-  const r1 = [...p.pairs].sort((a,b)=>Math.min(...a)-Math.min(...b)).map(([a,b])=>({id:'p'+a+'-'+b, a:seed(a), b:seed(b)}));
-  if(r1.length) rounds.push(r1);
-  entries = [...Array.from({length:p.bye},(_,i)=>seed(i+1)), ...r1.map(m=>({lab:'Winner '+m.a.best+'v'+m.b.best, name:'', best:Math.min(m.a.best, m.b.best)+.5, from:m.id}))].sort((a,b)=>a.best-b.best);
-  if(!r1.length && entries.length<2) return [];
-  while(entries.length>1){ const ms = [], nx = []; let e = [...entries];
-    if(e.length % 2) nx.push(e.shift());
-    for(let i=0;i<e.length/2;i++) ms.push({id:'r'+rounds.length+'-'+i, a:e[i], b:e[e.length-1-i]});
-    rounds.push(ms); entries = [...nx, ...ms.map(m=>({lab:'Winner', name:'', best:Math.min(m.a.best, m.b.best)+.5, from:m.id}))].sort((a,b)=>a.best-b.best); }
+/* ---------- Playoffs ----------
+   Seeds follow the table (or your own order once you move one). First round = the games you set (like 3v6, 4v5).
+   Re-seed (on): after each round the best seed left plays the lowest seed left, so 1st always gets the easiest opponent.
+   A playoff game's score comes from the game you ref (start it from the schedule) or one you type in. Ties: pick the penalty winner. */
+function lgSeeds(L){
+  const table = lgTable(L).filter(r=>!lgLeft(r.name)).map(r=>r.name), p = L.c.po;
+  if(p.seeds && p.seeds.length){ const keep = p.seeds.filter(n=>table.includes(n)); return [...keep, ...table.filter(n=>!keep.includes(n))]; }
+  return table;
+}
+const lgPoSpots = p => p.bye + p.pairs.reduce((n,q)=>n+q.length,0);
+function lgPoFx(L, m){ const w = (L.c.po.when||{})[m.id] || {}, r = (L.c.po.res||{})[m.id] || {}, id = 'po-'+L.id+'-'+m.id;
+  return {id, sid:id, d:w.d||'', t:w.t||'', f:w.f||'', A:m.a.name||'', B:m.b.name||'', sa:r.sa??null, sb:r.sb??null, pw:r.pw||'', po:1}; }
+function lgPoRounds(L){
+  const p = L.c.po, seeds = lgSeeds(L), S_ = n => ({seed:n, name:seeds[n-1]||''});
+  const decide = m => { if(!m.a.name || !m.b.name) return; const r = lgResult(lgPoFx(L, m)); m.r = r; if(!r || r.live) return;
+    const w = r.a>r.b ? 'A' : r.a<r.b ? 'B' : r.pw; if(!w) return; m.w = w; m.win = w==='A' ? m.a : m.b; m.lose = w==='A' ? m.b : m.a; };
+  const rounds = [], r1 = [...p.pairs].sort((x,y)=>Math.min(...x)-Math.min(...y)).map(q=>({id:'p'+q[0]+'-'+q[1], a:S_(q[0]), b:S_(q[1])}));
+  r1.forEach(decide); if(r1.length) rounds.push(r1);
+  let ent = [...Array.from({length:p.bye},(_,i)=>S_(i+1)), ...r1.map(m=>m.win ? {...m.win} : {from:m.id, best:Math.min(m.a.seed, m.b.seed)+.5, lab:`Winner ${m.a.seed} v ${m.b.seed}`})];
+  if(!r1.length && ent.length<2) return [];
+  while(ent.length>1){
+    ent.sort((x,y)=>(x.seed||x.best)-(y.seed||y.best)); const n = ent.length, ms = [], nx = [];
+    if(n % 2){ nx.push(ent.shift()); }
+    const e = ent, k = e.length;
+    if(p.reseed!==false) e.forEach((x,j)=>{ if(!x.seed){ const rank = k-1-j; x.lab = rank===0 ? 'Lowest seed left' : rank===1 ? '2nd-lowest seed left' : `${rank+1}th-lowest seed left`; } });
+    for(let i=0;i<k/2;i++) ms.push({id:'r'+rounds.length+'-'+i, a:e[i], b:e[k-1-i]});
+    ms.forEach(decide); rounds.push(ms);
+    ent = [...nx, ...ms.map(m=>m.win ? {...m.win} : {from:m.id, best:Math.min(m.a.seed||m.a.best, m.b.seed||m.b.best)+.5, lab:'Winner'})];
+  }
+  const fin = rounds[rounds.length-1], semi = rounds[rounds.length-2];
+  if(p.third && fin && fin.length===1 && semi && semi.length===2){ const t3 = {id:'third', third:1, a:semi[0].lose ? {...semi[0].lose} : {lab:'Loser of semifinal 1'}, b:semi[1].lose ? {...semi[1].lose} : {lab:'Loser of semifinal 2'}}; decide(t3); fin.push(t3); }
   return rounds;
 }
-function lgRoundName(rounds, i, L){ const n = rounds[i].length, last = rounds.length-1;
+function lgRoundName(rounds, i, L){ const n = rounds[i].filter(m=>!m.third).length, last = rounds.length-1;
   return i===last ? 'Final' : i===last-1 ? 'Semifinals' : i===last-2 && n===4 ? 'Quarterfinals' : i===0 && L.c.po.bye ? 'Play-in' : 'Round '+(i+1); }
-function lgBracketHTML(L){
-  const R = lgBracket(L), w = L.c.po.when || {}; if(!R.length) return '<p class="mute" style="margin:0">No playoffs: the team in 1st is champion.</p>';
-  const side = x => `<div class="bs">${x.from ? `<span class="mute">${esc(x.lab)}</span>` : `<b>${esc(x.lab)}</b> ${esc(x.name||'—')}`}</div>`;
-  return `<div class="brk">${R.map((ms,i)=>`<div class="bcol"><div class="bh">${lgRoundName(R,i,L)}</div>${ms.map(m=>{ const t = w[m.id]||{};
-    return `<button class="bm" data-act="lgPoWhen" data-id="${m.id}">${side(m.a)}${side(m.b)}<div class="bw">${t.d||t.t||t.f ? esc([t.d?fmtDate(t.d):'', t.t?fmt12(t.t):'', t.f||''].filter(Boolean).join(' · ')) : '+ time / place'}</div></button>`; }).join('')}</div>`).join('')}</div>`;
+function lgPoSide(L, m, s){ const x = m[s], won = m.w===s.toUpperCase(), lost = !!m.w && !won, sc = m.r ? (s==='a' ? m.r.a : m.r.b) : '';
+  const col = x.name ? (L.teams.find(t=>lgKey(t.name)===lgKey(x.name))||{}).color : '';
+  return `<div class="pos ${won?'w':''} ${lost?'l':''}"><span class="sd">${x.seed||'?'}</span>${x.name ? `${badge(x.name, col, 18)}<span class="nm">${esc(x.name)}</span>` : `<span class="nm mute">${esc(x.lab||'—')}</span>`}<b class="sc">${sc}${won && m.r && m.r.a===m.r.b ? '<small> pens</small>' : ''}${won?' ✓':''}</b></div>`; }
+function lgPoCard(L, m){ const w = (L.c.po.when||{})[m.id] || {};
+  return `<button class="pom" data-act="lgPoWhen" data-id="${m.id}">${m.third?'<div class="pot">3rd place</div>':''}${lgPoSide(L,m,'a')}${lgPoSide(L,m,'b')}
+    <div class="pow">${w.d||w.t||w.f ? esc([w.d?fmtDate(w.d):'', w.t?fmt12(w.t):'', w.f||''].filter(Boolean).join(' · ')) : '＋ Day, time, place'}${m.r && m.r.live ? ' · <span class="tag live">Live</span>' : ''}</div></button>`; }
+function lgPoHTML(L){
+  const R = lgPoRounds(L); if(!R.length) return '<p class="mute" style="margin:0">No playoffs: the team in 1st is champion.</p>';
+  const fin = R[R.length-1].find(m=>!m.third), champ = fin && fin.win;
+  const top = champ ? `<div class="champ"><span class="chl">🏆 Champion</span><span class="chn">${badge(champ.name, (L.teams.find(t=>lgKey(t.name)===lgKey(champ.name))||{}).color, 24)} ${esc(champ.name)}</span></div>` : '';
+  if(lgPoView==='bracket') return top + `<p class="mute" style="margin:6px 0 0;font-size:12px">Swipe ← → to see each round.</p><div class="brk2">${R.map((ms,i)=>`<div class="bcol2"><div class="bh">${lgRoundName(R,i,L)}</div>${ms.map(m=>lgPoCard(L,m)).join('')}</div>`).join('')}</div>`;
+  return top + R.map((ms,i)=>{ const ds = [...new Set(ms.map(m=>((L.c.po.when||{})[m.id]||{}).d).filter(Boolean))];
+    return `<div class="por"><div class="porh"><b>${lgRoundName(R,i,L)}</b><span class="mute">${ds.map(d=>esc(fmtDate(d))).join(', ')}</span><button class="btn sm" data-act="lgPoRoundDate" data-r="${i}">📅 Date</button></div>${ms.map(m=>lgPoCard(L,m)).join('')}</div>`; }).join('');
 }
 /* ---------- Screens ---------- */
 function renderLeagues(){
@@ -2888,6 +2927,7 @@ function renderLeague(){
     else for(const fx of lgFxSort(L.fx)){ const k = key(fx); (grp[k] = grp[k]||[]).push(fx); }
     body = `<div class="pill">${[['round','By round'],['week','By week'],['team','By team'],['quick','✏️ Quick scores']].map(([k,n])=>`<button class="${lgSchedBy===k?'on':''}" data-act="lgSchedBy" data-k="${k}">${n}</button>`).join('')}</div>
       ${Object.entries(grp).map(([k,fs])=>`<section class="card"><h2>${esc(k)}${lgSchedBy==='round' && fs[0] && fs[0].r && fs[0].d ? ' · '+esc(fmtDate(fs[0].d)) : ''}${lgSchedBy==='team' ? ` · ${fs.length} match${fs.length===1?'':'es'}` : ''}</h2>${fs.map(fx=>lgFxRow(L,fx)).join('') || '<p class="mute" style="margin:0">No matches.</p>'}</section>`).join('') || '<p class="mute">No matches yet. Add one, or make a smart schedule.</p>'}
+      ${L.c.po.on ? (()=>{ const pm = lgPoRounds(L).flat().filter(m=>((L.c.po.when||{})[m.id]||{}).d); return pm.length ? `<section class="card"><h2>🏆 Playoffs</h2>${pm.map(m=>lgPoCard(L,m)).join('')}</section>` : ''; })() : ''}
       <div class="row2"><button class="btn" data-act="lgFxEdit">+ Add match</button><button class="btn pri" data-act="lgPlan">🧠 Smart schedule</button></div>${lgPlanHTML(L)}
       <p class="mute" style="margin:0;font-size:12px">Only you see this screen. Spectators see today's games and the table.</p>`;
   } }
@@ -2896,16 +2936,22 @@ function renderLeague(){
       <label class="f">Add teams (one per line)<textarea id="lgAddT" rows="3" placeholder="Muck City&#10;SNM"></textarea></label><button class="btn" data-act="lgAddTeams">Add teams</button>
       <p class="mute" style="margin:0;font-size:12px">Players: photo, number, name. When you ref this team, tapping a number fills in the name, and goals count per player.</p></section>${plCoachesHTML(L)}`;
   if(lgTab==='po'){ const p = L.c.po, cur = (LG_PO.find(([k,,v])=>v ? p.on && v[0]===p.bye && JSON.stringify(v[1])===JSON.stringify(p.pairs) : !p.on)||['custom'])[0];
-    body = `<section class="card"><h2>Bracket · if the season ended now</h2>${p.on ? lgBracketHTML(L) : '<p class="mute" style="margin:0">No playoffs: the team in 1st is champion.</p>'}
-      <p class="mute" style="margin:0;font-size:12px">Tap a game to set its day, time and place.</p></section>
+    const seeds = lgSeeds(L), spots = lgPoSpots(p), col = nm => (L.teams.find(t=>lgKey(t.name)===lgKey(nm))||{}).color;
+    body = `<section class="card"><div class="porh"><h2 style="margin:0">Playoffs</h2>${p.on ? `<div class="pill">${[['rounds','Rounds'],['bracket','Bracket']].map(([k,n])=>`<button class="${lgPoView===k?'on':''}" data-act="lgPoView" data-k="${k}">${n}</button>`).join('')}</div>` : ''}</div>
+      ${p.on ? lgPoHTML(L) : '<p class="mute" style="margin:0">No playoffs: the team in 1st is champion.</p>'}
+      ${p.on ? '<p class="mute" style="margin:0;font-size:12px">Tap a game to set its day, time and place, type a score, or ref it. Until the season ends, teams follow the table.</p>' : ''}</section>
+      ${p.on ? `<section class="card"><h2>Seeds</h2>${seeds.map((nm,i)=>`${i===spots?'<div class="seedline">Not in the playoffs</div>':''}<div class="grow"><span class="sdn">${i+1}</span>${badge(nm, col(nm), 22)}<span class="gm">${esc(nm)}</span><button class="btn sm" data-act="lgPoSeed" data-i="${i}" data-d="-1" aria-label="Move up">▲</button><button class="btn sm" data-act="lgPoSeed" data-i="${i}" data-d="1" aria-label="Move down">▼</button></div>`).join('')}
+        ${p.seeds ? '<button class="btn" data-act="lgPoSeedReset">Use the table order again</button>' : '<p class="mute" style="margin:0;font-size:12px">Seeds follow the table. Move a team with ▲▼ to set your own order.</p>'}</section>` : ''}
       <section class="card"><h2>Format</h2>
       ${LG_PO.map(([k,n])=>`<button class="grow ${cur===k?'pon':''}" data-act="lgPoPick" data-k="${k}"><span class="gm">${esc(n)}</span>${cur===k?'✓':''}</button>`).join('')}
       <details ${cur==='custom'?'open':''}><summary>Custom</summary>
       <label class="f">Teams with a bye (top of table)<div class="pill">${[0,1,2,3,4].map(n=>`<button class="${p.bye===n?'on':''}" data-act="lgPoBye" data-n="${n}">${n}</button>`).join('')}</div></label>
-      <label class="f">Games (places)<input id="poPairs" value="${esc(p.pairs.map(q=>q.join('-')).join(', '))}" placeholder="3-6, 4-5"></label>
+      <label class="f">First-round games (places)<input id="poPairs" value="${esc(p.pairs.map(q=>q.join('-')).join(', '))}" placeholder="3-6, 4-5"></label>
       <button class="btn" data-act="lgPoSave">Save custom</button></details>
+      <button class="grow" data-act="lgPoReseed"><span class="gm">1st plays the lowest seed left<br><span class="mute" style="font-size:12px">Re-seed after each round</span></span>${p.reseed!==false?'✓ On':'Off'}</button>
+      <button class="grow" data-act="lgPoThird"><span class="gm">3rd-place game</span>${p.third?'✓ On':'Off'}</button>
       <button class="grow" data-act="lgPoOut"><span class="gm">Mark teams that can't make the playoffs <span class="zk zout"></span></span>${p.out!==false?'✓ On':'Off'}</button>
-      <p class="mute" style="margin:0;font-size:12px">"Can't make it" counts only the matches in your schedule. Add the rest of the season's matches so it's right.</p></section>`; }
+      <p class="mute" style="margin:0;font-size:12px">Ties in the playoffs go to penalties. "Can't make it" counts only the matches in your schedule.</p></section>`; }
   if(lgTab==='edit'){ const c = L.c;
     body = `<section class="card"><h2>Tiebreakers (top counts first)</h2><div id="tbList">${c.tb.map((k,i)=>`<div class="grow tbi" draggable="true" data-i="${i}"><span class="gm">${i+1} · ${LG_TB[k]}</span><button class="btn sm" data-act="lgTbMove" data-i="${i}" data-d="-1" aria-label="Move up">▲</button><button class="btn sm" data-act="lgTbMove" data-i="${i}" data-d="1" aria-label="Move down">▼</button><button class="btn sm" data-act="lgTbDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
       <div class="pill">${Object.keys(LG_TB).filter(k=>!c.tb.includes(k)).map(k=>`<button data-act="lgTbAdd" data-k="${k}">+ ${LG_TB[k]}</button>`).join('')}<button data-act="lgTbFifa">FIFA order</button></div>
@@ -3048,15 +3094,41 @@ const LG_ACT = {
     if(v) Object.assign(L.c.po, {on:true, bye:v[0], pairs:JSON.parse(JSON.stringify(v[1]))}); else L.c.po.on = false; touchMeta(); rerender(); liveIdle(true); },
   lgPoBye: el => { const L = curLg(); L.c.po.bye = +el.dataset.n; L.c.po.on = true; touchMeta(); rerender(); liveIdle(true); },
   lgPoOut: () => { const L = curLg(); L.c.po.out = L.c.po.out===false; touchMeta(); rerender(); liveIdle(true); },
-  lgPoWhen: el => { const L = curLg(), t = L.c.po.when[el.dataset.id] || {};
-    openSheet(`<h3>Playoff game</h3><div class="row2"><label class="f">Date<input type="date" id="pwD" value="${esc(t.d||'')}"></label><label class="f">Time<input type="time" id="pwT" value="${esc(t.t||'')}"></label></div>
-      <label class="f">Place<input id="pwF" value="${esc(t.f||'')}" placeholder="${esc(L.c.fields[0]||'Field 1')}"></label>
-      <button class="btn pri" data-act="lgPoWhenSave" data-id="${esc(el.dataset.id)}">Save</button><button class="btn" data-act="closeSheet">Cancel</button>`); },
-  lgPoWhenSave: el => { const L = curLg(); L.c.po.when[el.dataset.id] = {d:$('#pwD').value, t:$('#pwT').value, f:($('#pwF').value||'').trim().slice(0,40)}; touchMeta(); closeSheet(); rerender(); },
+  lgPoWhen: el => { const L = curLg(), id = el.dataset.id, m = lgPoRounds(L).flat().find(x=>x.id===id); if(!m) return;
+    const w = (L.c.po.when||{})[id] || {}, r = (L.c.po.res||{})[id] || {}, known = m.a.name && m.b.name, g = known && lgGame(lgPoFx(L, m)), gr = g && lgResult(lgPoFx(L, m));
+    const nmA = m.a.name || m.a.lab, nmB = m.b.name || m.b.lab;
+    openSheet(`<h3>${m.third?'3rd place · ':''}${esc(nmA)} vs ${esc(nmB)}</h3>
+      <div class="row2"><label class="f">Date<input type="date" id="pwD" value="${esc(w.d||'')}"></label><label class="f">Time<input type="time" id="pwT" value="${esc(w.t||'')}"></label></div>
+      <label class="f">Place<input id="pwF" value="${esc(w.f||'')}" placeholder="${esc(L.c.fields[0]||'Field 1')}" maxlength="40"></label>
+      ${!known ? '<p class="mute" style="margin:0">The teams fill in when the earlier games are decided.</p>' : gr ? `<p class="mute" style="margin:0">Score ${gr.a}–${gr.b} comes from the game you reffed.</p>`
+        : `<div class="row2"><label class="f">${esc(m.a.name)}<input type="number" inputmode="numeric" id="pwA" min="0" value="${r.sa??''}"></label><label class="f">${esc(m.b.name)}<input type="number" inputmode="numeric" id="pwB" min="0" value="${r.sb??''}"></label></div>
+        <label class="f">If tied, who won on penalties<select id="pwP"><option value="">—</option><option value="A" ${r.pw==='A'?'selected':''}>${esc(m.a.name)}</option><option value="B" ${r.pw==='B'?'selected':''}>${esc(m.b.name)}</option></select></label>`}
+      <button class="btn pri" data-act="lgPoWhenSave" data-id="${esc(id)}">Save</button>
+      ${known && !gr ? `<button class="btn" data-act="lgPoRef" data-id="${esc(id)}">▶ Ref this game</button>` : ''}
+      <button class="btn" data-act="closeSheet">Cancel</button>`); },
+  lgPoWhenSave: el => { const L = curLg(), p = L.c.po, id = el.dataset.id; p.when = p.when || {}; p.res = p.res || {};
+    p.when[id] = {d:$('#pwD').value, t:$('#pwT').value, f:($('#pwF').value||'').trim().slice(0,40)};
+    if($('#pwA')){ const a = $('#pwA').value, b = $('#pwB').value; if(a==='' && b==='') delete p.res[id]; else p.res[id] = {sa:Math.max(0, +a||0), sb:Math.max(0, +b||0), pw:$('#pwP').value}; }
+    lgSync(L); closeSheet(); rerender(); liveIdle(true); },
+  lgPoRef: el => { const L = curLg(); lgSync(L); const f = S.schedule.find(x=>x.id==='po-'+L.id+'-'+el.dataset.id);
+    if(!f){ toast('Set the day first'); return; } closeSheet(); draft = null; newDraft(); fillFromFixture(f); draft.league = L.id; go('setup'); },
+  lgPoRoundDate: el => { const L = curLg(), R = lgPoRounds(L)[+el.dataset.r]; if(!R) return; const w0 = ((L.c.po.when||{})[R[0].id]) || {};
+    openSheet(`<h3>Day for this round</h3><label class="f">Date<input type="date" id="prD" value="${esc(w0.d || nextGameDay())}"></label>
+      <p class="mute" style="margin:0">Games get your league times in order (${esc(L.c.times.map(fmt12).join(', ') || 'none set')}) on ${esc(L.c.fields.join(', '))}. Change any game by tapping it.</p>
+      <button class="btn pri" data-act="lgPoRoundSave" data-r="${el.dataset.r}">Save</button><button class="btn" data-act="closeSheet">Cancel</button>`); },
+  lgPoRoundSave: el => { const L = curLg(), p = L.c.po, R = lgPoRounds(L)[+el.dataset.r], d = $('#prD').value; if(!R || !d) return; p.when = p.when || {};
+    const slots = []; for(const t of (L.c.times.length ? L.c.times : [''])) for(const f of (L.c.fields.length ? L.c.fields : ['Field 1'])) slots.push({t, f});
+    R.forEach((m,j)=>{ const s = slots[j] || slots[slots.length-1]; p.when[m.id] = {...(p.when[m.id]||{}), d, t:s.t, f:s.f}; });
+    lgSync(L); closeSheet(); toast('Round day saved'); rerender(); },
+  lgPoView: el => { lgPoView = el.dataset.k; rerender(); },
+  lgPoSeed: el => { const L = curLg(), s = lgSeeds(L), i = +el.dataset.i, j = i + +el.dataset.d; if(j<0 || j>=s.length) return; [s[i], s[j]] = [s[j], s[i]]; L.c.po.seeds = s; lgSync(L); rerender(); },
+  lgPoSeedReset: () => { const L = curLg(); delete L.c.po.seeds; lgSync(L); rerender(); },
+  lgPoReseed: () => { const L = curLg(); L.c.po.reseed = L.c.po.reseed===false; lgSync(L); rerender(); },
+  lgPoThird: () => { const L = curLg(); L.c.po.third = !L.c.po.third; lgSync(L); rerender(); },
   lgQuickSave: () => { const L = curLg(); if(!L) return; let n = 0;
     document.querySelectorAll('.qin').forEach(i=>{ const fx = L.fx.find(f=>f.id===i.dataset.id); if(!fx) return; const v = i.value.trim(); const k = i.dataset.s==='a' ? 'sa' : 'sb'; const nv = v==='' ? null : Math.max(0, parseInt(v)||0); if(fx[k]!==nv){ fx[k] = nv; n++; } });
     for(const fx of L.fx) if((fx.sa==null) !== (fx.sb==null)){ if(fx.sa==null) fx.sa = 0; else fx.sb = 0; }
-    touchMeta(); toast(n ? 'Scores saved' : 'Nothing changed'); rerender(); liveIdle(true); },
+    lgSync(L); toast(n ? 'Scores saved' : 'Nothing changed'); rerender(); liveIdle(true); },
   lgSchedBy: el => { lgSchedBy = el.dataset.k; rerender(); },
   lgDay: el => { const L = curLg(), i = +el.dataset.i, d = L.c.days; L.c.days = d.includes(i) ? (d.length>1 ? d.filter(x=>x!==i) : d) : [...d, i].sort(); touchMeta(); el.classList.toggle('on', L.c.days.includes(i)); },
   lgTbDel: el => { const L = curLg(); if(L.c.tb.length>1) L.c.tb.splice(+el.dataset.i, 1); touchMeta(); rerender(); },
