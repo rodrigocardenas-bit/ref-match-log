@@ -331,7 +331,14 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
 .qact{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin:6px 0 2px}
 .qa{height:52px;border-radius:12px;font:800 16px var(--f-num);letter-spacing:.04em;color:#111;border:2px solid rgba(0,0,0,.25)} .qa.goal{grid-column:1/-1;height:76px;font-size:26px} .qa.red{color:#fff}
 .qa.goal{background:var(--goal)} .qa.yellow{background:#facc15} .qa.red{background:#ef4444} .qa:active{transform:scale(.96)}
-.teams.quick .chips{display:none}
+.teams.quick .chip.add{display:none}
+.teams.quick .thead{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation} .teams.quick .thead:active{filter:brightness(1.3)}
+.clockWrap{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+:root[data-hide~="names"] .chip .pn{display:none} :root[data-hide~="names"] .chip.hasname .cn{font-size:min(36px,8.6vw)}
+:root[data-hide~="goal"] .qa.goal{display:none} :root[data-hide~="goal"] .teams.quick .tscore::after{content:'+';font-size:20px;opacity:.75;margin-left:2px;vertical-align:top}
+:root[data-hide~="log"] #v-live .loghead,:root[data-hide~="log"] #v-live .log{display:none}
+.layrow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)} .layrow b{flex:1;font-size:15px} .layrow .btn{flex:none;width:54px;min-height:44px;padding:0}
+.tapl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px} .tapl span:nth-child(even){font-weight:800;text-align:right}
 .qph{background:var(--cb);color:var(--cf);padding:8px 12px;border-radius:10px;margin:0}
 .qpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:44vh;overflow:auto}
 .qnum{height:62px;border-radius:12px;background:var(--cb);color:var(--cf);font:800 24px var(--f-num);display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.2)}
@@ -442,7 +449,7 @@ const COLORS = [
 const DEF = {halfLen:40, breakAt:20, breakLen:5, htLen:15, win:3, draw:1, loss:0, yellowLimit:3,
   reasons:['No shin guards','Equipment','Foul','Dissent','Unsporting','Fighting','Bad language','Handball','Other'], vibrate:true, timeline2:false, reportStyle:'full', lastReason:'', fineY:0, fineR:50, fineR2:25, fineOff:[], fineOn:[], subLimit:6};
 
-const UI_DEF = {font:'classic', simple:false, lang:'en', theme:'dark', size:'m', acc:'green', h24:false, hold:1, clockUp:false, leftHand:false, logOld:false, hide:[]};
+const UI_DEF = {font:'classic', simple:false, lang:'en', theme:'dark', size:'m', acc:'green', h24:false, hold:1, clockUp:false, leftHand:false, logOld:false, hide:[], order:['clock','teams','buttons','log']};
 /* Fonts: Classic is built in; the others load the first time they are picked (then work offline). */
 const FONTS = [['classic','Classic',''], ['rounded','Rounded','Nunito:wght@400;600;700;800'], ['sporty','Sporty','Oswald:wght@500;600;700&family=Roboto:wght@400;500;700'],
   ['modern','Modern','Poppins:wght@400;500;600;700;800'], ['clear','Easy to read','Atkinson+Hyperlegible:wght@400;700']];
@@ -1375,7 +1382,9 @@ function quickPick(type, side, evId){
   clearTimeout(quickPick.t); qBuf.v = ''; clearTimeout(qBuf.t); const g = liveGame(); if(!g) return; const t = teamOf(g, side), k = teamKey(g, side), st = savedTeam(k);
   const cnt = {}, yel = {}; for(const e of g.events) if(e.side===side && e.num){ if(e.type==='goal' && !e.og) cnt[e.num] = (cnt[e.num]||0) + 1; if(e.type==='yellow') yel[e.num] = (yel[e.num]||0) + 1; }
   const first = type==='goal' ? cnt : yel;   // goals: today's scorers first · cards: players already on a yellow first
-  const nums = [...new Set([...numbersFor(g, side), ...Object.keys((st && st.players) || {})])].sort((a,b)=>(first[b]||0)-(first[a]||0) || sortNums(a,b));
+  const fq = numFreq(k);   // remembered from earlier games: most used numbers first
+  const nums = [...new Set([...numbersFor(g, side), ...Object.keys((st && st.players) || {}), ...Object.keys(fq)])].filter(n=>!((g.hidden && g.hidden[side]) || []).includes(n))
+    .sort((a,b)=>(first[b]||0)-(first[a]||0) || (fq[b]||0)-(fq[a]||0) || sortNums(a,b)).slice(0, 12);
   const head = type==='goal' ? (mods.og ? '⚽ Own goal' : '⚽ Goal') : type==='yellow' ? '🟨 Yellow' : '🟥 Red';
   openSheet(`<h3 class="qph" style="--cb:${t.color};--cf:${textOn(t.color)}">${head} · ${esc(t.name)}</h3>
     <p class="mute" style="margin:0">${evId ? 'Saved. Tap the player if you know him.' : 'Which player?'}</p>
@@ -1384,6 +1393,9 @@ function quickPick(type, side, evId){
     <button class="btn" data-act="${evId ? 'closeSheet' : 'qNoNum'}" data-type="${type}" data-side="${side}">${evId ? 'Done' : 'No number'}</button>`);
   if(evId) quickPick.t = setTimeout(()=>{ const s = $('#sheet'), q = $('.qpick'); if(s && !s.hidden && q && q.dataset.ev===evId && !qBuf.v) closeSheet(); }, 8000);
 }
+function numFreq(key){ const f = {}; if(!key) return f;
+  for(const g of S.games||[]) for(const sd of ['A','B']) if(teamKey(g, sd)===key) for(const e of g.events||[]) if(e.side===sd && e.num && isNum(e.num) && (e.type==='goal' || e.type==='yellow' || e.type==='red')) f[e.num] = (f[e.num]||0) + 1;
+  return f; }
 const qBuf = {v:'', t:null};
 function qCommit(pad){ const v = qBuf.v; qBuf.v = ''; clearTimeout(qBuf.t); if(!v || !pad) return; quickSet(pad.dataset.type, pad.dataset.side, v, pad.dataset.ev); }
 function quickSet(type, side, n, evId){
@@ -1392,13 +1404,14 @@ function quickSet(type, side, n, evId){
   doLog(type, side, n);
 }
 function teamCol(g, side, sc){
-  const t = teamOf(g, side); const nums = numbersFor(g, side);
+  const t = teamOf(g, side), q = quickOn();
+  const nums = q ? numbersFor(g, side).filter(n=>{ const s = pStats(g, side, n); return s.goals || s.y || s.r; }) : numbersFor(g, side);
   return `<div class="tcol" style="--cb:${t.color};--cf:${textOn(t.color)}">
-    <div class="thead"><span class="tname">${esc(t.name)}</span>${koSide(g)===side ? `<button class="koTag" data-act="koSheet" aria-label="${esc(t.name)} kicks off this half. Tap to change" title="Kickoff">⚽</button>` : ''}<span class="tscore">${sc}</span></div>
+    <div class="thead" ${q ? `data-act="qAct" data-type="goal" data-side="${side}" data-score="${side}" role="button" aria-label="Goal ${esc(t.name)}. Hold to pick the player"` : ''}><span class="tname">${esc(t.name)}</span>${koSide(g)===side ? `<button class="koTag" data-act="koSheet" aria-label="${esc(t.name)} kicks off this half. Tap to change" title="Kickoff">⚽</button>` : ''}<span class="tscore">${sc}</span></div>
     ${quickOn() ? `<div class="qact"><button class="qa goal" data-act="qAct" data-type="goal" data-side="${side}">⚽ GOAL</button><button class="qa yellow" data-act="qAct" data-type="yellow" data-side="${side}" aria-label="Yellow card ${esc(t.name)}">YELLOW</button><button class="qa red" data-act="qAct" data-type="red" data-side="${side}" aria-label="Red card ${esc(t.name)}">RED</button></div>` : ''}
     ${subBtnHTML(g, side)}
     ${cardCountHTML(g, side)}
-    <div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}<button class="chip add ${nums.length?'':'wide'}" data-act="addPlayer" data-side="${side}" aria-label="Add a number to ${esc(t.name)}">${nums.length?'+':'+ Number'}</button></div></div>`;
+    ${q ? (nums.length ? `<div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}</div>` : '') : `<div class="chips">${nums.map(n=>chipHTML(g,side,n)).join('')}<button class="chip add ${nums.length?'':'wide'}" data-act="addPlayer" data-side="${side}" aria-label="Add a number to ${esc(t.name)}">${nums.length?'+':'+ Number'}</button></div>`}</div>`;
 }
 /* Sub counter: tap SUB in a team's bar each time that team subs; warns at the league limit (6). */
 const subCount = (g, side) => g.events.filter(e=>e.type==='sub' && e.side===side).length;
@@ -1466,22 +1479,26 @@ function renderLive(){
     <div class="top"><button class="iconBtn" data-act="liveMenu" aria-label="Menu">☰</button>
       <div class="tod"><span id="tod"></span><button class="perBtn" id="period" data-act="clockSheet" aria-label="Change period"></button></div>
       <button class="pauseBtn" id="pauseBtn" data-act="pause">PAUSE</button><button class="plusBtn" data-act="plus1" aria-label="Add one minute">+1</button></div>
-    <button class="clockWrap" data-act="clockSheet" aria-label="Adjust clock"><span class="bigclock" id="bigclock">0:00</span><span class="sub" id="clocksub"></span><span class="sub runline" id="runline"></span></button>
-    <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="resumeBig" id="resumeBig" data-act="pause" hidden>▶ RESUME</button><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>
-    <div class="teams ${sel?'has-sel':''} ${quickOn()?'quick':''}">${teamCol(g,'A',sa)}${teamCol(g,'B',sb)}</div>
+${liveBlocks({
+  clock: `    <button class="clockWrap" data-act="clockSheet" aria-label="Adjust clock. Hold to set the time"><span class="bigclock" id="bigclock">0:00</span><span class="sub" id="clocksub"></span><span class="sub runline" id="runline"></span></button>
+    <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="resumeBig" id="resumeBig" data-act="pause" hidden>▶ RESUME</button><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>`,
+  teams: `    <div class="teams ${sel?'has-sel':''} ${quickOn()?'quick':''}">${teamCol(g,'A',sa)}${teamCol(g,'B',sb)}</div>
     ${cantPlayHTML(g)}
     ${g.live !== false ? liveWarnHTML() + msgBarHTML() : ''}
-    ${rulesBtnHTML(g) ? `<div class="msgbar">${rulesBtnHTML(g)}</div>` : ''}
-    <div class="status" id="status"></div>
+    ${rulesBtnHTML(g) ? `<div class="msgbar">${rulesBtnHTML(g)}</div>` : ''}`,
+  buttons: `    <div class="status" id="status"></div>
     <div class="actions ${armed?'armed':''}" ${quickOn()?'hidden':''}>
       <button class="act goal ${armed==='goal'?'on':''}" data-act="action" data-type="goal">GOAL</button>
       <button class="act yellow ${armed==='yellow'?'on':''}" data-act="action" data-type="yellow">YELLOW</button>
       <button class="act red ${armed==='red'?'on':''}" data-act="action" data-type="red">RED</button></div>
-    <div class="mods" id="mods"></div>
-    <div class="loghead"><h2>Match log</h2><span class="mute" style="font-size:12px">tap an entry to fix it</span></div>
-    <div class="log">${logHTML(g)}</div>`;
+    <div class="mods" id="mods"></div>`,
+  log: `    <div class="loghead"><h2>Match log</h2><span class="mute" style="font-size:12px">tap an entry to fix it</span></div>
+    <div class="log">${logHTML(g)}</div>`})}`;
   renderStatus(); renderMods(); renderClock(true);
 }
+const LAY = {clock:'Clock', teams:'Teams, score & numbers', buttons:'Messages & extra buttons', log:'Match log'};
+function layOrder(){ const o = (ui().order||[]).filter(k=>LAY[k]); for(const k in LAY) if(!o.includes(k)) o.push(k); return o; }
+function liveBlocks(b){ return layOrder().map(k=>b[k]).join('\n'); }
 let lastInfoKey = '';
 function halfEndAt(g, now, i){
   // when the current half will end: after this part, the water break that follows, then the rest of the half
@@ -1570,7 +1587,7 @@ function renderStatus(){
     return;
   }
   el.className = 'status s-plain';
-  el.innerHTML = quickOn() ? '<span class="msg">GOAL under the team that scored. Cards: tap the card, then the number.</span>' : '<span class="msg">Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.</span>';
+  el.innerHTML = quickOn() ? '<span class="msg">Goal: tap the team · hold it to pick the player. Hold the clock to set the time.</span>' : '<span class="msg">Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.</span>';
 }
 function renderMods(){
   const el = $('#mods'); if(!el) return;
@@ -1795,9 +1812,29 @@ function segName(g, j){
   return (s.half===1?'1st':'2nd')+' half · '+Math.round(a)+"'–"+Math.round(b)+"'";
 }
 const adjLbl = s => (s<0?'−':'+') + (Math.abs(s)>=60 ? Math.abs(s)/60+' min' : Math.abs(s)+' s');
+const tBuf = {v:''};
+function tParse(v){ if(!v) return null; if(v.length<=2) return +v*60; const ss = +v.slice(-2), mm = +v.slice(0,-2); return ss>59 ? null : mm*60+ss; }
+function setTimeSheet(){
+  const g = liveGame(); if(!g) return; const i = info(g); if(!i) return; tBuf.v = '';
+  const up = ui().clockUp && i.seg.k==='play', partMin = Math.round(i.seg.len/60);
+  const pre = up ? [0, 10, 20, g.cfg.halfLen] : [partMin, 10, 5, 1];
+  openSheet(`<h3>⏱ Set the clock</h3>
+    <p class="mute" style="margin:0">${up ? 'Game time' : 'Time left'} now <b>${esc(($('#bigclock')||{}).textContent||'')}</b> · type the new time</p>
+    <div class="qpad tpad" data-up="${up?1:0}"><div class="qdisp"><span class="mute">Set to</span> <b id="tDisp">–:––</b></div>${['1','2','3','4','5','6','7','8','9','⌫','0','SET'].map(k=>`<button class="qk ${k==='SET'?'ok':''}" data-act="tKey" data-k="${k}">${k}</button>`).join('')}</div>
+    <p class="mute" style="margin:0;font-size:13px">10 = 10:00 · 130 = 1:30 · 1045 = 10:45</p>
+    <div class="adjg">${[...new Set(pre)].map(m=>`<button class="btn" data-act="tSet" data-t="${m*60}">${m}:00</button>`).join('')}</div>
+    <button class="btn" data-act="closeSheet">Cancel</button>`);
+}
+function setClockTo(t){
+  const g = liveGame(); if(!g || t==null) return; const i = info(g); if(!i) return;
+  if(ui().clockUp && i.seg.k==='play'){ const d = t - i.played; if(i.el + d < 0){ toast('That is before this part started'); return; } g.clock.start -= d*1000; }
+  else g.clock.add += t - i.rem;
+  touchGame(g); closeSheet(); renderClock(true); buzz([40]); toast('Clock set to ' + fmtMS(t));
+}
 function clockSheet(){
   const g = liveGame(); const i = info(g); const cur = g.clock.i;
   openSheet(`<h3>Clock &amp; period</h3>
+    <button class="btn pri" data-act="setTimeSheet">⏱ Set the clock to a time</button>
     <h2>Add or take away time</h2>
     <div class="adjnow">Time now <b id="adjNow">${esc(($('#bigclock')||{}).textContent||'')}</b></div>
     <div class="adjg">${[-600,-300,-60,-10].map(s=>`<button class="btn" data-act="adj" data-s="${s}">${adjLbl(s)}</button>`).join('')}</div>
@@ -2491,7 +2528,7 @@ function renderHistory(){
 
 /* ================= Settings ================= */
 function renderSettings(){
-  const s = S.settings;
+  const s = S.settings; layDraft = null;
   $('#v-settings').innerHTML = `
     <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button></div>
     <h1>Settings</h1>
@@ -2527,8 +2564,12 @@ function renderSettings(){
       <label class="chk"><input type="checkbox" id="uH24" ${ui().h24?'checked':''}> 24-hour time (15:30 instead of 3:30 PM)</label>
       <label class="chk"><input type="checkbox" id="uLogOld" ${ui().logOld?'checked':''}> Match log: oldest first</label>
       <p class="mute" style="margin:4px 0 0;font-size:13px">Show on the clock screen:</p>
-      ${[['subs','Sub counters'],['cards','Yellow/red counts per team'],['ko','Kickoff ball ⚽'],['run','Running clock line'],['msg','Message spectators button'],['voice','Voice button']].map(([k,t])=>`<label class="chk"><input type="checkbox" class="uShow" data-k="${k}" ${(ui().hide||[]).includes(k)?'':'checked'}> ${t}</label>`).join('')}
+      ${[['goal','Big GOAL buttons (off = tap the team score)'],['names','Player names on number squares'],['log','Match log'],['subs','Sub counters'],['cards','Yellow/red counts per team'],['ko','Kickoff ball ⚽'],['run','Running clock line'],['msg','Message spectators button'],['voice','Voice button']].map(([k,t])=>`<label class="chk"><input type="checkbox" class="uShow" data-k="${k}" ${(ui().hide||[]).includes(k)?'':'checked'}> ${t}</label>`).join('')}
     </section>
+    <section class="card"><h2>Game screen layout</h2>
+      <p class="mute" style="margin:0;font-size:13px">Move parts up or down. The top bar (☰, PAUSE, +1) stays on top. Tap Save settings.</p>
+      <div id="layList">${layListHTML()}</div></section>
+    <section class="card"><h2>Your most used buttons</h2>${tapsHTML()}<button class="btn sm" data-act="tapsReset">Reset count</button></section>
     <section class="card"><h2>Referee crew (optional)</h2>
       <p class="mute" style="margin:0;font-size:13px">Goes on every report and match sheet. You can change it for one game on the report.</p>
       <div class="form3"><label class="f">Referee<input id="crRef" value="${esc((s.crew||{}).ref||'')}" placeholder="Your name"></label><label class="f">Assistant 1<input id="crA1" value="${esc((s.crew||{}).a1||'')}"></label><label class="f">Assistant 2<input id="crA2" value="${esc((s.crew||{}).a2||'')}"></label></div></section>
@@ -2546,6 +2587,8 @@ function renderSettings(){
     <button class="btn danger" data-act="eraseAll">Erase all data</button>`;
   renderSync();
 }
+let layDraft = null;
+function layListHTML(){ if(!layDraft) layDraft = layOrder(); return layDraft.map((k,ix)=>`<div class="layrow"><b>${ix+1}. ${LAY[k]}</b><button class="btn" data-act="layMove" data-k="${k}" data-d="-1" ${ix?'':'disabled style="opacity:.35"'} aria-label="Move up">▲</button><button class="btn" data-act="layMove" data-k="${k}" data-d="1" ${ix<layDraft.length-1?'':'disabled style="opacity:.35"'} aria-label="Move down">▼</button></div>`).join(''); }
 function saveSettings(){
   const n = (id,d) => { const v = parseFloat($(id).value); return isFinite(v) ? v : d; };
   const s = S.settings;
@@ -2554,7 +2597,7 @@ function saveSettings(){
   s.reasons = $('#cR').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!s.reasons.length) s.reasons = [...DEF.reasons];
   s.vibrate = $('#cV').checked;
   const u = ui(); u.simple = $('#uSimple').checked; u.theme = $('#uTheme').value; u.font = $('#uFont').value; u.quick = $('#uQuick').value !== 'classic'; u.acc = $('#uAcc').value; u.size = $('#uSize').value; u.clockUp = $('#uClock').value==='up'; u.hold = parseFloat($('#uHold').value)||1;
-  u.leftHand = $('#uLeft').checked; u.h24 = $('#uH24').checked; u.logOld = $('#uLogOld').checked; u.hide = [...document.querySelectorAll('.uShow')].filter(x=>!x.checked).map(x=>x.dataset.k);
+  u.leftHand = $('#uLeft').checked; u.h24 = $('#uH24').checked; u.logOld = $('#uLogOld').checked; u.hide = [...document.querySelectorAll('.uShow')].filter(x=>!x.checked).map(x=>x.dataset.k); if(layDraft) u.order = [...layDraft];
   s.crew = {ref:$('#crRef').value.trim(), a1:$('#crA1').value.trim(), a2:$('#crA2').value.trim()}; s.sign = $('#cSign').checked;
   applyUI(); touchMeta(); toast('Settings saved');
 }
@@ -2612,7 +2655,7 @@ const ES = {
 '📣 Message spectators':'📣 Mensaje al público','Show QR code':'Mostrar código QR','Share link':'Compartir enlace','On · your next game shows up automatically':'Activo · tu próximo partido sale solo','Scan to watch live':'Escanea para ver en vivo','Name spectators see':'Nombre que ve el público',
 'Copy link':'Copiar enlace','See what spectators see':'Ver lo que ve el público','Kick everyone out · new link':'Sacar a todos · enlace nuevo','Pause live view':'Pausar en vivo','Close':'Cerrar','Show this game on the live link':'Mostrar este partido en el enlace en vivo',
 '1st half ▾':'1.er tiempo ▾','2nd half ▾':'2.º tiempo ▾','PAUSE':'PAUSA','RESUME':'SEGUIR','▶ RESUME':'▶ SEGUIR','Running':'Corrido','· Add':'· Añadir','LIVE ✓':'EN VIVO ✓','WATER BREAK':'HIDRATACIÓN','HALFTIME':'MEDIO TIEMPO','Tap to return to the clock':'Toca para volver al reloj','END 1ST HALF':'FIN 1.er TIEMPO','END GAME':'FIN DEL PARTIDO','RESTART PLAY':'REANUDAR','START 2ND HALF':'EMPEZAR 2.º TIEMPO','PLAY ON':'SIGUE EL JUEGO',
-'+ Number':'+ Número','GOAL under the team that scored. Cards: tap the card, then the number.':'GOL debajo del equipo que anotó. Tarjetas: toca la tarjeta y luego el número.','Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.':'Toca un número y luego Gol / Amarilla / Roja (o al revés). Mantén un número para ponerle nombre.',
+'+ Number':'+ Número','Goal: tap the team · hold it to pick the player. Hold the clock to set the time.':'Gol: toca el equipo · mantén para elegir al jugador. Mantén el reloj para cambiar la hora.','Tap a number, then Goal / Yellow / Red (or the other way). Hold a number to name him.':'Toca un número y luego Gol / Amarilla / Roja (o al revés). Mantén un número para ponerle nombre.',
 'GOAL':'GOL','YELLOW':'AMARILLA','RED':'ROJA','PK':'Penal','Own goal':'Autogol','Note':'Nota','Undo':'Deshacer','🎤 Voice':'🎤 Voz','Match log':'Resumen del partido','tap an entry to fix it':'toca una línea para corregirla','Nothing logged yet.':'Nada registrado todavía.','Nothing yet':'Nada todavía',
 'No shin guards':'Sin espinilleras','Equipment':'Equipo','Foul':'Falta','Dissent':'Protesta','Unsporting':'Antideportivo','Fighting':'Pelea','Bad language':'Lenguaje ofensivo','Handball':'Mano','Other':'Otro','Substitution':'Cambio',
 'Game note':'Nota del partido','Change period / adjust clock':'Cambiar tiempo / ajustar reloj','Preview report':'Ver informe','End game → penalty shootout':'Terminar → tanda de penales','Simple mode: OFF · hide extras':'Modo sencillo: APAGADO · ocultar extras','Simple mode: ON · show everything':'Modo sencillo: ACTIVO · mostrar todo',
@@ -2702,6 +2745,11 @@ function translateNode(root){
     const r = ES['@'+v] || (()=>{ const x = trES(v); return x; })(); if(r && r !== v) e.setAttribute(a, r); }
 }
 let esObs = null;
+Object.assign(ES, {'⏱ Set the clock':'⏱ Cambiar el reloj','⏱ Set the clock to a time':'⏱ Poner el reloj en una hora','Set to':'Poner en','SET':'LISTO','10 = 10:00 · 130 = 1:30 · 1045 = 10:45':'10 = 10:00 · 130 = 1:30 · 1045 = 10:45',
+  'Game screen layout':'Orden de la pantalla del partido','Move parts up or down. The top bar (☰, PAUSE, +1) stays on top. Tap Save settings.':'Sube o baja las partes. La barra de arriba (☰, PAUSA, +1) se queda arriba. Toca Guardar ajustes.',
+  'Your most used buttons':'Tus botones más usados','Reset count':'Borrar conteo','Nothing yet. Taps during games are counted here.':'Nada todavía. Aquí se cuentan los toques durante los partidos.',
+  'Big GOAL buttons (off = tap the team score)':'Botones grandes de GOL (apagado = toca el marcador)','Player names on number squares':'Nombres en los cuadros de número','Match log':'Registro del partido',
+  'Clock':'Reloj','Teams, score & numbers':'Equipos, marcador y números','Messages & extra buttons':'Mensajes y botones extra'});
 function langWatch(){
   if(document.documentElement.lang === 'es'){ translateNode(document.body);
     if(!esObs){ esObs = new MutationObserver(ms => { for(const m of ms){ if(m.type === 'characterData') translateNode(m.target); else m.addedNodes.forEach(x => translateNode(x)); } });
@@ -3434,6 +3482,12 @@ const ACT = {
   endPeriod: () => { const g = liveGame(); if(g) endPeriod(g); },
   endPeriodS: () => { closeSheet(); const g = liveGame(); if(g) endPeriod(g); },
   clockSheet: clockSheet,
+  setTimeSheet: () => setTimeSheet(),
+  tSet: el => setClockTo(Number(el.dataset.t)),
+  tKey: el => { const k = el.dataset.k;
+    if(k==='SET'){ const t = tParse(tBuf.v); if(t==null){ toast(tBuf.v ? 'Seconds go up to 59' : 'Type a time'); return; } setClockTo(t); return; }
+    tBuf.v = k==='⌫' ? tBuf.v.slice(0,-1) : (tBuf.v + k).replace(/^0+(?=\d)/,'').slice(0,4);
+    const t = tParse(tBuf.v), d = $('#tDisp'); if(d) d.textContent = !tBuf.v ? '–:––' : t==null ? tBuf.v.slice(0,-2)+':'+tBuf.v.slice(-2)+' ✗' : fmtMS(t); },
   liveMenu: liveMenu,
   setLang: el => { ui().lang = el.dataset.l; touchMeta(); applyUI(); rerender(); renderSettings(); },
   qStandings: () => { const g = liveGame(), L = (g && leagueOf(g)) || lgById(S.settings.lastLeague) || (S.leagues||[]).find(x=>!x.arch);
@@ -3443,6 +3497,8 @@ const ACT = {
     openSheet(`<h3>📅 Today</h3>${fs.map(f=>{ const g = f.gameId && gameById(f.gameId); return `<div class="grow"><span class="gm"><b>${f.time?esc(fmt12(f.time)):''}</b> ${esc(f.A)} vs ${esc(f.B)}</span>${g ? `<b>${score(g).join('–')}</b> <span class="tag ${g.status==='live'?'live':'final'}">${g.status==='live'?'Live':'Final'}</span>` : '<span class="tag">Next</span>'}</div>`; }).join('') || '<p class="mute">Nothing on today\'s schedule.</p>'}
       <button class="btn" data-act="closeSheet">Back to the game</button>`); },
   qAct: el => { const g = liveGame(); if(!g) return; const type = el.dataset.type, side = el.dataset.side;
+    if(sel && sel.side===side){ const n = sel.num; doLog(type, side, n); return; }   // number square first, then the button
+    sel = null;
     if(type==='goal'){ const sd = mods.og ? other(side) : side; doLog('goal', sd, ''); const ev = g.events[g.events.length-1]; quickPick('goal', sd, ev && ev.id); }
     else quickPick(type, side, ''); },
   qNum: el => quickSet(el.dataset.type, el.dataset.side, el.dataset.n, el.dataset.ev),
@@ -3591,6 +3647,8 @@ const ACT = {
   saveTeam: saveTeam,
   delTeam: () => { const id = sheetCtx.id; confirmSheet('Delete this team? Past games keep its name.', 'Delete team', () => { S.teams = S.teams.filter(t=>t.id!==id); touchMeta(); rerender(); }); },
   saveSettings: saveSettings,
+  layMove: el => { const o = layDraft || (layDraft = layOrder()), k = el.dataset.k, ix = o.indexOf(k), j = ix + Number(el.dataset.d); if(ix<0 || j<0 || j>=o.length) return; o.splice(ix,1); o.splice(j,0,k); const l = $('#layList'); if(l) l.innerHTML = layListHTML(); },
+  tapsReset: () => { try{ localStorage.removeItem('rml-taps'); }catch(e){} toast('Count reset'); rerender(); },
   testVib: () => { let ok = false; try{ ok = navigator.vibrate ? navigator.vibrate([300,120,300]) : false; }catch(e){} toast(ok ? 'Sent a vibration. Did you feel it?' : 'This browser blocked vibration'); },
   copyBackup: () => copyText(JSON.stringify(S)),
   restoreSheet: () => openSheet(`<h3>Restore backup</h3><p class="mute" style="margin:0">Paste a backup you copied before. This replaces everything on this phone.</p><textarea id="rsTx" style="min-height:200px"></textarea><div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="restoreOk">Restore</button></div>`),
@@ -3601,21 +3659,33 @@ const ACT = {
 /* chips: tap = select/log, hold = edit player */
 let pressT = null;
 document.addEventListener('pointerdown', e=>{
-  const c = e.target.closest('[data-chip]'); if(!c) return;
+  const c = e.target.closest('[data-chip],[data-score],.clockWrap'); if(!c) return;
   longFired = false; clearTimeout(pressT);
-  pressT = setTimeout(()=>{ longFired = true; buzz([30]); playerSheet(c.dataset.chip, c.dataset.num); }, 550);
+  if(c.dataset.score && e.target.closest('.koTag')) return;
+  pressT = setTimeout(()=>{ longFired = true; buzz([30]);
+    if(c.dataset.chip) playerSheet(c.dataset.chip, c.dataset.num);
+    else if(c.dataset.score){ sel = null; quickPick('goal', mods.og ? other(c.dataset.score) : c.dataset.score, ''); }
+    else setTimeSheet(); }, 550);
 });
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t, ()=>clearTimeout(pressT)));
-document.addEventListener('contextmenu', e=>{ if(e.target.closest('[data-chip]')) e.preventDefault(); });
+document.addEventListener('contextmenu', e=>{ if(e.target.closest('[data-chip],[data-score],.clockWrap')) e.preventDefault(); });
 Object.assign(ACT, LG_ACT, PL_ACT);
 document.addEventListener('click', e=>{
   const c = e.target.closest('[data-chip]');
   if(c){ if(longFired){ longFired = false; return; } const side = c.dataset.chip, num = c.dataset.num;
     if(armed){ doLog(armed, side, num); return; }
     sel = (sel && sel.side===side && sel.num===num) ? null : {side, num}; flash = null; renderLive(); return; }
+  if(e.target.closest('[data-score],.clockWrap') && !e.target.closest('.koTag')){ clearTimeout(pressT); if(longFired){ longFired = false; return; } }
   const a = e.target.closest('[data-act]'); if(!a) return;
+  if(view==='live') tapCount(a.dataset.act + (a.dataset.type && ['qAct','action'].includes(a.dataset.act) ? ' ' + a.dataset.type : ''));
   const fn = ACT[a.dataset.act]; if(fn){ e.preventDefault(); fn(a, e); }
 });
+/* tap counter (this phone only): shows which game buttons you use most, so they can be made faster */
+function tapCount(k){ try{ const t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); t[k] = (t[k]||0) + 1; localStorage.setItem('rml-taps', JSON.stringify(t)); }catch(e){} }
+const TAPN = {'qAct goal':'GOAL (team)', 'qAct yellow':'YELLOW', 'qAct red':'RED', qNum:'Player number', qKey:'Number pad', qNoNum:'No number', pause:'PAUSE / RESUME', plus1:'+1', clockSheet:'Clock menu', liveMenu:'☰ Menu', undo:'Undo', sub:'SUB +', subMinus:'SUB −', reason:'Card reason', 'action goal':'GOAL (classic)', 'action yellow':'YELLOW (classic)', 'action red':'RED (classic)', mod:'PK / own goal', closeSheet:'Close / Done', adj:'Clock + / −', tKey:'Set time pad', tSet:'Set time preset', qStandings:'Standings', qSched:'Today'};
+function tapsHTML(){ let t = {}; try{ t = JSON.parse(localStorage.getItem('rml-taps')||'{}'); }catch(e){}
+  const top = Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  return top.length ? `<div class="tapl">${top.map(([k,n])=>`<span>${esc(TAPN[k]||k)}</span><span>${n}</span>`).join('')}</div>` : '<p class="mute" style="margin:0;font-size:13px">Nothing yet. Taps during games are counted here.</p>'; }
 /* hold-to-confirm buttons (Next): fill for 1 s, buzz, then it fires when you let go (letting go counts as a tap, so copying works) */
 const holdMs = () => Math.round((S.settings.ui && S.settings.ui.hold || 1) * 1000); let hold = null;
 const HOLD = {next: nextAction, noshow: el => { readSetup(); forfeitGame(other(el.dataset.side)); }};
