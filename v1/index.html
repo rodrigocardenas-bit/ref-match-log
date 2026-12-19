@@ -1054,10 +1054,10 @@ async function livePubLeagues(){
 function liveLeagueOf(L){
   const cf = cfRows(L);
   if(L.c && (L.fx.length || !cf)){ const rows = lgTable(L); if(!rows.length) return null;
-    return {n:L.name, id:lgShort(L), pr:lgPoLive(L), u:'', r:L.rulesUrl||'', cf:0,
+    return {n:L.name, id:lgShort(L), pr:lgPoLive(L), bt:cf && L.baseThru ? L.baseThru : '', u:'', r:L.rulesUrl||'', cf:0,
       tb:rows.slice(0,16).map(r=>[r.name, r.color, r.P, r.W, r.D, r.L, r.GF, r.GA, r.Pts, r.lv, r.ls, r.zone]),
       ts:Object.values(plStats(L)).filter(x=>x.g).sort((a,b)=>b.g-a.g).slice(0,5).map(x=>[x.team, plTeamColor(L, x.tk), x.num, plName(x.tk, x.num).slice(0,18), x.g]),
-      po:L.c.po && L.c.po.on ? [L.c.po.bye, L.c.po.pairs] : null,
+      po:L.c.po && L.c.po.on ? [L.c.po.bye, L.c.po.pairs, L.c.po.reseed!==false ? 1 : 0] : null,
       fx:L.fx.filter(f=>f.d).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t)).slice(-48).map(f=>{ const x = lgResult(f); return [f.d, f.t||'', f.A, f.B, x?x.a:null, x?x.b:null, x?(x.live?'l':'f'):'', f.f||'', chgOn(f.chg) ? 1 : 0]; })}; }
   if(!cf && !L.copa && !L.rulesUrl) return null;
   return {n:L.name, u:L.copa||'', r:L.rulesUrl||'', cf:cf ? L.cf.at : 0,
@@ -2634,7 +2634,9 @@ function renderStandings(){
       ${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="tn"><span class="sw" style="background:${r.t.color}"></span> ${esc(r.t.name)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF-r.GA}</td><td class="pts">${r.Pts}</td></tr>`).join('') || '<tr><td colspan="8" class="mute">No games yet.</td></tr>'}</tbody></table></div>
       <button class="btn pri" data-act="lgNew">+ New league</button>`; return; }
   const po = L.c && L.c.po && L.c.po.on ? mxItems(L).filter(x=>x.m && !(x.m.r && !x.m.r.live && x.m.w)) : [];
-  $('#v-standings').innerHTML = `${lgHead(L,'Standings')}
+  const sw = `<div class="pill"><button class="${stdMode!=='adv'?'on':''}" data-act="stdMode" data-k="table">📊 Table</button><button class="${stdMode==='adv'?'on':''}" data-act="stdMode" data-k="adv">📈 Advanced</button></div>`;
+  if(stdMode==='adv'){ $('#v-standings').innerHTML = `${lgHead(L,'Standings')}${sw}${advHTML(advDataL(L))}`; return; }
+  $('#v-standings').innerHTML = `${lgHead(L,'Standings')}${sw}
     <section class="card">${lgTableHTML(L)}</section>
     ${po.length ? `<section class="card"><h2>🏆 Knockout · next</h2>${po.slice(0,4).map(x=>mxRow(L, x, true)).join('')}<button class="btn sm" data-act="barGo" data-v="po">Whole knockout ›</button></section>` : ''}
     ${topScorersHTML(L)}
@@ -2855,6 +2857,7 @@ function saveSettings(){
 
 /* ================= Spanish (Settings → Language). Screens only: reports sent to the league stay as written. ================= */
 const ES = {
+'📊 Table':'📊 Tabla','📈 Advanced':'📈 Avanzado','Advanced stats':'Estadísticas avanzadas',
 'Who scored?':'¿Quién anotó?','Hide':'Ocultar','Show':'Mostrar',
 '✓ Save & notify':'✓ Guardar y avisar','Save quietly':'Guardar sin avisar','Changed':'Cambiado',
 'Classic':'Clásica','Big halves':'Mitades grandes','Roster list':'Lista de jugadores','Number grid':'Cuadrícula de números','Action first':'Acción primero','Ref screen':'Pantalla del árbitro','TAP = GOAL':'TOCA = GOL','Nickname':'Apodo','＋ New player':'＋ Jugador nuevo','Not sure who':'No sé quién','Skip':'Omitir','Which player?':'¿Qué jugador?',
@@ -4192,7 +4195,7 @@ function renderMore(){
   const lv = liveCfg() && liveCfg().on, t = (ic, n, act, v, sub) => `<button class="tile" data-act="${act}"${v ? ` data-v="${v}"` : ''}><i aria-hidden="true">${ic}</i>${n}${sub ? `<small>${sub}</small>` : ''}</button>`;
   $('#v-more').innerHTML = `<h1>More</h1>
     <section class="card"><h2>Referee</h2><div class="tiles t2">${t('▶','Ref a game','newGame','','Any game · league or not')}${t('🥅','Penalty shootout','pensHome')}${t('📺','Live link &amp; QR', lv ? 'liveQR' : 'liveOn', '', lv ? 'Spectators' : 'Turn on')}${t('🏠','Today','go','home','Next game · reports')}</div></section>
-    <section class="card"><h2>League</h2><div class="tiles">${t('🏆','Knockout','barGo','po')}${t('⚽','Top scorers','go','scorers')}${t('⛔','Suspended','spGo','susp')}${t('💵','Fines','spGo','fines')}${t('🗓','Schedule','go','sched')}${t('📋','All games','go','history')}${t('🏟','Leagues','go','leagues')}${t('👕','Teams &amp; players','go','teams')}${t('⇄','Change league','lgPick')}</div></section>
+    <section class="card"><h2>League</h2><div class="tiles">${t('🏆','Knockout','barGo','po')}${t('📈','Advanced stats','advGo')}${t('⚽','Top scorers','go','scorers')}${t('⛔','Suspended','spGo','susp')}${t('💵','Fines','spGo','fines')}${t('🗓','Schedule','go','sched')}${t('📋','All games','go','history')}${t('🏟','Leagues','go','leagues')}${t('👕','Teams &amp; players','go','teams')}${t('⇄','Change league','lgPick')}</div></section>
     <section class="card"><h2>App</h2><div class="tiles t2">${t('🧩','Arrange the bar','barEdit','','Order · buttons · first screen')}${t('⚙️','Settings','go','settings')}</div></section>`;
 }
 function barEditHTML(){ const b = barItems(), open = lsGet('rml.open') || 'last';
@@ -4210,6 +4213,8 @@ function lgPickSheet(){ const Ls = S.leagues||[], cur = curLgId();
     <p class="mute" style="margin:0;font-size:12px">Spectators open on this league too, and can switch to your other leagues.</p>
     <button class="btn" data-act="closeSheet">Close</button>`); }
 Object.assign(ACT, {
+  stdMode: el => { stdMode = el.dataset.k; lsSet('rml.std', stdMode); renderStandings(); window.scrollTo(0,0); },
+  advGo: () => { stdMode = 'adv'; lsSet('rml.std', 'adv'); go('standings'); },
   barGo: el => { const v = el.dataset.v; if(v==='po'){ mxMode = 'ko'; go('matchups'); return; } if(v==='matchups' && mxMode==='ko' && barItems().includes('po')) mxMode = 'wk'; if(v==='susp' || v==='fines'){ spLg = curLgId(); } go(v); },
   barEdit: () => openSheet(barEditHTML()),
   barMove: el => { const b = barItems(), i = +el.dataset.i, j = i + +el.dataset.d; if(j<0 || j>=b.length) return; [b[i], b[j]] = [b[j], b[i]]; barSet(b); },
@@ -4335,6 +4340,111 @@ Object.assign(ACT, {
     if(a.type==='goal'){ doLog('goal', s, ''); const ev = g.events[g.events.length-1]; rlListSheet('goal', s, ev && ev.id); }   // goal saved now; then who scored (numbers in order)
     else { renderLive(); rlListSheet(a.type, s, ''); } },
 });
+
+/* ===== Advanced stats: what each team can still reach + chances from the goals so far =====
+   D = {T:[{n,c,P,W,D,L,GF,GA,Pts}] in table order, rem:[[A,B]] season games left, ko:{bye,pairs,reseed}|null, played:{'A|B':winner}, next:[{A,B,ko}]}
+   Model: each team's goals for / against per game (pulled a little toward the league average), Poisson scores, 4000 simulated finishes. */
+const ADV_SIMS = 4000;
+let advMemo = {k:'', r:null};
+function advCalc(D){
+  const key = JSON.stringify(D); if(advMemo.k===key) return advMemo.r;
+  const T = D.T, N = T.length, idx = {}; T.forEach((t,i)=>idx[t.n]=i);
+  const gp = T.reduce((s,t)=>s+t.P, 0), avg = gp ? Math.max(0.5, T.reduce((s,t)=>s+t.GF, 0)/gp) : 1.5;
+  const att = T.map(t=>((t.GF + 2*avg)/(t.P + 2))/avg), def = T.map(t=>((t.GA + 2*avg)/(t.P + 2))/avg);   // 2 "average" games added so 1 big score can't run wild
+  const lam = (i, j) => Math.max(0.2, avg*att[i]*def[j]);
+  const pois = l => { const L = Math.exp(-l); let k = 0, p = Math.random(); while(p > L){ k++; p *= Math.random(); } return k; };
+  const odds = (i, j) => { const a = lam(i, j), b = lam(j, i); let w = 0, d = 0, l = 0, pa = Math.exp(-a);
+    for(let x=0; x<=15; x++){ let pb = Math.exp(-b); for(let y=0; y<=15; y++){ const q = pa*pb; if(x>y) w += q; else if(x===y) d += q; else l += q; pb *= b/(y+1); } pa *= a/(x+1); }
+    const s = w + d + l; return {w:w/s, d:d/s, l:l/s, xa:a, xb:b}; };
+  const left = T.map(()=>0); for(const [a,b] of D.rem){ if(idx[a]!=null) left[idx[a]]++; if(idx[b]!=null) left[idx[b]]++; }
+  const maxP = T.map((t,i)=>t.Pts + 3*left[i]);
+  const best = T.map((t,i)=>1 + T.filter((u,j)=>j!==i && u.Pts > maxP[i]).length);
+  const worst = T.map((t,i)=>1 + T.filter((u,j)=>j!==i && maxP[j] >= t.Pts).length);
+  const ko = D.ko && (D.ko.bye || (D.ko.pairs||[]).length) ? D.ko : null;
+  const cut = ko ? ko.bye + 2*ko.pairs.length : 0;
+  const fin = T.map(()=>new Array(N).fill(0)), inKo = new Array(N).fill(0), inFinal = new Array(N).fill(0), champ = new Array(N).fill(0);
+  const play = (A, B) => { const k = [T[A.i].n, T[B.i].n].sort().join('|'), won = D.played[k];
+    if(won) return T[A.i].n===won ? A : B;
+    const x = pois(lam(A.i, B.i)), y = pois(lam(B.i, A.i)); return x>y ? A : y>x ? B : (Math.random()<.5 ? A : B); };   // tie = penalties, 50/50
+  for(let s=0; s<ADV_SIMS; s++){
+    const pts = T.map(t=>t.Pts), gd = T.map(t=>t.GF - t.GA), gf = T.map(t=>t.GF);
+    for(const [a,b] of D.rem){ const i = idx[a], j = idx[b]; if(i==null || j==null) continue; const x = pois(lam(i,j)), y = pois(lam(j,i));
+      gd[i] += x-y; gd[j] += y-x; gf[i] += x; gf[j] += y; if(x>y) pts[i] += 3; else if(y>x) pts[j] += 3; else { pts[i]++; pts[j]++; } }
+    const ord = T.map((t,i)=>i).sort((a,b)=>pts[b]-pts[a] || gd[b]-gd[a] || gf[b]-gf[a] || (D.rem.length ? Math.random()-.5 : a-b));
+    ord.forEach((i,r)=>fin[i][r]++);
+    if(!ko || ord.length < cut) continue;
+    ord.slice(0, cut).forEach(i=>inKo[i]++);
+    let ent = []; for(let k=1; k<=ko.bye; k++) ent.push({i:ord[k-1], s:k});
+    for(const [a,b] of ko.pairs){ if(ord[a-1]==null || ord[b-1]==null) continue; ent.push(play({i:ord[a-1], s:a}, {i:ord[b-1], s:b})); }
+    while(ent.length > 1){ if(ko.reseed!==false) ent.sort((x,y)=>x.s-y.s); if(ent.length===2) ent.forEach(e=>inFinal[e.i]++);
+      const nx = []; if(ent.length % 2) nx.push(ent.shift());
+      if(ko.reseed!==false) while(ent.length) nx.push(play(ent.shift(), ent.pop())); else for(let k=0; k<ent.length; k+=2) nx.push(play(ent[k], ent[k+1]));
+      ent = nx; }
+    if(ent[0]) champ[ent[0].i]++;
+  }
+  const pc = v => v/ADV_SIMS;
+  const r = {avg, att, def, left, maxP, best, worst, cut, over:!D.rem.length, odds, idx,
+    fin:fin.map(a=>a.map(pc)), inKo:inKo.map(pc), inFinal:inFinal.map(pc), champ:champ.map(pc), ko:!!ko};
+  advMemo = {k:key, r}; return r;
+}
+const advPct = p => p >= .995 ? '100%' : p <= .005 ? (p > 0 ? '<1%' : '0%') : Math.round(p*100) + '%';
+const advOrd = n => n + (['th','st','nd','rd'][(n%100>10 && n%100<14) ? 0 : n%10] || 'th');
+/* x = words (so the fans' page can pass its language) */
+function advHTML(D, x){
+  x = Object.assign({season:'Season', left:'Left', max:'Max', place:'Can finish', gap:'Gap', clinched1:'1st place ✓', clinchedP:p=>`Sure of ${p}`, clinchedKo:'In the knockout ✓', out:'Out of the knockout', moving:'Can still move',
+    over:'Season over · final places', chances:'Chances', inKo:'Knockout', final:'Final', champ:'Champion', next:'Next games', draw:'draw', likely:'likely', pens:'a tie goes to penalties',
+    strength:'Team strength', attack:'Attack', defense:'Defense', gpg:'goals a game', ord:advOrd, line:p=>`Line = last knockout spot (${p}).`, note:'Chances are estimates from goals scored and allowed this season, played 4,000 times. Few games = big swings.', live:'Live: changes as the ref logs goals.'}, x||{});
+  const T = D.T; if(!T.length) return '';
+  const R = advCalc(D), bar = (p, c) => `<span class="advb"><i style="width:${Math.round(p*100)}%;background:${c||'var(--goal)'}"></i></span>`;
+  const status = i => { const b = R.best[i], w = R.worst[i];
+    if(b===w) return b===1 ? `<span class="advs ok">🏆 ${x.clinched1}</span>` : `<span class="advs ok">✓ ${x.clinchedP(x.ord(b))}</span>`;
+    if(R.cut && w <= R.cut) return `<span class="advs ok">${x.clinchedKo}</span>`;
+    if(R.cut && b > R.cut) return `<span class="advs no">${x.out}</span>`;
+    return `<span class="advs mv">${x.moving}</span>`; };
+  const season = `<section class="card"><h2>📈 ${x.season}${R.over ? ` · <span style="text-transform:none;letter-spacing:0">${x.over}</span>` : ''}</h2>
+    <div class="advt"><div class="advh"><span>#</span><span></span><span>Pts</span><span>${x.left}</span><span>${x.max}</span><span>${x.place}</span><span>${x.gap}</span></div>
+    ${T.map((t,i)=>`<div class="advr ${R.cut && i===R.cut-1 ? 'cutl' : ''}"><span class="mute">${i+1}</span><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}<br>${status(i)}</span><b>${t.Pts}</b><span>${R.left[i]}</span><span>${R.maxP[i]}</span><span>${R.best[i]===R.worst[i] ? x.ord(R.best[i]) : x.ord(R.best[i])+'–'+x.ord(R.worst[i])}</span><span class="mute">${i ? '−'+(T[i-1].Pts - t.Pts) : '+'+(T[1] ? t.Pts - T[1].Pts : 0)}</span></div>`).join('')}</div>
+    ${R.cut ? `<p class="mute" style="margin:0;font-size:12px">${x.line(x.ord(R.cut))} ${x.live}</p>` : `<p class="mute" style="margin:0;font-size:12px">${x.live}</p>`}</section>`;
+  const order = T.map((t,i)=>i).sort((a,b)=>(R.champ[b]-R.champ[a]) || (R.fin[b][0]-R.fin[a][0]));
+  const chances = `<section class="card"><h2>🎲 ${x.chances}</h2>
+    ${order.filter(i=>!R.ko || R.inKo[i] > 0 || !R.over).map(i=>{ const t = T[i];
+      return `<div class="advc"><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}</span>
+        ${R.ko ? `${R.over ? '' : `<span class="advl">${x.inKo}</span>${bar(R.inKo[i])}<b>${advPct(R.inKo[i])}</b>`}<span class="advl">${x.final}</span>${bar(R.inFinal[i],'#38bdf8')}<b>${advPct(R.inFinal[i])}</b><span class="advl">${x.champ}</span>${bar(R.champ[i],'#f59e0b')}<b>${advPct(R.champ[i])}</b>`
+               : `<span class="advl">1st</span>${bar(R.fin[i][0],'#f59e0b')}<b>${advPct(R.fin[i][0])}</b>`}</div>`; }).join('')}</section>`;
+  const next = (D.next||[]).filter(m=>R.idx[m.A]!=null && R.idx[m.B]!=null).slice(0, 6).map(m=>{ const i = R.idx[m.A], j = R.idx[m.B], o = R.odds(i, j);
+    const wA = m.ko ? o.w + o.d/2 : o.w, wB = m.ko ? o.l + o.d/2 : o.l;
+    return `<div class="advm"><div class="advmh"><span><i class="sw" style="background:${T[i].c||'#666'}"></i><b>${esc(m.A)}</b></span><span class="mute">${x.likely} ${Math.round(o.xa)}–${Math.round(o.xb)}</span><span><b>${esc(m.B)}</b><i class="sw" style="background:${T[j].c||'#666'}"></i></span></div>
+      <div class="advsp"><i style="flex:${wA};background:${T[i].c||'#666'}"></i>${m.ko ? '' : `<i style="flex:${o.d};background:#6b7280"></i>`}<i style="flex:${wB};background:${T[j].c||'#666'}"></i></div>
+      <div class="advmh mute" style="font-size:13px"><span>${advPct(wA)}</span><span>${m.ko ? x.pens : x.draw+' '+advPct(o.d)}</span><span>${advPct(wB)}</span></div></div>`; }).join('');
+  const strength = `<section class="card"><h2>💪 ${x.strength}</h2><div class="advt">
+    <div class="advh adv3"><span></span><span>${x.attack}</span><span>${x.defense}</span></div>
+    ${T.map((t,i)=>`<div class="advr adv3"><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}</span><span>${t.P ? (t.GF/t.P).toFixed(1) : '–'} ${bar(Math.min(1, R.att[i]/2))}</span><span>${t.P ? (t.GA/t.P).toFixed(1) : '–'} ${bar(Math.min(1, 1/R.def[i]/2),'#38bdf8')}</span></div>`).join('')}
+    </div><p class="mute" style="margin:0;font-size:12px">${x.gpg}: scored · allowed. Longer bar = better.</p></section>`;
+  return `${season}${next ? `<section class="card"><h2>🔮 ${x.next}</h2>${next}</section>` : ''}${chances}${strength}<p class="mute" style="margin:0;font-size:12px">${x.note}</p>`;
+}
+const ADV_CSS = `.advt{display:flex;flex-direction:column;font-size:14px}.advh,.advr{display:grid;grid-template-columns:18px minmax(0,1fr) 30px 36px 32px 62px 30px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.advh{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.advr>span,.advr>b,.advh>span{text-align:center}.advr .advn,.advh>span:nth-child(2){text-align:left}
+.advr.cutl{border-bottom:3px dashed var(--goal)}.advn{min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis}.advn .sw,.advmh .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 0;vertical-align:-1px}
+.advs{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:1px 5px;margin-top:2px;white-space:nowrap}.advs.ok{background:rgba(34,197,94,.2);color:#4ade80}.advs.no{background:rgba(239,68,68,.2);color:#f87171}.advs.mv{background:rgba(148,163,184,.2);color:var(--mute)}
+.adv3{grid-template-columns:minmax(0,1fr) 1fr 1fr}.advb{display:inline-block;width:56px;height:8px;border-radius:4px;background:rgba(255,255,255,.1);vertical-align:middle;overflow:hidden}.advb i{display:block;height:100%}
+.advc{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.advc .advn{grid-column:1/-1}.advc .advb{width:100%}.advl{color:var(--mute);font-size:12px}
+.advc{grid-template-columns:70px 1fr 44px}.advc b{text-align:right}
+.advm{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.advmh{display:flex;justify-content:space-between;align-items:center;gap:6px}.advmh .sw{margin:0 0 0 5px}.advmh span:first-child .sw{margin:0 5px 0 0}
+.advsp{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.advsp i{display:block;min-width:2px}`;
+
+document.head.insertAdjacentHTML('beforeend', '<style>' + ADV_CSS + '</style>');
+function advDataL(L){
+  const rows = lgTable(L).filter(r=>!lgLeft(r.name)), today = todayStr();
+  const T = rows.map(r=>({n:r.name, c:r.color, P:r.P, W:r.W, D:r.D, L:r.L, GF:r.GF, GA:r.GA, Pts:r.Pts}));
+  const bt = cfRows(L) && L.baseThru ? L.baseThru : '';   // games in the old (Copa Fácil) table are already counted
+  const open = L.fx.filter(f=>!f.po && !(bt && f.d && f.d<=bt) && !(lgResult(f) && !lgResult(f).live));
+  const rem = open.filter(f=>!lgResult(f)).map(f=>[f.A, f.B]);
+  const p = L.c && L.c.po, ko = p && p.on ? {bye:p.bye||0, pairs:p.pairs||[], reseed:p.reseed!==false} : null, played = {}, next = [];
+  open.filter(f=>!f.d || f.d>=today).sort((a,b)=>((a.d||'9')+(a.t||'')).localeCompare((b.d||'9')+(b.t||''))).forEach(f=>next.push({A:f.A, B:f.B}));
+  if(ko) lgPoRounds(L).flat().forEach(m=>{ if(!(m.a.name && m.b.name)) return; if(m.w) played[[m.a.name, m.b.name].sort().join('|')] = m.w==='A' ? m.a.name : m.b.name; else if(!m.third && !rem.length) next.push({A:m.a.name, B:m.b.name, ko:1}); });
+  return {T, rem, ko, played, next};
+}
+let stdMode = lsGet('rml.std') || 'table';
 
 /* ================= Boot ================= */
 mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); applyUI(); setTimeout(()=>{ try{ liveIdle(true); }catch(e){} }, 4000);
