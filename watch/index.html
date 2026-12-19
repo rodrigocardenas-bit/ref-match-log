@@ -118,7 +118,7 @@ h2{font:700 13px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color
 .tblwrap tr.zbye td:first-child{box-shadow:inset 4px 0 #22c55e} .tblwrap tr.zpi td:first-child{box-shadow:inset 4px 0 #38bdf8}
 .zk{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px} .zk.zbye{background:#22c55e} .zk.zpi{background:#38bdf8}
 .fm{display:inline-block;min-width:18px;padding:0 3px;font-size:11px;font-weight:800;border-radius:4px;text-align:center;color:#fff} .fm.W{background:#16a34a} .fm.D{background:#6b7280} .fm.L{background:#dc2626}
-.tgpop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;overflow:auto;padding:0 12px}
+.tgpop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;overflow:auto;padding:0 12px} .tgpop .card{background:#18211d;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(255,255,255,.3)}
 .dayr{display:grid;grid-template-columns:62px minmax(0,1fr) auto minmax(0,1fr) 52px;gap:6px;align-items:center;font-size:14px;padding:6px 4px;border-bottom:1px solid var(--line)}
 .dayr.on{background:rgba(239,68,68,.14);border-radius:8px}
@@ -169,6 +169,37 @@ html.tv .msgb b{font-size:min(4vw,6vh)}
 .copa{display:block;text-align:center;padding:12px;border-radius:12px;background:var(--panel);color:var(--fg);font-weight:800;text-decoration:none;border:1px solid var(--line)}
 .banner{border-radius:12px;padding:10px 12px;background:#3f3507;font-weight:700;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Tabs: Live · Standings · Matchups · Teams · More */
+body.tabs #app{padding-bottom:96px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#141b18;border-top:1px solid var(--line);padding:5px max(6px,env(safe-area-inset-left,0px)) calc(5px + env(safe-area-inset-bottom,0px))}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:1px;font:700 11px var(--f-ui);color:var(--mute);padding:6px 0;border-radius:12px;background:none;border:0;min-height:52px;cursor:pointer}
+.tabbar button.on{color:var(--fg);background:var(--panel)} .tabbar i{font-style:normal;font-size:22px;line-height:1.1}
+.tabbar button.lv i{position:relative} .tabbar button.lv i::after{content:"";position:absolute;top:0;right:-6px;width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 1.4s infinite}
+html.tv .tabbar{display:none}
+.lgh{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;padding:0;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
+.lgh small{font:800 12px var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)} .lgh b{font:800 26px/1.1 var(--f-num)}
+.lgh span{margin-top:3px;font-size:13px;font-weight:700;color:var(--goal);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.livebar{display:flex;align-items:center;gap:8px;background:var(--red);color:#fff;border:0;border-radius:12px;padding:10px 12px;font:700 15px var(--f-ui);cursor:pointer;text-align:left}
+.livebar b{font:800 20px var(--f-num)}
+.seg{display:flex;gap:6px;flex-wrap:wrap} .seg button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:7px 12px;font:700 14px var(--f-ui);cursor:pointer} .seg button.on{background:var(--fg);color:var(--bg)}
+.wknav{display:grid;grid-template-columns:48px 1fr 48px;gap:6px}
+.wknav button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;font:800 24px var(--f-ui);cursor:pointer} .wknav button:disabled{opacity:.3}
+.wknav div{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--panel);border-radius:12px;padding:6px;font-weight:700} .wknav div span{font-size:12px;color:var(--mute);font-weight:600}
+.mxr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center;background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.mxr.l{border-color:var(--red)}
+.mxt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-weight:800;font-size:14px;line-height:1.2} .mxt small{font-weight:600;font-size:11px;color:var(--mute)}
+.mxt .tg{font:800 9px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;border-radius:5px;padding:1px 4px;background:var(--panel)} .mxt .tg.l{background:var(--red);color:#fff} .mxt .tg.po{background:rgba(245,158,11,.2);color:#f59e0b}
+.mxs{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mxl{display:flex;align-items:center;gap:6px;min-width:0} .mxl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700} .mxl .nm.lab{font-weight:500;font-style:italic;color:var(--mute);font-size:13px}
+.mxl b{font:800 18px var(--f-num);min-width:20px;text-align:right} .mxl.w .nm,.mxl.w b{color:var(--goal)}
+.trow{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--fg);text-align:left;font:inherit;cursor:pointer;width:100%}
+.trow .rk{min-width:18px;font-weight:800;color:var(--mute);text-align:center} .trow .gm{flex:1;min-width:0}
+.champ{padding:12px;border-radius:12px;background:rgba(250,204,21,.15);color:var(--yel);font:800 20px var(--f-num)}
+.lgsheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.lgsheet .card{width:100%;max-width:560px;border-radius:16px 16px 0 0;background:#18211d;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.lgsheet button.opt{display:flex;justify-content:space-between;align-items:center;width:100%;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;padding:12px;font:700 16px var(--f-ui);cursor:pointer;text-align:left}
+.lgsheet button.opt.on{border-color:var(--goal)}
 </style>
 </head>
 <body>
@@ -294,7 +325,8 @@ async function accept(raw, fresh, recent, restore){
       else { state = p; phaseAlert(pg, ng); } }
     else if(recent && ng && ng.st === 'live' && (!state || !state.g || state.g.id !== ng.id)){ state = p; phaseAlert(null, ng); }
     if(prev && p.msg && !(prev.msg && prev.msg[1] === p.msg[1])){ state = p; msgPop(p.msg); }
-    state = p; lastMsgAt = Date.now(); render(true);
+    state = p; lastMsgAt = Date.now(); if(!tabUser && p.g && p.g.st==='live') tab = 'live';   // a game is on: show it, unless this fan already picked a tab
+    render(true);
   }catch(e){}
 }
 function connect(){
@@ -343,6 +375,10 @@ function score(g){
 /* Words on this page in English and Spanish. Each viewer picks; the choice stays on their phone. */
 const TX = {
   en:{
+    tLive:'Live', tTable:'Standings', tMx:'Matchups', tTeams:'Teams', tMore:'More', chg:'⇄ Change league', pickLg:'Pick a league', loading:'Loading…', lgNone:'This league has no update yet. Try again later.', lgSaved:at=>`Saved copy · ${at}`,
+    byWeek:'📅 By week', ko:'🏆 Knockout', weekOf:k=>`Week of ${k}`, thisWeek:'this week', past:'past', games:n=>n===1?'1 game':`${n} games`, noMx:'No matches yet.', tbd:'TBD', dayTbd:'Day TBD', champ:'🏆 Champion', thisWk:'↩ This week',
+    rn:{'Final':'Final','Semifinals':'Semifinals','Quarterfinals':'Quarterfinals','Play-in':'Play-in','3rd place':'3rd place'}, rnd:n=>`Round ${n}`, nowLive:'Live now · tap to watch', pts:'pts', nextG:'next', noLeague:'The referee has not shared a league yet.', teamsTap:'Tap a team for its games.',
+    win2:(a,b)=>`Winner of ${a} v ${b}`, winS:(a)=>`Winner of ${a}'s semifinal`, low:n=>n===1?'Lowest-seeded winner':n===2?'2nd-lowest-seeded winner':`${n}th-lowest-seeded winner`, loser:n=>`Loser of semifinal ${n}`, w:'Winner',
     rules:'📜 League rules ↗', a2hsT:'Keep this game one tap away', a2hsI:'iPhone: tap Share ⬆️, then “Add to Home Screen”.', a2hsA:'Android: tap ⋮ (top right), then “Add to Home screen”.', a2hsX:'Got it',
     voiceOn:'🔊 Voice on', voiceOff:'🔈 Voice off', vGoal:'Goal', vNum:'number', vHT:'Halftime', vFT:'Full time', vKO:'Kick-off', vH2:'Second half',
     msgK:{lightning:'⛈ Lightning delay · everyone off the field', weather:'🌧 Weather delay', timeout:'⏱ Time out · 3 min', injury:'🚑 Injury · play stopped', water:'💧 Water break', delayed:'⏳ Game delayed', soon:'🕐 Starting soon', resume:'▶️ Game resumes'},
@@ -364,6 +400,10 @@ const TX = {
     shareMsg:'Watch the game live', lang:'Español', liveGame:'Live game', result:'Match result', vs:'vs',
     langName:'English', team:'Team', bye:'bye', playin:'play-in', out:'out', liveLegend:'Live: green winning, yellow tied, red losing. Tap a team.', noTeamGames:'No games for this team right now.', pick:'Choose your language', saved:at=>`Last update: ${at}`, fontL:'Font', bgL:'Background', done:'Done', more:'More'},
   ht:{
+    tLive:'An dirèk', tTable:'Klasman', tMx:'Match yo', tTeams:'Ekip yo', tMore:'Plis', chg:'⇄ Chanje lig', pickLg:'Chwazi yon lig', loading:'N ap chaje…', lgNone:'Lig sa a poko gen nouvèl. Eseye ankò pita.', lgSaved:at=>`Kopi ki te sove · ${at}`,
+    byWeek:'📅 Pa semèn', ko:'🏆 Eliminasyon', weekOf:k=>`Semèn ${k}`, thisWeek:'semèn sa a', past:'pase', games:n=>n===1?'1 match':`${n} match`, noMx:'Poko gen match.', tbd:'Pou fikse', dayTbd:'Jou pou fikse', champ:'🏆 Chanpyon', thisWk:'↩ Semèn sa a',
+    rn:{'Final':'Final','Semifinals':'Demi-final','Quarterfinals':'Ka final','Play-in':'Baraj','3rd place':'3yèm plas'}, rnd:n=>`Wonn ${n}`, nowLive:'An dirèk kounye a · peze pou gade', pts:'pt', nextG:'pwochen', noLeague:'Abit la poko pataje yon lig.', teamsTap:'Peze sou yon ekip pou wè match li yo.',
+    win2:(a,b)=>`Gayan ${a} kont ${b}`, winS:(a)=>`Gayan demi-final ${a}`, low:n=>n===1?'Gayan ki pi ba nan klasman':`${n}yèm gayan ki pi ba`, loser:n=>`Pèdan demi-final ${n}`, w:'Gayan',
     rules:'📜 Règleman lig la ↗', a2hsT:'Mete match la sou ekran telefòn ou', a2hsI:'iPhone: peze Pataje ⬆️, epi “Ajoute sou ekran dakèy”.', a2hsA:'Android: peze ⋮ (anwo adwat), epi “Ajoute sou ekran dakèy”.', a2hsX:'Mwen konprann',
     voiceOn:'🔊 Vwa limen', voiceOff:'🔈 Vwa etenn', vGoal:'Gòl', vNum:'nimewo', vHT:'Mitan tan', vFT:'Fen match la', vKO:'Match la kòmanse', vH2:'Dezyèm mitan',
     msgK:{lightning:'⛈ Loraj · tout moun soti sou teren an', weather:'🌧 Match la kanpe pou move tan', timeout:'⏱ Tan mouri · 3 min', injury:'🚑 Gen yon blese · jwèt la kanpe', water:'💧 Repo pou bwè dlo', delayed:'⏳ Match la an reta', soon:'🕐 Match la pral kòmanse talè', resume:'▶️ Match la rekòmanse'},
@@ -385,6 +425,10 @@ const TX = {
     shareMsg:'Gade match la an dirèk', lang:'English', liveGame:'Match an dirèk', result:'Rezilta match la', vs:'kont',
     langName:'Kreyòl', team:'Ekip', bye:'pase dirèk', playin:'baraj', out:'elimine', liveLegend:'An dirèk: vèt genyen, jòn egal, wouj pèdi. Peze sou yon ekip.', noTeamGames:'Pa gen match pou ekip sa a kounye a.', pick:'Chwazi lang ou', saved:at=>`Dènye nouvèl: ${at}`, fontL:'Lèt', bgL:'Koulè fon', done:'Fini', more:'Plis'},
   es:{
+    tLive:'En vivo', tTable:'Tabla', tMx:'Partidos', tTeams:'Equipos', tMore:'Más', chg:'⇄ Cambiar liga', pickLg:'Elige una liga', loading:'Cargando…', lgNone:'Esta liga aún no tiene datos. Intenta más tarde.', lgSaved:at=>`Copia guardada · ${at}`,
+    byWeek:'📅 Por semana', ko:'🏆 Eliminatorias', weekOf:k=>`Semana del ${k}`, thisWeek:'esta semana', past:'pasada', games:n=>n===1?'1 partido':`${n} partidos`, noMx:'Todavía no hay partidos.', tbd:'Por definir', dayTbd:'Día por fijar', champ:'🏆 Campeón', thisWk:'↩ Esta semana',
+    rn:{'Final':'Final','Semifinals':'Semifinales','Quarterfinals':'Cuartos de final','Play-in':'Repechaje','3rd place':'3er lugar'}, rnd:n=>`Ronda ${n}`, nowLive:'En vivo ahora · toca para ver', pts:'pts', nextG:'próximo', noLeague:'El árbitro aún no compartió una liga.', teamsTap:'Toca un equipo para ver sus partidos.',
+    win2:(a,b)=>`Ganador de ${a} vs ${b}`, winS:(a)=>`Ganador de la semifinal de ${a}`, low:n=>n===1?'Ganador peor clasificado':`${n}.º ganador peor clasificado`, loser:n=>`Perdedor de la semifinal ${n}`, w:'Ganador',
     rules:'📜 Reglas de la liga ↗', a2hsT:'Ten este partido a un toque', a2hsI:'iPhone: toca Compartir ⬆️ y luego “Agregar a inicio”.', a2hsA:'Android: toca ⋮ (arriba a la derecha) y luego “Agregar a la pantalla principal”.', a2hsX:'Entendido',
     voiceOn:'🔊 Voz sí', voiceOff:'🔈 Voz no', vGoal:'Gol', vNum:'número', vHT:'Medio tiempo', vFT:'Final del partido', vKO:'Arranca el partido', vH2:'Segundo tiempo',
     msgK:{lightning:'⛈ Retraso por rayos · todos fuera de la cancha', weather:'🌧 Retraso por el clima', timeout:'⏱ Tiempo fuera · 3 min', injury:'🚑 Lesión · juego detenido', water:'💧 Pausa de hidratación', delayed:'⏳ Partido retrasado', soon:'🕐 Empieza pronto', resume:'▶️ Se reanuda el partido'},
@@ -452,12 +496,12 @@ function moreHTML(inner){ const t = T(); if(!inner.replace(/\s+/g,'')) return ''
   return `<details class="more" ${moreOpen?'open':''} ontoggle="moreOpen=this.open"><summary>${t.more} ▾</summary><div class="morein">${inner}</div></details>`; }
 function teamGames(i){
   const L = lastLg; if(!L || !L.tb || !L.tb[i]) return; const nm = L.tb[i][0], k = nm.trim().toLowerCase(), t = T();
-  const fs = (L.fx||[]).filter(f=>[f[2],f[3]].some(x=>String(x).trim().toLowerCase()===k));
+  const fs = fanItems(L).filter(x=>[x.A,x.B].some(n=>String(n||'').trim().toLowerCase()===k)).map(x=>[x.d, x.t, x.A || labTx(x.la), x.B || labTx(x.lb), x.a, x.b, x.st, [x.po ? rnTx(x.rn) : '', x.f].filter(Boolean).join(' · ')]);
   const box = document.createElement('div'); box.className = 'tgpop';
   box.innerHTML = `<div class="card" style="max-width:520px;margin:40px auto"><h2><span class="sw" style="background:${esc(L.tb[i][1])}"></span>${esc(nm)} · ${i+1}</h2>
     ${fs.length ? fs.map(f=>{ const home = String(f[2]).trim().toLowerCase()===k, opp = home ? f[3] : f[2], my = f[4]==null ? null : home ? [f[4],f[5]] : [f[5],f[4]];
       const res = my ? (my[0]>my[1]?'W':my[0]<my[1]?'L':'D') : '';
-      return `<div class="tsr"><span style="flex:1;min-width:0">${esc(new Date(f[0]+'T12:00').toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'}))}${f[1]?' · '+esc(f[1]):''}<br><b>${home?'vs':'@'} ${esc(opp)}</b>${f[7]?' <span class="mute">'+esc(f[7])+'</span>':''}</span>${my?`<span class="fm ${res}">${res}</span> <b>${my[0]}–${my[1]}</b>`:''}${f[6]==='l'?` <span class="fm L">LIVE</span>`:''}</div>`; }).join('') : `<p class="mute">${t.noTeamGames}</p>`}
+      return `<div class="tsr"><span style="flex:1;min-width:0">${f[0] ? esc(new Date(f[0]+'T12:00').toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) : t.dayTbd}${f[1]?' · '+esc(f[1]):''}<br><b>${home?'vs':'@'} ${esc(opp)}</b>${f[7]?' <span class="mute">'+esc(f[7])+'</span>':''}</span>${my?`<span class="fm ${res}">${res}</span> <b>${my[0]}–${my[1]}</b>`:''}${f[6]==='l'?` <span class="fm L">LIVE</span>`:''}</div>`; }).join('') : `<p class="mute">${t.noTeamGames}</p>`}
     <button class="bell" onclick="this.closest('.tgpop').remove()">${t.close}</button></div>`;
   box.onclick = e => { if(e.target===box) box.remove(); }; document.body.appendChild(box);
 }
@@ -539,14 +583,14 @@ document.addEventListener('visibilitychange', async () => { if(document.visibili
 
 /* No game on right now: the schedule with a countdown, suspensions and the league table */
 function renderDay(full, t, pill, now){
-  const day = state.day || {}; const key = JSON.stringify([state.t, conn, lang, alertsOn, [...favs], a2hsSeen]);
+  const day = state.day || {}; const key = JSON.stringify(['live', state.t, conn, lang, alertsOn, [...favs], a2hsSeen]);
   if(document.documentElement.dataset.st !== 'play') document.documentElement.dataset.st = 'play';
   if(full || key !== lastKey){ lastKey = key; document.title = gameTitle();
     const n = nextUpIn(day.dy, day.d);
     const hero = n ? `<div class="card nextc"><h2>${t.comingSoon}</h2><div class="nxteams"><div class="team" style="--cb:${esc(n.r[6])};--cf:${textOn(n.r[6])}">${esc(n.r[1])}</div><span class="mute">${t.vs}</span><div class="team" style="--cb:${esc(n.r[7])};--cf:${textOn(n.r[7])}">${esc(n.r[2])}</div></div><div class="nxwhen" id="nxwhen"></div></div>` : `<div class="wait"><b>${t.wait}</b><span class="mute">${t.noGames}</span></div>`;
     $('#app').innerHTML = `<div class="hdr"><h1>${esc(gameTitle())}</h1><span class="hdrR"><span id="watchers" class="mute"></span>${pill}</span></div>
       <div class="topline"><span class="tod" id="tod"></span><span class="tools"><button class="refresh" onclick="location.reload()">${t.refresh}</button></span></div>
-      ${msgHTML()}${hero}${SHOW('day') ? dayHTML(day.dy, day.d) : ''}${leagueHTML({lg:day.lg})}${leagueHTML({lg:day.lg},'extra')}${moreHTML(`${toolbar()}${followNote()}${cantHTML(day.cp)}${a2hsHTML()}`)}
+      ${msgHTML()}${hero}${SHOW('day') ? dayHTML(day.dy, day.d) : ''}${cantHTML(day.cp)}
       <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`; }
   const n = nextUpIn(day.dy, day.d); const w = $('#nxwhen'); if(w && n){ const same = new Date(n.at).toDateString() === new Date(now).toDateString();
     w.innerHTML = `${same ? '' : esc(new Date(n.at).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) + ' · '}${esc(fmt12(n.r[0]))} · <b>${n.mins > 0 ? t.inMin(n.mins) : t.soon}</b>`; }
@@ -568,6 +612,110 @@ function say(text){ if(!voiceOn || !window.speechSynthesis) return; try{ const u
 function toggleVoice(){ voiceOn = !voiceOn; try{ localStorage.setItem('rmlw.voice', voiceOn ? 'on' : 'off'); }catch(e){} if(voiceOn) say(T().voiceOn.replace(/^\S+\s/, '')); else try{ speechSynthesis.cancel(); }catch(e){} render(true); }
 const scoreWords = g => { const [a,b] = score(g); return `${g.A[0]} ${a}, ${g.B[0]} ${b}`; };
 
+
+/* ===== Tabs: Live · Standings · Matchups · Teams · More =====
+   Opens on the live game when one is on; otherwise on the tab this phone used last. */
+const lsg = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lss = (k, v) => { try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} };
+let tab = null, tabUser = false, mxMode = null, mxWeek = null, lgCache = {};
+const TABS = [['live','⚽','tLive'],['table','📊','tTable'],['mx','📅','tMx'],['teams','👕','tTeams'],['more','☰','tMore']];
+function curTab(){ if(!tab) tab = state && state.g && state.g.st==='live' ? 'live' : (lsg('rmlw.tab') || (state && state.g ? 'live' : 'table')); if(!TABS.some(x=>x[0]===tab)) tab = 'table'; return tab; }
+function goTab(t){ tab = t; tabUser = true; lss('rmlw.tab', t); window.scrollTo(0,0); render(true); }
+function tabBar(){ const t = T(), cur = curTab(), lv = state && state.g && state.g.st==='live';
+  let n = document.getElementById('tabbar'); if(!n){ n = document.createElement('nav'); n.id = 'tabbar'; n.className = 'tabbar'; document.body.appendChild(n); document.body.classList.add('tabs'); }
+  n.innerHTML = TABS.map(([k,ic,lb])=>`<button class="${cur===k?'on':''} ${k==='live'&&lv?'lv':''}" onclick="goTab('${k}')"><i>${ic}</i>${t[lb]}</button>`).join(''); }
+/* The league shown: the one this fan picked, else the referee's current one */
+const lgPickKey = () => 'rmlw.lg.' + topic;
+const baseLg = () => state && (state.g ? state.g.lg : state.day && state.day.lg) || null;
+function fanLg(){ const b = baseLg(), k = lsg(lgPickKey()); if(!k || (b && b.id===k)) return b; const c = lgCache[k]; if(!c){ fetchLg(k); return {loading:1}; } return c.lg || c; }
+async function openSigned(raw){ try{ const m = JSON.parse(raw); if(!m.d || !m.s) return null;
+  if(!await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, pubKey, unb64u(m.s), new TextEncoder().encode(m.d))) return null;
+  return JSON.parse(await new Response(new Blob([unb64u(m.d)]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); }catch(e){ return null; } }
+async function fetchLg(k, again){ if(lgCache[k] && lgCache[k].busy) return; const prev = lgCache[k]; lgCache[k] = {...(prev||{loading:1}), busy:1};
+  let got = null;
+  try{ const r = await fetch(RELAY + topic + '-' + k + '/json?poll=1&since=all'); const lines = (await r.text()).trim().split('\n');
+    for(let i=lines.length-1;i>=0 && !got;i--){ try{ const j = JSON.parse(lines[i]); if(j.event==='message' && j.message){ const p = await openSigned(j.message); if(p && p.lg){ got = {lg:p.lg, t:p.t}; lss('rmlw.lgd.'+topic+'.'+k, j.message); } } }catch(e){} } }catch(e){}
+  if(!got){ const sv = lsg('rmlw.lgd.'+topic+'.'+k), p = sv && await openSigned(sv); got = p && p.lg ? {lg:p.lg, t:p.t, old:1} : (prev && prev.lg ? prev : {none:1}); }
+  lgCache[k] = got; render(true); }
+setInterval(()=>{ const k = lsg(lgPickKey()), b = baseLg(); if(k && !(b && b.id===k) && document.visibilityState==='visible') fetchLg(k); }, 120000);
+function pickLg(){ const t = T(), ls = (state && state.ls) || [], b = baseLg(), cur = lsg(lgPickKey()) || (b && b.id) || '';
+  const x = document.createElement('div'); x.className = 'lgsheet';
+  x.innerHTML = `<div class="card"><h2>${t.pickLg}</h2>${ls.map(([k,n])=>`<button class="opt ${k===cur?'on':''}" data-k="${esc(k)}"><span>${esc(n)}</span>${k===cur?'✓':''}</button>`).join('') || `<p class="mute">${t.noLeague}</p>`}<button class="bell" data-x="1">${t.close}</button></div>`;
+  x.onclick = e => { const bt = e.target.closest('button'); if(e.target===x || (bt && bt.dataset.x)){ x.remove(); return; } if(bt && bt.dataset.k){ const k = bt.dataset.k; lss(lgPickKey(), b && b.id===k ? null : k); mxMode = null; mxWeek = null; x.remove(); render(true); } };
+  document.body.appendChild(x); }
+function lgHeadHTML(L, what){ const t = T(), many = ((state && state.ls) || []).length > 1;
+  return `<button class="lgh" ${many ? 'onclick="pickLg()"' : 'disabled'}><small>${what}</small><b>${esc(L && L.n || gameTitle())}</b>${many ? `<span>${t.chg}</span>` : ''}</button>`; }
+function liveBarHTML(){ const g = state && state.g; if(!g || g.st!=='live') return ''; const [a,b] = score(g);
+  return `<button class="livebar" onclick="goTab('live')"><span class="pill live" style="background:#fff2;padding:2px 8px">${T().live}</span><span style="flex:1;min-width:0">${esc(g.A[0])} <b>${a}–${b}</b> ${esc(g.B[0])}</span>›</button>`; }
+const dShort = ds => new Date(ds+'T12:00').toLocaleDateString(LOC(), {weekday:'short', month:'numeric', day:'numeric'});
+const wkKey = ds => { const d = new Date(ds+'T12:00'); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+function wkLabel(k){ const a = new Date(k+'T12:00'), b = new Date(k+'T12:00'); b.setDate(b.getDate()+6); const o = {month:'short', day:'numeric'};
+  return `${a.toLocaleDateString(LOC(), o)} – ${a.getMonth()===b.getMonth() ? b.getDate() : b.toLocaleDateString(LOC(), o)}`; }
+const todayK = () => { const d = new Date(Date.now()-skew); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+/* Labels sent by the referee app are English; show them in the fan's language */
+function labTx(s){ const t = T(); if(!s) return t.tbd; let m;
+  if((m = s.match(/^Winner of (.+)'s (semifinal|final)$/))) return t.winS(m[1]);
+  if((m = s.match(/^Winner of (.+) v (.+)$/))) return t.win2(m[1], m[2]);
+  if((m = s.match(/^(\d*)(?:st|nd|rd|th)?-?lowest-seeded winner$/i))) return t.low(+m[1] || 1);
+  if(/^Lowest-seeded winner$/i.test(s)) return t.low(1);
+  if((m = s.match(/^Loser of semifinal (\d)$/))) return t.loser(m[1]);
+  if(s==='Winner') return t.w; return s; }
+const rnTx = s => { const t = T(), m = /^Round (\d+)$/.exec(s||''); return m ? t.rnd(m[1]) : (t.rn[s] || s); };
+const tcol = (L, nm) => { const r = (L.tb||[]).find(r=>String(r[0]).trim().toLowerCase()===String(nm).trim().toLowerCase()); return r ? r[1] : '#666'; };
+/* One list of matches: season games [d,t,A,B,sa,sb,st,f] and knockout games */
+function fanItems(L){
+  const it = (L.fx||[]).map(f=>({d:f[0], t:f[1], f:f[7], A:f[2], B:f[3], a:f[4], b:f[5], st:f[6]}));
+  (L.pr||[]).forEach(([rn, ms])=>ms.forEach(m=>it.push({po:1, rn:m[11] ? '3rd place' : rn, d:m[4], t:m[5], f:m[6], A:m[0], la:m[1], B:m[2], lb:m[3], a:m[7], b:m[8], st:m[9], w:m[10]})));
+  return it.sort((x,y)=>((x.d||'9')+(x.t||'99')).localeCompare((y.d||'9')+(y.t||'99')));
+}
+function fanRow(L, x, withDate){ const t = T(), has = x.a!=null && x.b!=null, w = x.w ? x.w.toLowerCase() : has && x.st==='f' ? (x.a>x.b ? 'a' : x.b>x.a ? 'b' : '') : '';
+  const side = (nm, lab, sc, k) => `<span class="mxl ${w===k?'w':''}">${nm ? `<span class="sw" style="background:${esc(tcol(L, nm))}"></span><span class="nm">${esc(nm)}</span>` : `<span class="nm lab">${esc(labTx(lab))}</span>`}${has ? `<b>${sc}</b>` : ''}</span>`;
+  return `<div class="mxr ${x.st==='l'?'l':''}"><span class="mxt">${withDate && x.d ? `<small>${esc(dShort(x.d))}</small>` : ''}${x.t ? esc(fmt12(x.t)) : (withDate && x.d) ? '' : `<span class="mute">${t.dayTbd}</span>`}${x.f ? `<small>${esc(x.f)}</small>` : ''}${x.rn && x.po && !withDate ? `<span class="tg po">${esc(rnTx(x.rn))}</span>` : ''}${x.st==='l' ? `<span class="tg l">${t.liveTag}</span>` : x.st==='f' ? `<span class="tg">${t.finalTag}</span>` : ''}</span>
+    <span class="mxs">${side(x.A, x.la, x.a, 'a')}${side(x.B, x.lb, x.b, 'b')}</span></div>`; }
+function mxHTML(L){ const t = T(), items = fanItems(L), today = todayK(), tw = wkKey(today);
+  if(!mxMode) mxMode = (L.pr && L.pr.length && !items.some(x=>!x.po && x.st==='' && (!x.d || x.d>=today))) ? 'ko' : 'wk';
+  let body = '';
+  if(mxMode==='ko'){ const pr = L.pr || []; const fin = pr.length ? pr[pr.length-1][1].find(m=>!m[11]) : null, champ = fin && fin[10] ? (fin[10]==='A' ? fin[0] : fin[2]) : '';
+    body = (champ ? `<div class="champ">${t.champ} · ${esc(champ)}</div>` : '') + (pr.map(([rn, ms])=>`<div class="card"><h2>${esc(rnTx(rn))}</h2>${ms.map(m=>fanRow(L, {po:1, rn:m[11] ? '3rd place' : rn, d:m[4], t:m[5], f:m[6], A:m[0], la:m[1], B:m[2], lb:m[3], a:m[7], b:m[8], st:m[9], w:m[10]}, true)).join('')}</div>`).join('') || `<p class="mute">${t.noMx}</p>`); }
+  else { const keys = [...new Set(items.filter(x=>x.d).map(x=>wkKey(x.d)))].sort(); if(items.some(x=>!x.d)) keys.push('none');
+    if(!keys.includes(mxWeek)) mxWeek = keys.find(k=>k!=='none' && k>=tw) || keys.filter(k=>k!=='none').pop() || keys[0] || null;
+    const i = keys.indexOf(mxWeek), list = items.filter(x=>mxWeek==='none' ? !x.d : x.d && wkKey(x.d)===mxWeek), days = {};
+    for(const x of list) (days[x.d||'none'] = days[x.d||'none'] || []).push(x);
+    body = keys.length ? `<div class="wknav"><button onclick="mxStep(-1)" ${i<=0?'disabled':''} aria-label="‹">‹</button><div><b>${mxWeek==='none' ? t.dayTbd : esc(t.weekOf(wkLabel(mxWeek)))}</b><span>${t.games(list.length)}${mxWeek===tw ? ' · '+t.thisWeek : mxWeek!=='none' && mxWeek<tw ? ' · '+t.past : ''}</span></div><button onclick="mxStep(1)" ${i>=keys.length-1?'disabled':''} aria-label="›">›</button></div>
+      ${mxWeek!==tw && keys.includes(tw) ? `<div class="seg"><button onclick="mxWeek='${tw}';render(true)">${t.thisWk}</button></div>` : ''}
+      ${Object.entries(days).map(([d,xs])=>`<div class="card"><h2>${d==='none' ? t.dayTbd : esc(new Date(d+'T12:00').toLocaleDateString(LOC(), {weekday:'long', month:'short', day:'numeric'}))}</h2>${xs.map(x=>fanRow(L, x)).join('')}</div>`).join('')}` : `<p class="mute">${t.noMx}</p>`; }
+  return `<div class="seg"><button class="${mxMode==='wk'?'on':''}" onclick="mxMode='wk';render(true)">${t.byWeek}</button>${(L.pr||[]).length ? `<button class="${mxMode==='ko'?'on':''}" onclick="mxMode='ko';render(true)">${t.ko}</button>` : ''}</div>${body}`; }
+function mxStep(d){ const L = fanLg(); if(!L || !L.n) return; const items = fanItems(L), keys = [...new Set(items.filter(x=>x.d).map(x=>wkKey(x.d)))].sort(); if(items.some(x=>!x.d)) keys.push('none');
+  const i = keys.indexOf(mxWeek) + d; if(i>=0 && i<keys.length){ mxWeek = keys[i]; render(true); } }
+function teamsHTML(L){ const t = T(), today = todayK(), items = fanItems(L);
+  return `<div class="card">${(L.tb||[]).map((r,i)=>{ if(/\(left\)/i.test(r[0])) return ''; const k = String(r[0]).trim().toLowerCase(), nx = items.find(x=>x.st==='' && x.d && x.d>=today && [x.A,x.B].some(n=>String(n||'').trim().toLowerCase()===k));
+    const opp = nx && (String(nx.A||'').trim().toLowerCase()===k ? (nx.B || labTx(nx.lb)) : (nx.A || labTx(nx.la)));
+    return `<button class="trow" onclick="lastLg=fanLg();teamGames(${i})"><span class="rk">${i+1}</span><span class="sw" style="background:${esc(r[1])}"></span><span class="gm"><b>${esc(r[0])}</b>${isFav(r[0]) ? ' ★' : ''}<br><span class="mute" style="font-size:12px">${r[8]} ${t.pts} · ${r[3]}-${r[4]}-${r[5]}${nx ? ` · ${t.nextG} ${esc(dShort(nx.d))}${nx.t ? ' '+esc(fmt12(nx.t)) : ''} ${t.vs} ${esc(opp||'')}` : ''}</span></span><span class="mute">›</span></button>`; }).join('')}</div>
+    <span class="mute" style="font-size:12px">${t.teamsTap}</span>`; }
+/* Everything but the live game: Standings, Matchups, Teams, More */
+function renderTab(full, cur, pill, now){ const t = T(), L = fanLg();
+  if(document.documentElement.dataset.st !== 'play') document.documentElement.dataset.st = 'play';
+  const root = document.documentElement.style; if(root.getPropertyValue('--bg')){ root.removeProperty('--bg'); root.removeProperty('--clock'); }
+  const key = JSON.stringify([cur, state.t, conn, lang, alertsOn, [...favs], a2hsSeen, mxMode, mxWeek, lsg(lgPickKey()), L && (L.n || L.loading || L.none), voiceOn]);
+  if(full || key !== lastKey){ lastKey = key;
+    const ttl = {table:t.tTable, mx:t.tMx, teams:t.tTeams, more:t.tMore}[cur];
+    let body = '';
+    if(cur==='more'){ const g = state.g || {}, day = state.day || {}, lg0 = L && L.n ? L : null;
+      body = `${toolbar()}${followNote()}${cantHTML(state.g ? g.cp : day.cp)}
+        <div class="row2b">${state.g ? `<button class="share" onclick="shareScore()">${t.shareScore}</button>` : `<button class="share" onclick="shareDay()">${t.shareDay}</button>`}<button class="share alt" onclick="goTab('live');setTimeout(tvOn,50)">${t.big}</button></div>
+        <div class="tbar"><button class="bell ${voiceOn?'':'off'}" onclick="toggleVoice()" aria-pressed="${voiceOn}">${voiceOn ? t.voiceOn : t.voiceOff}</button></div>${a2hsHTML()}`; }
+    else if(!L) body = `<p class="mute">${t.noLeague}</p>`;
+    else if(L.loading) body = `<p class="mute">${t.loading}</p>`;
+    else if(L.none) body = `<p class="mute">${t.lgNone}</p>`;
+    else { const c = lgCache[lsg(lgPickKey())]; const old = c && c.old ? `<span class="mute" style="font-size:12px">${t.lgSaved(new Date(c.t).toLocaleString(LOC(), {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}))}</span>` : '';
+      body = old + (cur==='table' ? (leagueHTML({lg:L}) || `<p class="mute">${t.noMx}</p>`) + leagueHTML({lg:L},'extra') : cur==='mx' ? mxHTML(L) : teamsHTML(L)); }
+    $('#app').innerHTML = `${cur==='more' ? `<div class="hdr"><h1>${esc(ttl)}</h1></div>` : lgHeadHTML(L && L.n ? L : baseLg(), ttl)}<div class="topline"><span id="watchers" class="mute"></span>${pill}</div>
+      ${msgHTML()}${liveBarHTML()}${body}
+      <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`; }
+  const u = $('#upd'); if(u) u.textContent = new Date(state.t).toLocaleString(LOC(), Date.now() - state.t > 18*3600e3 ? {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'} : {hour:'numeric', minute:'2-digit', hour12:true});
+  const wv = $('#watchers'); if(wv){ const k = watchers(); wv.textContent = k ? t.watching(k) : ''; }
+}
+
 let lastKey = '';
 function render(full){
   const now = Date.now() - skew; const t = T();
@@ -575,6 +723,7 @@ function render(full){
   if(!topic || !pubTxt){ $('#app').innerHTML = `<div class="wait"><b>${t.bad}</b><span class="mute">${t.badS}</span></div>`; return; }
   if(!state){ const k = 'w' + conn + lang; if(full || k !== lastKey){ lastKey = k; $('#app').innerHTML = `<div class="hdr"><h1>${t.liveGame}</h1>${pill}</div><div class="topline"><span class="tod" id="tod"></span><span class="tools"><button class="refresh" onclick="location.reload()">${t.refresh}</button></span></div>${toolbar()}${a2hsHTML()}<div class="wait"><b>${t.wait}</b><span class="mute">${t.waitS}</span></div>`; }
     const td = $('#tod'); if(td) td.textContent = new Date(now).toLocaleTimeString(LOC(), {hour:'numeric', minute:'2-digit', second:'2-digit', hour12:true}); return; }
+  tabBar(); const cur = curTab(); if(cur!=='live'){ renderTab(full, cur, pill, now); return; }
   if(!state.g){ renderDay(full, t, pill, now); return; }
   const g = state.g, segs = segsOf(g); const [a,b] = score(g);
   const live = g.st==='live'; const i = live ? info(g, segs, now) : null; const st = i ? stateOf(i) : 'play';
@@ -583,7 +732,7 @@ function render(full){
   if(st==='danger'){ const k = Math.min(1, Math.max(0, (180 - i.rem)/120)); const mix = (x,y) => Math.round(x + (y-x)*k);
     root.setProperty('--bg', `rgb(${mix(0x4d,0xb3)},${mix(0x12,0x14)},${mix(0x12,0x14)})`); root.setProperty('--clock', `rgb(255,${mix(0x9a,0xff)},${mix(0x9a,0xff)})`); }
   else if(root.getPropertyValue('--bg')){ root.removeProperty('--bg'); root.removeProperty('--clock'); }
-  const key = JSON.stringify([state.t, conn, live, lang, alertsOn, [...favs], document.documentElement.classList.contains('tv'), voiceOn, a2hsSeen]);
+  const key = JSON.stringify(['live', state.t, conn, live, lang, alertsOn, [...favs], document.documentElement.classList.contains('tv'), voiceOn, a2hsSeen]);
   if(full || key !== lastKey){
     lastKey = key; document.title = gameTitle() + ` · ${g.A[0]} ${a}-${b} ${g.B[0]}`;
     const tm = s => g[s][0], col = s => g[s][1];
@@ -608,15 +757,14 @@ function render(full){
       ${msgHTML()}
       <div class="clock">${live ? `<span class="big" id="big"></span><span class="per" id="per"></span><span class="sub" id="sub"></span>` : `<span class="per" style="font-size:26px">${g.ff ? t.final : t.ft}</span><span class="sub">${t.ended} · ${esc(new Date(g.ko).toLocaleDateString(LOC(), {weekday:'short', month:'numeric', day:'numeric'}))}</span>`}</div>
       ${nx}
-      ${leagueHTML(g)}
-      ${leagueHTML(g,'extra')}
-      ${moreHTML(`${toolbar()}${followNote()}${cantHTML(g.cp)}
+      ${moreHTML(`${followNote()}${cantHTML(g.cp)}
       ${SHOW('log') ? `<div class="card"><h2>${t.log}</h2>${evs || `<span class="mute">${t.nothing}.</span>`}${g.en > g.ev.length ? `<span class="mute" style="font-size:12px">${t.latest(g.ev.length, g.en)}</span>` : ''}</div>` : ''}
       <div class="row2b"><button class="share" onclick="shareScore()">${t.shareScore}</button><button class="share alt" onclick="tvOn()">${t.big}</button></div>${a2hsHTML()}`)}
       <div class="tvbar"><button class="bell ${voiceOn?'':'off'}" onclick="toggleVoice()" aria-pressed="${voiceOn}">${voiceOn ? t.voiceOn : t.voiceOff}</button><button class="bell" onclick="tvOff()">${t.exitBig}</button></div>
       <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`;
   }
   if(live && i){
+    if(!$('#big')) return;
     $('#big').textContent = i.rem >= 0 ? fmtMS(Math.ceil(i.rem - 0.001)) : '+' + fmtMS(-i.rem);
     const halfTxt = i.half===1 ? t.h1 : t.h2;
     $('#per').textContent = i.paused ? `${t.paused} · ${halfTxt}` : i.seg.k==='break' ? (i.seg.ht ? t.ht : `${t.wb} · ${halfTxt}`) : i.rem<=0 ? `${halfTxt} · ${t.added}` : halfTxt;
