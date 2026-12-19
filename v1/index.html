@@ -403,7 +403,7 @@ body.has-bnav #app{padding-bottom:84px}
 .rla{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px} .rla .act{height:130px;font-size:clamp(17px,5.6vw,26px);letter-spacing:.02em}
 .rlstep{font:800 20px var(--f-ui);text-align:center}
 .rll{display:flex;flex-direction:column;gap:6px} .rlr{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:17px;text-align:left}
-.rlr b{min-width:52px;text-align:center;font:800 28px var(--f-num);border-radius:10px;padding:2px 6px;background:var(--cb);color:var(--cf)} .rlr span{flex:1;min-width:0;font-weight:700} .rlr[hidden]{display:none}
+.rlr b{min-width:52px;text-align:center;font:800 28px var(--f-num);border-radius:10px;padding:2px 6px;background:var(--cb);color:var(--cf)} .rlr span{flex:1;min-width:0;font-weight:700} .rlr[hidden]{display:none} .btn.unk{background:#4a3c06;color:#ffe88a;border-color:transparent}
 
 /* Main tabs: league header, matchups, teams */
 .lghd{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;background:none;border:0;padding:4px 0 2px;text-align:left;color:var(--fg)}
@@ -1668,7 +1668,7 @@ ${liveBlocks({
   clock: `    <button class="clockWrap" data-act="clockSheet" aria-label="Adjust clock. Hold to set the time"><span class="bigclock" id="bigclock">0:00</span><span class="sub" id="clocksub"></span><span class="sub runline" id="runline"></span></button>`,
   next: `    <div class="info" id="info"><span class="t" id="infoT"></span><span id="infoB" style="display:contents"></span><button class="resumeBig" id="resumeBig" data-act="pause" hidden>▶ RESUME</button><button class="nextBtn" id="nextBtn" data-hold="next" aria-label="Next period, hold for 1 second"><span class="fill"></span><span class="lbl"><b id="nextL"></b><small>hold 1 sec</small></span></button></div>`,
   teams: `    ${refLay()!=='classic' ? rlTeamsHTML(g, LS) : `<div class="teams ${sel?'has-sel':''} ${quickOn()?'quick':''}">${teamCol(g,LS,LS==='A'?sa:sb)}${teamCol(g,other(LS),LS==='A'?sb:sa)}</div>`}
-    ${cantPlayHTML(g)}
+    ${unkHTML(g)}${cantPlayHTML(g)}
     ${g.live !== false ? liveWarnHTML() + msgBarHTML() : ''}
     ${rulesBtnHTML(g) ? `<div class="msgbar">${rulesBtnHTML(g)}</div>` : ''}`,
   status: `    <div class="status" id="status"></div>`,
@@ -2542,6 +2542,7 @@ function renderReport(){
   $('#v-report').innerHTML = `
     <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button>${g.status==='live'?'<button class="btn sm" data-act="openLive">Back to clock</button>':g.forfeit?'':'<button class="btn sm" data-act="reopen">Reopen game</button>'}</div>
     ${acHTML}${nfHTML}
+    ${g.forfeit ? '' : unkHTML(g)}
     <div class="final"><div class="fteam" style="--cb:${A.color};--cf:${textOn(A.color)}">${esc(A.name)}</div><div class="fscore">${a}–${b}</div><div class="fteam" style="--cb:${B.color};--cf:${textOn(B.color)}">${esc(B.name)}</div></div>
     ${g.forfeit ? `<div class="warnbox y"><b>No-show</b>${esc(teamOf(g,other(g.forfeit.winner)).name)} did not show · ${esc(teamOf(g,g.forfeit.winner).name)} wins 3–0</div>` : ''}
     <p class="mute center" style="margin:0">${g.forfeit?'':`Halftime ${ha}–${hb} · `}${esc(fmtDateLong(g.date))} · ${g.kickoff?fmtTOD(g.kickoff):''}${g.status==='live'?' · in progress':''}</p>
@@ -2854,6 +2855,7 @@ function saveSettings(){
 
 /* ================= Spanish (Settings → Language). Screens only: reports sent to the league stay as written. ================= */
 const ES = {
+'Who scored?':'¿Quién anotó?','Hide':'Ocultar','Show':'Mostrar',
 '✓ Save & notify':'✓ Guardar y avisar','Save quietly':'Guardar sin avisar','Changed':'Cambiado',
 'Classic':'Clásica','Big halves':'Mitades grandes','Roster list':'Lista de jugadores','Number grid':'Cuadrícula de números','Action first':'Acción primero','Ref screen':'Pantalla del árbitro','TAP = GOAL':'TOCA = GOL','Nickname':'Apodo','＋ New player':'＋ Jugador nuevo','Not sure who':'No sé quién','Skip':'Omitir','Which player?':'¿Qué jugador?',
 'Matchups':'Partidos','More':'Más','Knockout':'Eliminatorias','Scorers':'Goleadores','Suspended':'Suspendidos','Today':'Hoy','Ref':'Pitar','All games':'Todos los partidos',
@@ -4289,12 +4291,33 @@ function rlListSheet(type, side, ev){ const g = liveGame(); if(!g) return; const
     <div class="row2"><button class="btn" data-act="rlNewList" data-type="${type}" data-side="${side}" data-ev="${esc(ev||'')}">＋ New player</button>${type==='goal' ? `<button class="btn" data-act="${ev ? 'closeSheet' : 'rlPickList'}" data-type="goal" data-side="${side}" data-n="">Not sure who</button>` : '<button class="btn" data-act="closeSheet">Cancel</button>'}</div>
     ${type==='goal' && !ev ? '<button class="btn" data-act="closeSheet">Cancel</button>' : ''}`); }
 document.addEventListener('input', e=>{ if(e.target && e.target.id==='rlQ'){ const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('.rll .rlr').forEach(b=>{ b.hidden = !!q && !b.dataset.q.split(' ').some(w=>w.startsWith(q)) && !b.dataset.q.includes(q); }); } });
-function rlMenuSheet(){ const cur = refLay();
-  openSheet(`<h3>Ref screen</h3><p class="mute" style="margin:0;font-size:13px">Try them during a game. Your goals and cards stay the same whichever you use.</p>
-    ${RL.map(([k,n,d])=>`<button class="grow ${cur===k?'pon':''}" data-act="rlSet" data-k="${k}"><span class="gm"><b>${n}</b><br><span class="mute" style="font-size:12px">${d}</span></span>${cur===k?'✓':''}</button>`).join('')}
+/* Goals saved without a scorer: one button to fill them in (any screen, any time) */
+const unkGoals = g => g.events.filter(e=>e.type==='goal' && !e.num);
+function unkHTML(g){ const n = unkGoals(g).length; return n ? `<button class="btn unk" data-act="fillSheet">⚽? ${n} goal${n>1?'s':''} without a scorer · fill in</button>` : ''; }
+const fillG = () => view==='report' ? gameById(viewArg) : liveGame();
+function fillSheet(){ const g = fillG(); if(!g) return; const us = unkGoals(g);
+  if(!us.length){ closeSheet(); toast('All scorers filled in ✓'); return; }
+  openSheet(`<h3>Who scored?</h3><p class="mute" style="margin:0;font-size:13px">Tap the number for each goal. Leave any you don’t know.</p>
+    ${us.map(e=>{ const sd = e.og ? other(e.side) : e.side, t = teamOf(g, e.side); return `<div class="rlpick" style="${rlVars(t)}"><b>${esc(e.min)} · ⚽ ${esc(teamOf(g, sd).name)}${e.og ? ' (own goal)' : ''}</b>
+      <div class="rlrow">${rlNums(g, e.side).map(n=>rlTile(g, e.side, n, 'fillWho').replace('data-act="fillWho"', `data-act="fillWho" data-ev="${e.id}"`)).join('')}<button class="rlt add" data-act="fillNew" data-ev="${e.id}" data-side="${e.side}">＋</button></div></div>`; }).join('')}
+    <button class="btn" data-act="closeSheet">Done</button>`); }
+function rlMenuSheet(){ const cur = refLay(), hid = ui().rlHide || ['halves'];
+  const row = ([k,n,d]) => `<div class="grow ${cur===k?'pon':''}"><button class="gm" style="text-align:left" data-act="rlSet" data-k="${k}"><b>${n}</b><br><span class="mute" style="font-size:12px">${d}</span></button>${cur===k ? '✓' : `<button class="btn sm" data-act="rlHideT" data-k="${k}">${hid.includes(k) ? 'Show' : 'Hide'}</button>`}</div>`;
+  openSheet(`<h3>Ref screen</h3><p class="mute" style="margin:0;font-size:13px">Tap one to use it. Hide the ones you don’t like. Goals and cards stay the same whichever you use.</p>
+    ${RL.filter(r=>!hid.includes(r[0]) || r[0]===cur).map(row).join('')}
+    ${RL.some(r=>hid.includes(r[0]) && r[0]!==cur) ? `<details><summary class="mute">Hidden (${RL.filter(r=>hid.includes(r[0]) && r[0]!==cur).length})</summary>${RL.filter(r=>hid.includes(r[0]) && r[0]!==cur).map(row).join('')}</details>` : ''}
     <button class="btn" data-act="closeSheet">Close</button>`); }
 Object.assign(ACT, {
   rlMenu: () => rlMenuSheet(),
+  rlHideT: el => { const k = el.dataset.k, h = [...(ui().rlHide || ['halves'])]; ui().rlHide = h.includes(k) ? h.filter(x=>x!==k) : [...h, k]; touchMeta(); rlMenuSheet(); },
+  fillSheet: () => fillSheet(),
+  fillWho: el => { const g = fillG(); if(!g) return; const e = g.events.find(x=>x.id===el.dataset.ev); if(e){ e.num = el.dataset.n; touchGame(g); } buzz([40]); if(view==='live') renderLive(); else rerender(); fillSheet(); },
+  fillNew: el => { if(view!=='report'){ closeSheet(); quickPick('goal', el.dataset.side, el.dataset.ev); return; }
+    openSheet(`<h3>Scorer</h3><div class="row2"><label class="f">Number<input id="fnN" inputmode="numeric" maxlength="3"></label><label class="f">Name (optional)<input id="fnM" maxlength="40"></label></div>
+      <button class="btn pri" data-act="fillNewOk" data-ev="${esc(el.dataset.ev)}" data-side="${esc(el.dataset.side)}">Save</button><button class="btn" data-act="fillSheet">Back</button>`); },
+  fillNewOk: el => { const g = fillG(); if(!g) return; const n = ($('#fnN').value||'').trim(), nm = ($('#fnM').value||'').trim(); if(!isNum(n)){ toast('Type the number'); return; }
+    const e = g.events.find(x=>x.id===el.dataset.ev); if(e) e.num = n; const t = teamOf(g, el.dataset.side); t.players = t.players || {}; t.players[n] = {...(t.players[n]||{}), ...(nm ? {name:nm} : {})};
+    if(nm) rememberName(g, el.dataset.side, n, nm); touchGame(g); rerender(); fillSheet(); },
   rlSet: el => { ui().refLay = el.dataset.k; rlPick = null; rlAct = null; touchMeta(); closeSheet(); if(view==='live') renderLive(); else rerender(); toast('Ref screen: ' + RL.find(r=>r[0]===el.dataset.k)[1]); },
   rlGoal: el => { const g = liveGame(); if(!g) return; const s = el.dataset.side; sel = null; doLog('goal', s, ''); const ev = g.events[g.events.length-1]; rlPick = {side:s, type:'goal', ev:ev && ev.id}; renderLive(); },
   rlCard: el => { rlPick = {side:el.dataset.side, type:el.dataset.type}; renderLive(); },
