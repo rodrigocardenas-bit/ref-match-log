@@ -375,7 +375,7 @@ function score(g){
 /* Words on this page in English and Spanish. Each viewer picks; the choice stays on their phone. */
 const TX = {
   en:{
-    tLive:'Live', tTable:'Standings', tMx:'Matchups', tTeams:'Teams', tMore:'More', chg:'⇄ Change league', pickLg:'Pick a league', loading:'Loading…', lgNone:'This league has no update yet. Try again later.', lgSaved:at=>`Saved copy · ${at}`,
+    changed:'Changed', tLive:'Live', tTable:'Standings', tMx:'Matchups', tTeams:'Teams', tMore:'More', chg:'⇄ Change league', pickLg:'Pick a league', loading:'Loading…', lgNone:'This league has no update yet. Try again later.', lgSaved:at=>`Saved copy · ${at}`,
     byWeek:'📅 By week', ko:'🏆 Knockout', weekOf:k=>`Week of ${k}`, thisWeek:'this week', past:'past', games:n=>n===1?'1 game':`${n} games`, noMx:'No matches yet.', tbd:'TBD', dayTbd:'Day TBD', champ:'🏆 Champion', thisWk:'↩ This week',
     rn:{'Final':'Final','Semifinals':'Semifinals','Quarterfinals':'Quarterfinals','Play-in':'Play-in','3rd place':'3rd place'}, rnd:n=>`Round ${n}`, nowLive:'Live now · tap to watch', pts:'pts', nextG:'next', noLeague:'The referee has not shared a league yet.', teamsTap:'Tap a team for its games.',
     win2:(a,b)=>`Winner of ${a} v ${b}`, winS:(a)=>`Winner of ${a}'s semifinal`, low:n=>n===1?'Lowest-seeded winner':n===2?'2nd-lowest-seeded winner':`${n}th-lowest-seeded winner`, loser:n=>`Loser of semifinal ${n}`, w:'Winner',
@@ -400,7 +400,7 @@ const TX = {
     shareMsg:'Watch the game live', lang:'Español', liveGame:'Live game', result:'Match result', vs:'vs',
     langName:'English', team:'Team', bye:'bye', playin:'play-in', out:'out', liveLegend:'Live: green winning, yellow tied, red losing. Tap a team.', noTeamGames:'No games for this team right now.', pick:'Choose your language', saved:at=>`Last update: ${at}`, fontL:'Font', bgL:'Background', done:'Done', more:'More'},
   ht:{
-    tLive:'An dirèk', tTable:'Klasman', tMx:'Match yo', tTeams:'Ekip yo', tMore:'Plis', chg:'⇄ Chanje lig', pickLg:'Chwazi yon lig', loading:'N ap chaje…', lgNone:'Lig sa a poko gen nouvèl. Eseye ankò pita.', lgSaved:at=>`Kopi ki te sove · ${at}`,
+    changed:'Chanje', tLive:'An dirèk', tTable:'Klasman', tMx:'Match yo', tTeams:'Ekip yo', tMore:'Plis', chg:'⇄ Chanje lig', pickLg:'Chwazi yon lig', loading:'N ap chaje…', lgNone:'Lig sa a poko gen nouvèl. Eseye ankò pita.', lgSaved:at=>`Kopi ki te sove · ${at}`,
     byWeek:'📅 Pa semèn', ko:'🏆 Eliminasyon', weekOf:k=>`Semèn ${k}`, thisWeek:'semèn sa a', past:'pase', games:n=>n===1?'1 match':`${n} match`, noMx:'Poko gen match.', tbd:'Pou fikse', dayTbd:'Jou pou fikse', champ:'🏆 Chanpyon', thisWk:'↩ Semèn sa a',
     rn:{'Final':'Final','Semifinals':'Demi-final','Quarterfinals':'Ka final','Play-in':'Baraj','3rd place':'3yèm plas'}, rnd:n=>`Wonn ${n}`, nowLive:'An dirèk kounye a · peze pou gade', pts:'pt', nextG:'pwochen', noLeague:'Abit la poko pataje yon lig.', teamsTap:'Peze sou yon ekip pou wè match li yo.',
     win2:(a,b)=>`Gayan ${a} kont ${b}`, winS:(a)=>`Gayan demi-final ${a}`, low:n=>n===1?'Gayan ki pi ba nan klasman':`${n}yèm gayan ki pi ba`, loser:n=>`Pèdan demi-final ${n}`, w:'Gayan',
@@ -425,7 +425,7 @@ const TX = {
     shareMsg:'Gade match la an dirèk', lang:'English', liveGame:'Match an dirèk', result:'Rezilta match la', vs:'kont',
     langName:'Kreyòl', team:'Ekip', bye:'pase dirèk', playin:'baraj', out:'elimine', liveLegend:'An dirèk: vèt genyen, jòn egal, wouj pèdi. Peze sou yon ekip.', noTeamGames:'Pa gen match pou ekip sa a kounye a.', pick:'Chwazi lang ou', saved:at=>`Dènye nouvèl: ${at}`, fontL:'Lèt', bgL:'Koulè fon', done:'Fini', more:'Plis'},
   es:{
-    tLive:'En vivo', tTable:'Tabla', tMx:'Partidos', tTeams:'Equipos', tMore:'Más', chg:'⇄ Cambiar liga', pickLg:'Elige una liga', loading:'Cargando…', lgNone:'Esta liga aún no tiene datos. Intenta más tarde.', lgSaved:at=>`Copia guardada · ${at}`,
+    changed:'Cambiado', tLive:'En vivo', tTable:'Tabla', tMx:'Partidos', tTeams:'Equipos', tMore:'Más', chg:'⇄ Cambiar liga', pickLg:'Elige una liga', loading:'Cargando…', lgNone:'Esta liga aún no tiene datos. Intenta más tarde.', lgSaved:at=>`Copia guardada · ${at}`,
     byWeek:'📅 Por semana', ko:'🏆 Eliminatorias', weekOf:k=>`Semana del ${k}`, thisWeek:'esta semana', past:'pasada', games:n=>n===1?'1 partido':`${n} partidos`, noMx:'Todavía no hay partidos.', tbd:'Por definir', dayTbd:'Día por fijar', champ:'🏆 Campeón', thisWk:'↩ Esta semana',
     rn:{'Final':'Final','Semifinals':'Semifinales','Quarterfinals':'Cuartos de final','Play-in':'Repechaje','3rd place':'3er lugar'}, rnd:n=>`Ronda ${n}`, nowLive:'En vivo ahora · toca para ver', pts:'pts', nextG:'próximo', noLeague:'El árbitro aún no compartió una liga.', teamsTap:'Toca un equipo para ver sus partidos.',
     win2:(a,b)=>`Ganador de ${a} vs ${b}`, winS:(a)=>`Ganador de la semifinal de ${a}`, low:n=>n===1?'Ganador peor clasificado':`${n}.º ganador peor clasificado`, loser:n=>`Perdedor de la semifinal ${n}`, w:'Ganador',
@@ -664,19 +664,19 @@ const rnTx = s => { const t = T(), m = /^Round (\d+)$/.exec(s||''); return m ? t
 const tcol = (L, nm) => { const r = (L.tb||[]).find(r=>String(r[0]).trim().toLowerCase()===String(nm).trim().toLowerCase()); return r ? r[1] : '#666'; };
 /* One list of matches: season games [d,t,A,B,sa,sb,st,f] and knockout games */
 function fanItems(L){
-  const it = (L.fx||[]).map(f=>({d:f[0], t:f[1], f:f[7], A:f[2], B:f[3], a:f[4], b:f[5], st:f[6]}));
-  (L.pr||[]).forEach(([rn, ms])=>ms.forEach(m=>it.push({po:1, rn:m[11] ? '3rd place' : rn, d:m[4], t:m[5], f:m[6], A:m[0], la:m[1], B:m[2], lb:m[3], a:m[7], b:m[8], st:m[9], w:m[10]})));
+  const it = (L.fx||[]).map(f=>({d:f[0], t:f[1], f:f[7], A:f[2], B:f[3], a:f[4], b:f[5], st:f[6], chg:f[8]}));
+  (L.pr||[]).forEach(([rn, ms])=>ms.forEach(m=>it.push({po:1, rn:m[11] ? '3rd place' : rn, d:m[4], t:m[5], f:m[6], A:m[0], la:m[1], B:m[2], lb:m[3], a:m[7], b:m[8], st:m[9], w:m[10], chg:m[14]})));
   return it.sort((x,y)=>((x.d||'9')+(x.t||'99')).localeCompare((y.d||'9')+(y.t||'99')));
 }
 function fanRow(L, x, withDate){ const t = T(), has = x.a!=null && x.b!=null, w = x.w ? x.w.toLowerCase() : has && x.st==='f' ? (x.a>x.b ? 'a' : x.b>x.a ? 'b' : '') : '';
   const side = (nm, lab, sc, k) => `<span class="mxl ${w===k?'w':''}">${nm ? `<span class="sw" style="background:${esc(tcol(L, nm))}"></span><span class="nm">${esc(nm)}</span>` : `<span class="nm lab">${esc(labTx(lab))}</span>`}${has ? `<b>${sc}</b>` : ''}</span>`;
-  return `<div class="mxr ${x.st==='l'?'l':''}"><span class="mxt">${withDate && x.d ? `<small>${esc(dShort(x.d))}</small>` : ''}${x.t ? esc(fmt12(x.t)) : (withDate && x.d) ? '' : `<span class="mute">${t.dayTbd}</span>`}${x.f ? `<small>${esc(x.f)}</small>` : ''}${x.rn && x.po && !withDate ? `<span class="tg po">${esc(rnTx(x.rn))}</span>` : ''}${x.st==='l' ? `<span class="tg l">${t.liveTag}</span>` : x.st==='f' ? `<span class="tg">${t.finalTag}</span>` : ''}</span>
+  return `<div class="mxr ${x.st==='l'?'l':''}"><span class="mxt">${withDate && x.d ? `<small>${esc(dShort(x.d))}</small>` : ''}${x.t ? esc(fmt12(x.t)) : (withDate && x.d) ? '' : `<span class="mute">${t.dayTbd}</span>`}${x.f ? `<small>${esc(x.f)}</small>` : ''}${x.rn && x.po && !withDate ? `<span class="tg po">${esc(rnTx(x.rn))}</span>` : ''}${x.st==='l' ? `<span class="tg l">${t.liveTag}</span>` : x.st==='f' ? `<span class="tg">${t.finalTag}</span>` : x.chg ? `<span class="tg l">${t.changed}</span>` : ''}</span>
     <span class="mxs">${side(x.A, x.la, x.a, 'a')}${side(x.B, x.lb, x.b, 'b')}</span></div>`; }
 function mxHTML(L){ const t = T(), items = fanItems(L), today = todayK(), tw = wkKey(today);
   if(!mxMode) mxMode = (L.pr && L.pr.length && !items.some(x=>!x.po && x.st==='' && (!x.d || x.d>=today))) ? 'ko' : 'wk';
   let body = '';
   if(mxMode==='ko'){ const pr = L.pr || []; const fin = pr.length ? pr[pr.length-1][1].find(m=>!m[11]) : null, champ = fin && fin[10] ? (fin[10]==='A' ? fin[0] : fin[2]) : '';
-    body = (champ ? `<div class="champ">${t.champ} · ${esc(champ)}</div>` : '') + (pr.map(([rn, ms])=>`<div class="card"><h2>${esc(rnTx(rn))}</h2>${ms.map(m=>fanRow(L, {po:1, rn:m[11] ? '3rd place' : rn, d:m[4], t:m[5], f:m[6], A:m[0], la:m[1], B:m[2], lb:m[3], a:m[7], b:m[8], st:m[9], w:m[10]}, true)).join('')}</div>`).join('') || `<p class="mute">${t.noMx}</p>`); }
+    body = (champ ? `<div class="champ">${t.champ} · ${esc(champ)}</div>` : '') + (pr.map(([rn, ms])=>`<div class="card"><h2>${esc(rnTx(rn))}</h2>${ms.map(m=>fanRow(L, {po:1, rn:m[11] ? '3rd place' : rn, d:m[4], t:m[5], f:m[6], A:m[0], la:m[1], B:m[2], lb:m[3], a:m[7], b:m[8], st:m[9], w:m[10], chg:m[14]}, true)).join('')}</div>`).join('') || `<p class="mute">${t.noMx}</p>`); }
   else { const keys = [...new Set(items.filter(x=>x.d).map(x=>wkKey(x.d)))].sort(); if(items.some(x=>!x.d)) keys.push('none');
     if(!keys.includes(mxWeek)) mxWeek = keys.find(k=>k!=='none' && k>=tw) || keys.filter(k=>k!=='none').pop() || keys[0] || null;
     const i = keys.indexOf(mxWeek), list = items.filter(x=>mxWeek==='none' ? !x.d : x.d && wkKey(x.d)===mxWeek), days = {};
