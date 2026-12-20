@@ -380,6 +380,8 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
 .bnav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-weight:700;color:var(--mute);padding:6px 0;border-radius:12px;background:none;border:0;min-height:52px}
 .bnav button.on{color:var(--fg);background:var(--panel)} .bnav i{font-style:normal;font-size:22px;line-height:1.1} .bnav .bgame{color:#fff;background:#dc2626} .bnav .bstart{color:#04130b;background:var(--goal)}
 body.has-bnav #app{padding-bottom:84px}
+body.haswarn #app{padding-top:78px}
+#saveWarn{position:fixed;left:0;right:0;top:0;z-index:90;background:#b91c1c;color:#fff;padding:8px 12px;font:600 14px var(--f-ui);display:flex;flex-wrap:wrap;gap:6px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}#saveWarn button{background:#fff;color:#b91c1c;border:0;border-radius:8px;padding:6px 10px;font:800 13px var(--f-ui)}
 .rstg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.rst{background:var(--panel-solid);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.rst b{font:800 26px var(--f-num)}.rst span{font-size:12px;color:var(--mute)}
 .rstt{width:100%;font-size:14px}.rstt th,.rstt td{padding:7px 3px}.rstt th{font-size:11px;letter-spacing:0;white-space:nowrap}.rsw{display:grid;grid-template-columns:52px 1fr 26px 1fr 26px;gap:6px 6px;align-items:center;font-size:13px}.rsw b{text-align:right}
 
@@ -540,15 +542,31 @@ function defaultState(){
   return {v:1, settings:{...DEF}, teams:Array.from({length:9},(_,i)=>({id:'t'+(i+1), name:'Team '+(i+1), color:COLORS[i][1], players:{}})),
     games:[], deleted:[], liveId:null, metaUpdated:0, schedule:[]};
 }
+/* A save that can't be read is kept (KEY.bad) and nothing is written over it until you choose what to do. */
+let loadBad = null, saveFail = false;
 function load(){
-  try{
-    const raw = localStorage.getItem(KEY);
-    if(raw){ const s = JSON.parse(raw); s.settings = {...DEF, ...(s.settings||{})}; s.games = s.games||[]; s.deleted = s.deleted||[]; s.teams = s.teams||[]; s.schedule = s.schedule||[]; return s; }
-  }catch(e){}
+  let raw = null; try{ raw = localStorage.getItem(KEY); }catch(e){}
+  if(raw){ try{ const s = JSON.parse(raw); if(!s || typeof s!=='object' || (s.games && !Array.isArray(s.games))) throw new Error('bad');
+      s.settings = {...DEF, ...(s.settings||{})}; s.games = s.games||[]; s.deleted = s.deleted||[]; s.teams = s.teams||[]; s.schedule = s.schedule||[]; return s; }
+    catch(e){ loadBad = raw; try{ if(!localStorage.getItem(KEY+'.bad')) localStorage.setItem(KEY+'.bad', raw); }catch(e2){} } }
   return defaultState();
 }
 let S = load();
-function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function saveLocal(){ if(loadBad) return; try{ localStorage.setItem(KEY, JSON.stringify(S)); if(saveFail){ saveFail = false; saveWarn(); } }catch(e){ if(!saveFail){ saveFail = true; saveWarn(); } } }
+/* Red banner on every screen while changes can't be saved */
+function saveWarn(){ let b = document.getElementById('saveWarn'); document.body.classList.toggle('haswarn', !!(saveFail || loadBad)); if(!saveFail && !loadBad){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('div'); b.id = 'saveWarn'; document.body.appendChild(b); }
+  b.innerHTML = loadBad ? `<b>Your saved data could not be read.</b> It is kept safe and nothing is saved over it. <button data-act="badSheet">What to do</button>`
+    : `<b>Phone storage is full. New changes are NOT being saved.</b> <button data-act="copyBackup">Copy backup</button><button data-act="storeSheet">Free up space</button>`; }
+const lsSize = k => { try{ return (localStorage.getItem(k)||'').length; }catch(e){ return 0; } };
+function storeSheet(){ const kb = n => Math.round(n/1024) + ' KB';
+  openSheet(`<h3>Phone storage</h3><p style="margin:0">Games, teams and settings: <b>${kb(lsSize(KEY))}</b><br>Player photos and logos: <b>${kb(lsSize(PH_KEY))}</b></p>
+    <p class="mute" style="margin:0;font-size:13px">Phones give this app about 5,000 KB. Photos use the most. Copy a backup first, then remove photos or past seasons.</p>
+    <button class="btn" data-act="copyBackup">Copy backup</button><button class="btn danger" data-act="phClearAll">Remove all player photos and logos</button><button class="btn" data-act="closeSheet">Close</button>`); }
+function keepBefore(){ try{ localStorage.setItem(KEY+'.before', JSON.stringify(S)); }catch(e){} }
+function badSheet(){ openSheet(`<h3>Saved data could not be read</h3><p style="margin:0">The app opened empty so you can keep working, but your old data is <b>kept</b> and nothing is written over it.</p>
+    <button class="btn pri" data-act="restoreSheet">Restore from a backup</button><button class="btn" data-act="badCopy">Copy the damaged data (to send for repair)</button>
+    <button class="btn danger" data-act="badFresh">Start fresh (a copy stays on the phone)</button><button class="btn" data-act="closeSheet">Close</button>`); }
 function touchMeta(){ S.metaUpdated = Date.now(); saveLocal(); markDirty('meta'); }
 function touchGame(g){ if(g && g.preview) return; g.updatedAt = Date.now(); saveLocal(); markDirty('g_'+g.id); liveTouch(g); }
 
@@ -928,7 +946,7 @@ function autoCopyFinal(g){
 /* ================= Live view for spectators =================
    After each change, your phone sends a small copy of the game to a free public relay (ntfy.sh).
    The copy is signed with a key that only this phone has; the spectator page (one permanent link / QR)
-   ignores anything not signed by it, so only you can change what people see. Team names and numbers only, no player names. */
+   ignores anything not signed by it, so only you can change what people see. Player names are included (approved Dec 9). */
 const LIVE_RELAY = 'https://ntfy.sh/';
 const WATCH_URL = 'https://rodrigocardenas-bit.github.io/ref-match-log/watch/';
 const b64u = buf => { const a = new Uint8Array(buf); let s = ''; for(let i=0;i<a.length;i+=8192) s += String.fromCharCode.apply(null, a.subarray(i, i+8192)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
@@ -1068,8 +1086,8 @@ async function livePubLeagues(){
 function lgPlayersPub(L){ const st = plStats(L), o = {}; let any = 0;
   for(const t of L.teams){ if(lgLeft(t.name)) continue; const tk = lgKey(t.name), sv = savedTeam(tk), nums = new Set([...Object.keys((sv && sv.players)||{}), ...Object.values(st).filter(x=>x.tk===tk).map(x=>x.num)]);
     const rows = [...nums].map(n=>{ const p = (sv && sv.players[n]) || {}, x = st[tk+'|'+n] || {g:0, pk:0, pka:0, y:0, r:0, games:{}};
-      return [n, (plName(tk, n) || '').slice(0, 24), p.pos || '', p.cap ? 1 : 0, x.g, x.pk, x.pka, x.y, x.r, Object.values(x.games).sort((a,b)=>a.d.localeCompare(b.d)).map(gm=>[String(gm.d||'').slice(5), gm.opp, gm.g, gm.y, gm.r])]; })
-      .filter(r=>r[1] || r[4] || r[7] || r[8]).sort((a,b)=>(parseInt(a[0])||999)-(parseInt(b[0])||999));
+      return [n, (plName(tk, n) || '').slice(0, 24), p.pos || '', p.cap ? 1 : 0, x.g, x.pk, x.pka, x.y, x.r, Object.values(x.games).sort((a,b)=>a.d.localeCompare(b.d)).map(gm=>[String(gm.d||'').slice(5), gm.opp, gm.g, gm.y, gm.r]), coachStat(tk, n, 'a'), coachStat(tk, n, 's')]; })
+      .filter(r=>r[1] || r[4] || r[7] || r[8] || r[10] || r[11]).sort((a,b)=>(parseInt(a[0])||999)-(parseInt(b[0])||999));
     if(rows.length){ o[t.name] = rows; any = 1; } }
   return any ? o : null; }
 function liveLeagueOf(L){
@@ -1215,7 +1233,7 @@ async function fbInit(){
     await Promise.all([fbScript(b+'firebase-auth-compat.js'), fbScript(b+'firebase-firestore-compat.js')]);
     if(!firebase.apps.length) firebase.initializeApp(FB_CFG);
     fb.auth = firebase.auth(); fb.db = firebase.firestore(); fb.st = 'ready'; try{ localStorage.setItem('rml-fb', '1'); }catch(e){}
-    fb.auth.onAuthStateChanged(async u => { fb.user = u; fb.me = null; fb.ppl = null; if(u){ try{ await fbMe(); if(fbOwner()) await fbPeople(); }catch(e){ fb.err = e.message; } } acctRender(); });
+    fb.auth.onAuthStateChanged(async u => { fb.user = u; fb.me = null; fb.ppl = null; if(u){ try{ await fbMe(); if(fbOwner()){ await fbPeople(); coachSync(true); } }catch(e){ fb.err = e.message; } } acctRender(); });
   }catch(e){ fb.st = 'err'; fb.err = 'No internet or blocked'; }
   acctRender();
 }
@@ -2059,7 +2077,8 @@ function editEvSheet(id){
 }
 function saveEv(){
   const g = gameById(sheetCtx.gid); const e = g.events.find(x=>x.id===sheetCtx.id); if(!e) return closeSheet();
-  e.type = $('#eType').value; e.side = $('#eSide').value || null; e.num = $('#eNum').value.trim() || null;
+  const wasType = e.type; e.type = $('#eType').value; e.side = $('#eSide').value || null; e.num = $('#eNum').value.trim() || null;
+  if(e.grp){ const mates = g.events.filter(x=>x.grp===e.grp && x!==e); if(e.type!==wasType){ g.events = g.events.filter(x=>!(x.grp===e.grp && x!==e && x.type==='red' && e.type!=='red')); delete e.grp; mates.forEach(x=>{ if(g.events.includes(x)) delete x.grp; }); } else mates.forEach(x=>{ x.side = e.side; x.num = e.num; }); }
   e.min = $('#eMin').value.trim() || e.min; const n = parseInt(e.min); if(isFinite(n)){ e.n = n; e.half = n <= g.cfg.halfLen ? 1 : 2; }
   e.pk = $('#ePk').checked; e.og = $('#eOg').checked; e.reason = $('#eReason').value; e.text = $('#eText').value.trim();
   if(e.type!=='goal'){ e.pk = false; e.og = false; }
@@ -2706,7 +2725,7 @@ function fineTeamOn(key){ const s = S.settings; if((s.fineOn||[]).includes(key))
 function fineCards(){
   const teams = {};
   for(const g of [...S.games].sort((a,b)=>kickTime(a)-kickTime(b))){
-    if(g.status==='setup' || g.pensOnly) continue;
+    if(g.status!=='final' || g.pensOnly) continue;
     for(const e of g.events){
       if(e.type==='red' || (e.type==='yellow' && !e.grp && S.settings.fineY>0)){   // yellows only when a yellow has a fine
         const key = teamKey(g, e.side); const t = teamOf(g, e.side);
@@ -2860,7 +2879,7 @@ function renderSettings(){
       <label class="chk"><input type="checkbox" id="shLeagues" checked> Include my leagues (teams, colors, rules)</label>
       <div class="row2"><button class="btn" data-act="shareCfg">📤 Share settings</button><button class="btn" data-act="importCfgSheet">📥 Use someone's settings</button></div></section>
     <section class="card"><h2>Backup</h2><p class="sync" data-sync style="text-align:left"></p>
-      <div class="row2"><button class="btn" data-act="copyBackup">Copy backup</button><button class="btn" data-act="restoreSheet">Restore backup</button></div>
+      <div class="row2"><button class="btn" data-act="copyBackup">Copy backup</button><button class="btn" data-act="restoreSheet">Restore backup</button></div>${lsSize(KEY+'.before') ? '<button class="btn sm" data-act="undoRestore">↶ Undo the last restore / erase</button>' : ''}
       <p class="mute" style="margin:0;font-size:13px">Copy backup puts all your data on the clipboard. Paste it in a note or email to yourself.</p></section>
     <button class="btn danger" data-act="eraseAll">Erase all data</button>`;
   setTabsApply();
@@ -2893,6 +2912,8 @@ function saveSettings(){
 
 /* ================= Spanish (Settings → Language). Screens only: reports sent to the league stay as written. ================= */
 const ES = {
+'Make coach link':'Crear enlace del entrenador','Coach name':'Nombre del entrenador','Copy link':'Copiar enlace','Share link':'Compartir enlace','↻ Check for coach changes':'↻ Buscar cambios del entrenador','Cancel this link (the coach loses access)':'Cancelar este enlace (el entrenador pierde acceso)','Changed by coach':'Cambiado por el entrenador','Assists':'Asistencias','Saves':'Atajadas',
+'Stoppage time is added during play, not during a break':'El tiempo añadido se suma durante el juego, no en una pausa','Deleted the 2nd yellow and its red':'Se borró la 2.ª amarilla y su roja','Phone storage':'Almacenamiento del teléfono','Free up space':'Liberar espacio','Copy backup':'Copiar respaldo',
 'Tap a team to send it to the next round. Games already played are locked.':'Toca un equipo para pasarlo a la siguiente ronda. Los partidos ya jugados quedan fijos.','TBD':'Por definir',
 'Discipline':'Disciplina','Suspensions':'Suspensiones','Fines':'Multas','Game':'Partido','Look':'Aspecto','Fans':'Aficionados','Account':'Cuenta','👕 Rosters · all teams':'👕 Plantillas · todos los equipos','Tap a team for its games and players. Players lets you edit the roster.':'Toca un equipo para ver sus partidos y jugadores. En Jugadores editas la plantilla.',
 '▶ Ref this match':'▶ Pitar este partido','The teams are not decided yet':'Los equipos aún no están definidos',
@@ -3500,7 +3521,7 @@ function lgTeamSheet(L, k){
       const mine = r ? (home ? [r.a, r.b] : [r.b, r.a]) : null, res = mine ? (mine[0]>mine[1]?'W':mine[0]<mine[1]?'L':'D') : '';
       return `<button class="grow" data-act="lgFxEdit" data-id="${fx.id}"><span class="gm">${fx.d?esc(fmtDate(fx.d)):''} ${fx.t?'· '+fmt12(fx.t):''}<br><b>${home?'vs':'@'} ${esc(opp)}</b> <span class="mute" style="font-size:12px">${esc(fx.f||'')}</span></span>${mine?`<span class="fm ${res}">${res}</span> <b>${mine[0]}–${mine[1]}</b>`:'<span class="mute" style="font-size:12px">Edit</span>'}${r&&r.live?' <span class="tag live">Live</span>':''}</button>`; }).join('') || '<p class="mute">No matches yet.</p>'}
     ${sc.length ? `<h3 style="margin:4px 0 0">Goals by player</h3>${sc.map(x=>`<div style="display:flex;gap:8px"><span style="flex:1">${esc(numLabel(x.num))}${x.nm?' '+esc(x.nm):''}</span><b>${x.n}</b></div>`).join('')}<span class="mute" style="font-size:12px">Only games you reffed. Tap Players for photos and stats.</span>` : ''}
-    ${ti>=0 ? `<div class="row2"><button class="btn" data-act="plRoster" data-tk="${esc(k)}">Players</button><button class="btn" data-act="lgTeamEdit" data-i="${ti}">Edit team</button></div>` : ''}
+    ${ti>=0 ? `<div class="row2"><button class="btn" data-act="plRoster" data-tk="${esc(k)}">Players</button><button class="btn" data-act="lgTeamEdit" data-i="${ti}">Edit team</button></div><button class="btn" data-act="coachSheet" data-k="${esc(k)}">🔗 Coach link${coachAll()[k] ? (coachAll()[k].claimed ? ' · ✓ '+esc(coachAll()[k].claimed.name||coachAll()[k].coach||'active') : ' · not opened yet') : ''}</button>${coachAll()[k] && coachAll()[k].chg && chgOn(coachAll()[k].chg) ? '<span class="tag chg">Changed by coach</span>' : ''}` : ''}
     <button class="btn" data-act="closeSheet">Close</button>`);
 }
 function lgFxSheet(L, fx){
@@ -3711,7 +3732,7 @@ function plProfile(L, tk, num){
   openSheet(`<div class="pf">${avatar(tk, num, 96)}<div style="min-width:0"><h3 style="margin:0">${esc(nm || 'Player '+numLabel(num))}</h3>
     <div class="pfn">${esc(numLabel(num))}</div><div class="mute" style="font-size:14px">${badge(team, plTeamColor(L, tk), 18)} ${esc(team)}${p.cap?' · Captain':''}</div>
     ${p.pos ? `<div class="mute" style="font-size:13px">${esc(p.pos)}</div>` : ''}</div></div>
-    <div class="stg">${tile(s.g,'⚽ Goals')}${tile(s.pka ? s.pk+'/'+s.pka : '0','🎯 Penalties')}${tile(s.y,'🟨 Yellow')}${tile(s.r,'🟥 Red')}${s.soa ? tile(s.so+'/'+s.soa,'Shootout') : ''}</div>
+    <div class="stg">${tile(s.g,'⚽ Goals')}${tile(s.pka ? s.pk+'/'+s.pka : '0','🎯 Penalties')}${tile(s.y,'🟨 Yellow')}${tile(s.r,'🟥 Red')}${s.soa ? tile(s.so+'/'+s.soa,'Shootout') : ''}${coachStat(tk, num, 'a') ? tile(coachStat(tk, num, 'a'),'Assists') : ''}${coachStat(tk, num, 's') ? tile(coachStat(tk, num, 's'),'Saves') : ''}</div>
     ${gl.length ? `<div class="pgl">${gl.map(x=>`<div><span class="mute">${esc(fmtDate(x.d))}</span> vs ${esc(x.opp)}<span style="flex:1"></span>${x.g?'⚽'.repeat(Math.min(x.g,6))+(x.g>6?' '+x.g:''):''}${x.pkm?' ✗PK':''}${x.y?' 🟨':''}${x.r?' 🟥':''}</div>`).join('')}</div>` : ''}
     <p class="mute" style="margin:0;font-size:12px">${L ? 'This league · ' : ''}only games you reffed. Penalties = scored / taken.</p>
     <div class="row2"><button class="btn" data-act="plEdit" data-tk="${esc(tk)}" data-n="${esc(num)}">Edit player</button><button class="btn" data-act="plRoster" data-tk="${esc(tk)}">Team</button></div>
@@ -3844,7 +3865,7 @@ const ACT = {
   copyLeague: () => copyText(leagueText()),
   sendLeague: () => sendText(leagueText()),
   pause: () => { const g = liveGame(); const c = g.clock; const now = Date.now(); if(c.pauseAt){ const ev = endPause(g, now); buzz([120]); touchGame(g); if(ev) renderLive(); else renderClock(true); } else { c.pauseAt = now; buzz([120]); touchGame(g); renderClock(true); } },
-  plus1: () => { const g = liveGame(); const i = info(g); g.clock.add += 60; if(i){ g.plus = g.plus || {}; g.plus[i.half] = (g.plus[i.half]||0) + 60; } touchGame(g); toast('+1 minute'); renderClock(true); },
+  plus1: () => { const g = liveGame(); const i = info(g); if(i && i.seg.k==='break'){ toast('Stoppage time is added during play, not during a break'); return; } g.clock.add += 60; if(i){ g.plus = g.plus || {}; g.plus[i.half] = (g.plus[i.half]||0) + 60; } touchGame(g); toast('+1 minute'); renderClock(true); },
   subMinus: el => unSub(el.dataset.side),
   adj: el => { const g = liveGame(); if(!g) return; const s = Number(el.dataset.s); g.clock.add += s; touchGame(g); renderClock(true); toast(adjLbl(s)); const a = $('#adjNow'); if(a) a.textContent = ($('#bigclock')||{}).textContent||''; },
   endPeriod: () => { const g = liveGame(); if(g) endPeriod(g); },
@@ -3999,13 +4020,14 @@ const ACT = {
   hidePlayer: () => { const g = liveGame(); const {side, num} = sheetCtx; g.hidden = g.hidden || {A:[],B:[]}; g.hidden[side].push(num); if(sel && sel.num===num) sel = null; touchGame(g); closeSheet(); renderLive(); toast(numLabel(num)+' hidden for this game'); },
   editEv: el => editEvSheet(el.dataset.id),
   saveEv: saveEv,
-  delEv: () => { const g = gameById(sheetCtx.gid); g.events = g.events.filter(e=>e.id!==sheetCtx.id); touchGame(g); closeSheet(); rerender(); },
+  delEv: () => { const g = gameById(sheetCtx.gid), e = g.events.find(x=>x.id===sheetCtx.id); const pair = e && e.grp ? g.events.filter(x=>x.grp===e.grp).length : 1;
+    g.events = g.events.filter(x=>x.id!==sheetCtx.id && !(e && e.grp && x.grp===e.grp)); touchGame(g); closeSheet(); rerender(); if(pair>1) toast('Deleted the 2nd yellow and its red'); },
   addEntry: addEntry,
   previewReport: () => { closeSheet(); go('report', S.liveId); },
   goHomeLive: () => { closeSheet(); go('home'); },
   cancelGame: () => confirmSheet('Delete this game and everything logged in it?', 'Delete game', () => { const g = liveGame(); S.games = S.games.filter(x=>x!==g); S.deleted.push(g.id); S.liveId = null; touchMeta(); markDirty('g_'+g.id); go('home'); }),
   deleteGame: () => confirmSheet('Delete this game and everything logged in it?', 'Delete game', () => { const g = gameById(viewArg); S.games = S.games.filter(x=>x!==g); S.deleted.push(g.id); if(S.liveId===g.id) S.liveId = null; touchMeta(); markDirty('g_'+g.id); go('home'); }),
-  reopen: () => { const g = gameById(viewArg); const c = g.clock; if(c && c.prev){ c.i = g.segs.length-1; c.start = c.prev.start; c.paused = c.prev.paused; c.add = c.prev.add; } else if(c){ c.i = g.segs.length-1; } g.status = 'live'; S.liveId = g.id; touchMeta(); touchGame(g); go('live'); },
+  reopen: () => { const g = gameById(viewArg); const c = g.clock; if(c){ const last = g.segs.length-1, sg = g.segs[last], played = (sg && sg.actual) || 0; c.i = last; c.add = c.prev ? c.prev.add : (c.add||0); c.start = Date.now() - played*1000; c.paused = 0; c.pauseAt = null; if(sg) delete sg.actual; } g.status = 'live'; S.liveId = g.id; touchMeta(); touchGame(g); go('live'); },
   setBan: el => { const g = gameById(viewArg); const e = g.events.find(x=>x.id===el.dataset.id); e.ban = Number(el.dataset.n); touchGame(g); rerender(); },
   setBanS: el => { const g = gameById(el.dataset.gid); const e = g.events.find(x=>x.id===el.dataset.id); e.ban = Number(el.dataset.n); touchGame(g); rerender(); },
   copyGame: () => copyText(gameText(gameById(viewArg))),
@@ -4046,9 +4068,15 @@ const ACT = {
   tapsReset: () => { try{ localStorage.removeItem('rml-taps'); }catch(e){} toast('Count reset'); rerender(); },
   testVib: () => { let ok = false; try{ ok = navigator.vibrate ? navigator.vibrate([300,120,300]) : false; }catch(e){} toast(ok ? 'Sent a vibration. Did you feel it?' : 'This browser blocked vibration'); },
   copyBackup: () => copyText(JSON.stringify(S)),
+  badSheet: () => badSheet(),
+  storeSheet: () => storeSheet(),
+  badCopy: () => copyText(loadBad || ''),
+  badFresh: () => confirmSheet('Start with empty data? The damaged copy stays on the phone.', 'Start fresh', () => { loadBad = null; saveLocal(); saveWarn(); toast('Started fresh'); rerender(); }),
+  phClearAll: () => confirmSheet('Remove every player photo and team logo from this phone?', 'Remove photos', () => { PH = {}; try{ localStorage.removeItem(PH_KEY); }catch(e){} saveLocal(); toast(saveFail ? 'Still full · remove more' : 'Photos removed · saving works again'); closeSheet(); rerender(); }),
+  undoRestore: () => { let raw = null; try{ raw = localStorage.getItem(KEY+'.before'); }catch(e){} if(!raw) return; confirmSheet('Put back the data you had before the last restore or erase?', 'Put it back', () => { try{ S = JSON.parse(raw); S.metaUpdated = Date.now(); loadBad = null; saveLocal(); localStorage.removeItem(KEY+'.before'); }catch(e){ toast('Could not put it back'); return; } toast('Data put back'); go('home'); }); },
   restoreSheet: () => openSheet(`<h3>Restore backup</h3><p class="mute" style="margin:0">Paste a backup you copied before. This replaces everything on this phone.</p><textarea id="rsTx" style="min-height:200px"></textarea><div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="restoreOk">Restore</button></div>`),
-  restoreOk: () => { try{ const s = JSON.parse($('#rsTx').value); if(!s || !Array.isArray(s.teams) || !Array.isArray(s.games)) throw 0; s.settings = {...DEF, ...(s.settings||{})}; s.deleted = s.deleted||[]; S = s; S.metaUpdated = Date.now(); for(const g of S.games){ g.updatedAt = Date.now(); markDirty('g_'+g.id); } touchMeta(); closeSheet(); toast('Backup restored'); go('home'); }catch(e){ toast('That text is not a valid backup'); } },
-  eraseAll: () => confirmSheet('Erase all teams, games and settings on this phone and in the online backup?', 'Erase everything', () => { const ids = S.games.map(g=>g.id); S = defaultState(); S.deleted = ids; S.metaUpdated = Date.now(); for(const id of ids) markDirty('g_'+id); touchMeta(); go('home'); }),
+  restoreOk: () => { keepBefore(); try{ const s = JSON.parse($('#rsTx').value); if(!s || !Array.isArray(s.teams) || !Array.isArray(s.games)) throw 0; s.settings = {...DEF, ...(s.settings||{})}; s.deleted = s.deleted||[]; S = s; loadBad = null; saveWarn(); S.metaUpdated = Date.now(); for(const g of S.games){ g.updatedAt = Date.now(); markDirty('g_'+g.id); } touchMeta(); closeSheet(); toast('Backup restored'); go('home'); }catch(e){ toast('That text is not a valid backup'); } },
+  eraseAll: () => confirmSheet('Erase all teams, games and settings on this phone and in the online backup?', 'Erase everything', () => { keepBefore(); const ids = S.games.map(g=>g.id); S = defaultState(); S.deleted = ids; S.metaUpdated = Date.now(); for(const id of ids) markDirty('g_'+id); touchMeta(); go('home'); }),
 };
 
 /* chips: tap = select/log, hold = edit player */
@@ -4690,7 +4718,83 @@ Object.assign(ACT, {
   secShow: el => { const ks = (el.dataset.keys||'').split(','); secSetHidden(secHidden().filter(k=>!ks.includes(k))); rerender(); },
 });
 
+
+/* ================= Coach links =================
+   One link per team. The coach signs in with Google once; the first person to open it becomes that team's coach (one only).
+   Firestore: invites/{code} (you write: team, league, roster to start from, games) · teams/{code} (the coach writes: players, photos, info, assists, saves).
+   Your app reads teams/{code} when you're signed in and puts the changes into your rosters. Cancel = delete the invite (the coach loses access). */
+const coachAll = () => S.coach || (S.coach = {});
+const coachCode = () => Array.from(crypto.getRandomValues(new Uint8Array(15)), b=>'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+const coachLink = code => new URL('../watch/', location.href).href.split('#')[0] + '#c=' + code;
+let coachBusy = false, coachLast = 0;
+function coachRoster(tk){ const st = savedTeam(tk), ps = (st && st.players) || {};
+  return Object.entries(ps).filter(([n,p])=>p).map(([n,p])=>({n:String(n), name:p.name||'', nick:p.nick||'', pos:p.pos||'', cap:p.cap?1:0, photo:phP(tk, n) ? 1 : 0})).sort((a,b)=>(parseInt(a.n)||999)-(parseInt(b.n)||999)); }
+function coachGames(tk){ return finals().filter(g=>!g.forfeit && ['A','B'].some(sd=>teamKey(g, sd)===tk)).slice(-20).map(g=>{ const sd = teamKey(g,'A')===tk ? 'A' : 'B', [a,b] = score(g), my = sd==='A' ? [a,b] : [b,a];
+  return {id:g.id, d:g.date, opp:teamOf(g, other(sd)).name, sc:my[0]+'–'+my[1], nums:[...new Set(g.events.filter(e=>e.side===sd && e.num).map(e=>String(e.num)))]}; }); }
+async function coachReady(){ if(fb.st!=='ready') await fbInit(); if(fb.st!=='ready'){ toast('No internet · try again'); return false; }
+  if(!fb.user){ await fbSignIn(); for(let i=0; i<20 && !fb.user; i++) await new Promise(r=>setTimeout(r, 300)); }
+  if(!fbOwner()){ toast('Sign in with the league owner Google account'); return false; } return true; }
+async function coachCreate(tk, L, name){ if(!await coachReady()) return;
+  const st = savedTeam(tk) || plEnsureTeam((L.teams.find(t=>lgKey(t.name)===tk)||{}).name || tk, (L.teams.find(t=>lgKey(t.name)===tk)||{}).color), code = coachCode();
+  const inv = {team:st.name, color:st.color||'#666666', lg:L.name, coach:name||'', at:Date.now(), roster:coachRoster(tk), games:coachGames(tk)};
+  try{ await fb.db.collection('invites').doc(code).set(inv); }catch(e){ toast('Could not make the link (' + (e.code||'error') + ')'); return; }
+  if(name){ st.coach = {...(st.coach||{}), name}; }
+  coachAll()[tk] = {code, lg:L.id, team:st.name, coach:name||'', at:inv.at, seen:0, gh:JSON.stringify(inv.games)}; touchMeta(); fbLog('coach link made for ' + st.name); }
+async function coachCancel(tk){ const c = coachAll()[tk]; if(!c) return; if(!await coachReady()) return;
+  try{ await fb.db.collection('invites').doc(c.code).delete(); await fb.db.collection('teams').doc(c.code).delete(); }catch(e){ toast('Could not cancel (' + (e.code||'error') + ')'); return; }
+  delete coachAll()[tk]; touchMeta(); fbLog('coach link cancelled for ' + c.team); }
+/* Put what the coach sent into your rosters (players, photos, coach name, assists, saves). */
+function coachMerge(tk, c, d){ const st = plEnsureTeam(c.team, (savedTeam(tk)||{}).color); st.players = st.players || {}; let n = 0;
+  for(const p of (d.players||[])){ const k = String(p.n||'').trim(); if(!k) continue; const old = st.players[k] || {};
+    const nw = {...old, name:String(p.name||'').slice(0,40), nick:String(p.nick||'').slice(0,20), pos:String(p.pos||'').slice(0,30), cap:!!p.cap}; if(!nw.nick) delete nw.nick; if(!nw.pos) delete nw.pos; if(!nw.cap) delete nw.cap;
+    if(JSON.stringify(nw)!==JSON.stringify(old)){ st.players[k] = nw; n++; }
+    if(typeof p.photo==='string' && /^data:image\/(jpeg|png|webp);base64,/.test(p.photo) && p.photo.length < 120000 && p.photo!==phP(tk, k)){ phSet('p:'+tk+':'+k, p.photo); n++; } }
+  for(const k of (d.removed||[])){ if(st.players[String(k)]){ delete st.players[String(k)]; n++; } }
+  if(d.info && d.info.coach && (!st.coach || st.coach.name!==d.info.coach)){ st.coach = {...(st.coach||{}), name:String(d.info.coach).slice(0,40)}; n++; }
+  if(typeof d.logo==='string' && /^data:image\//.test(d.logo) && d.logo.length < 120000 && d.logo!==phLogo(tk)){ phSet('logo:'+tk, d.logo); n++; }
+  if(d.stats){ S.cstats = S.cstats || {}; const js = JSON.stringify(d.stats); if(JSON.stringify(S.cstats[tk]||{})!==js){ S.cstats[tk] = JSON.parse(js); n++; } }
+  return n; }
+async function coachSync(force){ if(coachBusy || !fbOwner() || !Object.keys(coachAll()).length) return 0; if(!force && Date.now()-coachLast < 60000) return 0;
+  coachBusy = true; coachLast = Date.now(); let total = 0;
+  try{ for(const [tk, c] of Object.entries(coachAll())){
+      const iv = await fb.db.collection('invites').doc(c.code).get();
+      if(!iv.exists){ c.gone = 1; continue; } const id = iv.data(); c.claimed = id.claimedBy ? {email:id.claimedEmail||'', name:id.claimedName||'', at:id.claimedAt||0} : null;
+      const td = await fb.db.collection('teams').doc(c.code).get();
+      if(td.exists){ const d = td.data(); if((d.at||0) > (c.seen||0)){ const n = coachMerge(tk, c, d); c.seen = d.at||Date.now(); if(n){ c.chg = Date.now(); total += n; } } }
+      const games = coachGames(tk), gh = JSON.stringify(games), roster = coachRoster(tk);
+      if(gh!==c.gh){ await fb.db.collection('invites').doc(c.code).update({games, roster}); c.gh = gh; } }
+    touchMeta(); if(total){ toast('Coach updates received'); rerender(); liveIdle(true); } }
+  catch(e){ fb.err = e.code || e.message; }
+  coachBusy = false; return total; }
+const coachStat = (tk, num, key) => Object.values(((S.cstats||{})[tk])||{}).reduce((t,gm)=>t + (+((gm && gm[key]) || {})[num] || 0), 0);
+function coachSheet(tk){ const L = curLg(), c = coachAll()[tk], st = savedTeam(tk) || {}, team = (L && (L.teams.find(t=>lgKey(t.name)===tk)||{}).name) || st.name || tk;
+  if(!c){ openSheet(`<h3>Coach link · ${esc(team)}</h3>
+      <p style="margin:0">One coach per team. They sign in with Google once, then can change <b>only this team</b>: players, photos, team info, and assists and saves for finished games. You see every change, and you can cancel the link at any time.</p>
+      <label class="f">Coach name<input id="coN" value="${esc((st.coach||{}).name||'')}" maxlength="40" placeholder="Coach name"></label>
+      ${fbOwner() ? '' : '<p class="mute" style="margin:0;font-size:13px">You’ll be asked to sign in with your Google account (the league owner) first.</p>'}
+      <button class="btn pri" data-act="coachMake" data-k="${esc(tk)}">Make coach link</button><button class="btn" data-act="closeSheet">Close</button>`); return; }
+  let svg = ''; try{ const q = qrcode(0, 'M'); q.addData(coachLink(c.code)); q.make(); svg = q.createSvgTag({cellSize:4, margin:2, scalable:true}); }catch(e){}
+  openSheet(`<h3>Coach link · ${esc(team)}</h3>
+    ${c.gone ? '<div class="warnbox y">This link no longer exists. Make a new one.</div>' : ''}
+    <p style="margin:0">${c.claimed ? `✓ Coach: <b>${esc(c.claimed.name || c.coach || '')}</b> <span class="mute">${esc(c.claimed.email)}</span>` : '⏳ Not opened yet · send it to the coach'}</p>
+    ${c.chg ? `<p class="mute" style="margin:0;font-size:13px">Last change from the coach: ${esc(fmtDate(new Date(c.chg).toISOString().slice(0,10)))} ${esc(fmtTOD(c.chg))}</p>` : ''}
+    ${svg ? `<div style="background:#fff;border-radius:14px;padding:10px;max-width:260px;width:100%;margin:0 auto">${svg}</div>` : ''}
+    <p class="mute" style="margin:0;font-size:12px;word-break:break-all">${esc(coachLink(c.code))}</p>
+    <div class="row2"><button class="btn" data-act="coachCopy" data-k="${esc(tk)}">Copy link</button><button class="btn pri" data-act="coachShare" data-k="${esc(tk)}">Share link</button></div>
+    <button class="btn" data-act="coachCheck" data-k="${esc(tk)}">↻ Check for coach changes</button>
+    <p class="mute" style="margin:0;font-size:12px">Assistant coaches: send them the fans’ link. They can see the team and player cards but can’t change anything.</p>
+    <button class="btn sm danger" data-act="coachKill" data-k="${esc(tk)}">Cancel this link (the coach loses access)</button><button class="btn" data-act="closeSheet">Close</button>`); }
+Object.assign(ACT, {
+  coachSheet: el => { coachSheet(el.dataset.k); if(fbOwner()) coachSync(true).then(()=>{ if($('#sheet') && document.querySelector('[data-act="coachCheck"]')) coachSheet(el.dataset.k); }); },
+  coachMake: async el => { const L = curLg(); if(!L) return; const nm = ($('#coN').value||'').trim(); await coachCreate(el.dataset.k, L, nm); if(coachAll()[el.dataset.k]){ coachSheet(el.dataset.k); toast('Coach link made'); } },
+  coachCopy: el => copyText(coachLink(coachAll()[el.dataset.k].code)),
+  coachShare: async el => { const c = coachAll()[el.dataset.k], url = coachLink(c.code); if(navigator.share){ try{ await navigator.share({title:'Coach link · '+c.team, text:'Your coach link for '+c.team+'. Open it and sign in with Google to update your team.', url}); return; }catch(e){ if(e && e.name==='AbortError') return; } } copyText(url); },
+  coachCheck: async el => { if(!await coachReady()) return; const n = await coachSync(true); toast(n ? 'Coach changes added' : 'No new changes from the coach'); coachSheet(el.dataset.k); },
+  coachKill: el => confirmSheet('Cancel this coach link? The coach can no longer change the team. Players they already added stay.', 'Cancel link', async () => { await coachCancel(el.dataset.k); closeSheet(); toast('Coach link cancelled'); rerender(); }),
+});
+
 /* ================= Boot ================= */
+saveWarn();
 mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); applyUI(); setTimeout(()=>{ try{ liveIdle(true); }catch(e){} }, 4000);
 if(/^#cfg=/.test(location.hash)){ const code = location.hash.slice(5); history.replaceState(null, '', location.pathname + location.search); setTimeout(()=>cfgOffer(code), 600); }
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
