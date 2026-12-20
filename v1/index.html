@@ -380,6 +380,9 @@ button[data-font="rounded"]{font-family:'Nunito',sans-serif} button[data-font="s
 .bnav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-weight:700;color:var(--mute);padding:6px 0;border-radius:12px;background:none;border:0;min-height:52px}
 .bnav button.on{color:var(--fg);background:var(--panel)} .bnav i{font-style:normal;font-size:22px;line-height:1.1} .bnav .bgame{color:#fff;background:#dc2626} .bnav .bstart{color:#04130b;background:var(--goal)}
 body.has-bnav #app{padding-bottom:84px}
+.rstg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.rst{background:var(--panel-solid);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.rst b{font:800 26px var(--f-num)}.rst span{font-size:12px;color:var(--mute)}
+.rstt{width:100%;font-size:14px}.rstt th,.rstt td{padding:7px 3px}.rstt th{font-size:11px;letter-spacing:0;white-space:nowrap}.rsw{display:grid;grid-template-columns:52px 1fr 26px 1fr 26px;gap:6px 6px;align-items:center;font-size:13px}.rsw b{text-align:right}
+
 /* Ref screen layouts */
 .rlhv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rlh{background:var(--cb);color:var(--cf);border:2px solid rgba(255,255,255,.2);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:min(42vh,330px);padding:8px;font-weight:800;touch-action:manipulation}
@@ -502,6 +505,7 @@ body.has-bnav #app{padding-bottom:84px}
   <section id="v-lteams" class="view"></section>
   <section id="v-more" class="view"></section>
   <section id="v-scorers" class="view"></section>
+  <section id="v-refstats" class="view"></section>
 </div>
 <nav id="bnav" class="bnav" hidden></nav>
 <div id="sheet" hidden><div class="scrim" data-act="closeSheet"></div><div class="panel" id="sheetBody"></div></div>
@@ -1276,7 +1280,7 @@ function go(v, arg){
   rerender(); window.scrollTo(0,0);
 }
 function rerender(){
-  ({home:renderHome, setup:renderSetup, live:renderLive, report:renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague, matchups:renderMatchups, lteams:renderLTeams, more:renderMore, scorers:renderScorers})[view]();
+  ({home:renderHome, setup:renderSetup, live:renderLive, report:renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague, matchups:renderMatchups, lteams:renderLTeams, more:renderMore, scorers:renderScorers, refstats:renderRefStats})[view]();
   renderBnav();
 }
 function liveGame(){ if(previewG) return previewG; const g = S.liveId && gameById(S.liveId); return g && g.status==='live' ? g : null; }
@@ -2635,7 +2639,7 @@ function renderStandings(){
       <button class="btn pri" data-act="lgNew">+ New league</button>`; return; }
   const po = L.c && L.c.po && L.c.po.on ? mxItems(L).filter(x=>x.m && !(x.m.r && !x.m.r.live && x.m.w)) : [];
   const sw = `<div class="pill"><button class="${stdMode!=='adv'?'on':''}" data-act="stdMode" data-k="table">📊 Table</button><button class="${stdMode==='adv'?'on':''}" data-act="stdMode" data-k="adv">📈 Advanced</button></div>`;
-  if(stdMode==='adv'){ $('#v-standings').innerHTML = `${lgHead(L,'Standings')}${sw}${advHTML(advDataL(L))}`; return; }
+  if(stdMode==='adv'){ $('#v-standings').innerHTML = `${lgHead(L,'Standings')}${sw}${advHTML(advDataL(L), {hidden:secHidden(), hideBtn:k=>`<button class="sechide" data-act="secHide" data-k="${k}" aria-label="Hide this">✕</button>`, showBtn:n=>`<button class="btn sm" data-act="secShow" data-keys="adv-season,adv-next,adv-chances,adv-strength">↺ Show hidden (${n})</button>`})}`; return; }
   $('#v-standings').innerHTML = `${lgHead(L,'Standings')}${sw}
     <section class="card">${lgTableHTML(L)}</section>
     ${po.length ? `<section class="card"><h2>🏆 Knockout · next</h2>${po.slice(0,4).map(x=>mxRow(L, x, true)).join('')}<button class="btn sm" data-act="barGo" data-v="po">Whole knockout ›</button></section>` : ''}
@@ -2857,6 +2861,8 @@ function saveSettings(){
 
 /* ================= Spanish (Settings → Language). Screens only: reports sent to the league stay as written. ================= */
 const ES = {
+'Hidden · “Show hidden” brings it back':'Oculto · “Mostrar ocultos” lo trae de vuelta','games':'partidos','🟨 yellows':'🟨 amarillas','🟥 reds':'🟥 rojas','cards a game':'tarjetas por partido','⚽ goals':'⚽ goles','goals a game':'goles por partido','penalties':'penales','PKs missed':'penales fallados','own goals':'autogoles','avg game length':'duración media','Games':'Partidos','Cards/g':'Tarj./p','Goals/g':'Goles/p','Season':'Temporada','Player':'Jugador','games with no cards':'partidos sin tarjetas','fastest card':'tarjeta más rápida','most cards in a game':'más tarjetas en un partido','subs a game':'cambios por partido','No league':'Sin liga','clean':'limpio','Cards · goals · per ref':'Tarjetas · goles · por árbitro','Yellow bars = cards · green bars = goals, by game minute.':'Barras amarillas = tarjetas · verdes = goles, por minuto.','Most cards per game first (a red counts like 3 yellows for the order).':'Primero los que más tarjetas reciben por partido (una roja cuenta como 3 amarillas).','No cards with a player number yet.':'Aún no hay tarjetas con número de jugador.',
+'Ref stats':'Estadísticas del árbitro','📋 Overview':'📋 Resumen','👤 Per referee':'👤 Por árbitro','📅 Per season':'📅 Por temporada','👕 Cards by team':'👕 Tarjetas por equipo','⏱ When it happens':'⏱ Cuándo pasa','🟨 Most carded players':'🟨 Jugadores con más tarjetas','🔥 Games with the most cards':'🔥 Partidos con más tarjetas','✨ Facts':'✨ Datos','All seasons':'Todas las temporadas','All refs':'Todos los árbitros',
 '📊 Table':'📊 Tabla','📈 Advanced':'📈 Avanzado','Advanced stats':'Estadísticas avanzadas',
 'Who scored?':'¿Quién anotó?','Hide':'Ocultar','Show':'Mostrar',
 '✓ Save & notify':'✓ Guardar y avisar','Save quietly':'Guardar sin avisar','Changed':'Cambiado',
@@ -2954,6 +2960,8 @@ const ES_RX = [
   [/^Week of (.+)$/, (m,a)=>`Semana del ${a}`], [/^(\d+) games?( · this week| · past)?$/, (m,a,b)=>`${a} partido${a==='1'?'':'s'}${b===' · this week'?' · esta semana':b?' · pasada':''}`], [/^(\d+) pts · (\d+-\d+-\d+)(.*)$/, (m,a,b,c)=>`${a} pts · ${b}${c.replace(' · next ',' · próximo ')}`], [/^Winner of (.+) v (.+)$/, (m,a,b)=>`Ganador de ${a} v ${b}`], [/^Winner of (.+)'s (semifinal|final)$/, (m,a)=>`Ganador de la semifinal de ${a}`],
   [/^(\d+) players? · (.+) shirts$/, (m,a,b)=>`${a} jugador${a==='1'?'':'es'} · camisetas ${ES[b]||b}`],
   [/^Team ([12]) · (.+)$/, (m,a,b)=>`Equipo ${a} · ${ES[b]||b}`],
+  [/^↺ Show hidden \((\d+)\)$/, (m,a)=>`↺ Mostrar ocultos (${a})`],
+  [/^From the (\d+) finished games? reffed in this app\..*$/, (m,a)=>`De ${a} partido${a==='1'?'':'s'} terminado${a==='1'?'':'s'} en esta app. Los resultados viejos de Copa Fácil no tienen tarjetas, así que no cuentan. El nombre del árbitro viene del equipo arbitral del partido (Ajustes → Equipo arbitral).`],
   [/^✗ (.+) plays for (.+)$/, (m,a,b)=>`✗ ${a} juega para ${b}`], [/^⛔ (.+) is SUSPENDED$/, (m,a)=>`⛔ ${a} está SUSPENDIDO`],
   [/^(\d+) more games? to serve · not logged$/, (m,a)=>`le falta${a==='1'?'':'n'} ${a} partido${a==='1'?'':'s'} · no se anotó`],
   [/^✓ SUB (.*)$/, (m,a)=>`✓ CAMBIO ${a.replace(/ in · /,' entra · ').replace(/ of /,' de ')}`],
@@ -4062,11 +4070,12 @@ setInterval(()=>{
    One league at a time (the one you picked with "Change league"). The bar can be rearranged in More → Arrange the bar.
    The app opens on the last tab you used on this phone (or the one you pick). */
 const BAR_ITEMS = {standings:['📊','Standings'], matchups:['📅','Matchups'], lteams:['👕','Teams'], more:['☰','More'], home:['🏠','Today'], po:['🏆','Knockout'],
-  scorers:['⚽','Scorers'], susp:['⛔','Suspended'], leagues:['🏟','Leagues'], sched:['🗓','Schedule'], history:['📋','All games'], settings:['⚙️','Settings']};
+  scorers:['⚽','Scorers'], refstats:['📋','Ref stats'], advs:['📈','Advanced'], susp:['⛔','Suspended'], leagues:['🏟','Leagues'], sched:['🗓','Schedule'], history:['📋','All games'], settings:['⚙️','Settings']};
 const BAR_DEF = ['standings','matchups','lteams','more'], START_V = ['standings','matchups','lteams','home'];
 function barItems(){ let b = [...new Set((ui().bar||BAR_DEF).filter(k=>BAR_ITEMS[k]))]; if(!b.includes('more')) b.push('more'); return b.slice(0,5); }
 function barOn(k){ const b = barItems();
   if(k==='po') return view==='matchups' && mxMode==='ko';
+  if(k==='advs') return view==='standings' && stdMode==='adv';
   if(k==='matchups') return view==='matchups' && !(mxMode==='ko' && b.includes('po'));
   if(k==='leagues') return view==='leagues' || view==='league';
   if(k==='more') return view==='more' || !b.some(x=>x!=='more' && barOn(x));
@@ -4194,7 +4203,7 @@ function renderScorers(){ const L = lgById(curLgId()); $('#v-scorers').innerHTML
 function renderMore(){
   const lv = liveCfg() && liveCfg().on, t = (ic, n, act, v, sub) => `<button class="tile" data-act="${act}"${v ? ` data-v="${v}"` : ''}><i aria-hidden="true">${ic}</i>${n}${sub ? `<small>${sub}</small>` : ''}</button>`;
   $('#v-more').innerHTML = `<h1>More</h1>
-    <section class="card"><h2>Referee</h2><div class="tiles t2">${t('▶','Ref a game','newGame','','Any game · league or not')}${t('🥅','Penalty shootout','pensHome')}${t('📺','Live link &amp; QR', lv ? 'liveQR' : 'liveOn', '', lv ? 'Spectators' : 'Turn on')}${t('🏠','Today','go','home','Next game · reports')}</div></section>
+    <section class="card"><h2>Referee</h2><div class="tiles t2">${t('▶','Ref a game','newGame','','Any game · league or not')}${t('🥅','Penalty shootout','pensHome')}${t('📺','Live link &amp; QR', lv ? 'liveQR' : 'liveOn', '', lv ? 'Spectators' : 'Turn on')}${t('🏠','Today','go','home','Next game · reports')}${t('📋','Ref stats','go','refstats','Cards · goals · per ref')}</div></section>
     <section class="card"><h2>League</h2><div class="tiles">${t('🏆','Knockout','barGo','po')}${t('📈','Advanced stats','advGo')}${t('⚽','Top scorers','go','scorers')}${t('⛔','Suspended','spGo','susp')}${t('💵','Fines','spGo','fines')}${t('🗓','Schedule','go','sched')}${t('📋','All games','go','history')}${t('🏟','Leagues','go','leagues')}${t('👕','Teams &amp; players','go','teams')}${t('⇄','Change league','lgPick')}</div></section>
     <section class="card"><h2>App</h2><div class="tiles t2">${t('🧩','Arrange the bar','barEdit','','Order · buttons · first screen')}${t('⚙️','Settings','go','settings')}</div></section>`;
 }
@@ -4215,7 +4224,7 @@ function lgPickSheet(){ const Ls = S.leagues||[], cur = curLgId();
 Object.assign(ACT, {
   stdMode: el => { stdMode = el.dataset.k; lsSet('rml.std', stdMode); renderStandings(); window.scrollTo(0,0); },
   advGo: () => { stdMode = 'adv'; lsSet('rml.std', 'adv'); go('standings'); },
-  barGo: el => { const v = el.dataset.v; if(v==='po'){ mxMode = 'ko'; go('matchups'); return; } if(v==='matchups' && mxMode==='ko' && barItems().includes('po')) mxMode = 'wk'; if(v==='susp' || v==='fines'){ spLg = curLgId(); } go(v); },
+  barGo: el => { const v = el.dataset.v; if(v==='po'){ mxMode = 'ko'; go('matchups'); return; } if(v==='advs'){ ACT.advGo(); return; } if(v==='standings' && stdMode==='adv' && barItems().includes('advs')){ stdMode = 'table'; lsSet('rml.std','table'); } if(v==='matchups' && mxMode==='ko' && barItems().includes('po')) mxMode = 'wk'; if(v==='susp' || v==='fines'){ spLg = curLgId(); } go(v); },
   barEdit: () => openSheet(barEditHTML()),
   barMove: el => { const b = barItems(), i = +el.dataset.i, j = i + +el.dataset.d; if(j<0 || j>=b.length) return; [b[i], b[j]] = [b[j], b[i]]; barSet(b); },
   barDel: el => { const b = barItems(); b.splice(+el.dataset.i, 1); barSet(b); },
@@ -4395,6 +4404,9 @@ function advHTML(D, x){
     over:'Season over · final places', chances:'Chances', inKo:'Knockout', final:'Final', champ:'Champion', next:'Next games', draw:'draw', likely:'likely', pens:'a tie goes to penalties',
     strength:'Team strength', attack:'Attack', defense:'Defense', gpg:'goals a game', ord:advOrd, line:p=>`Line = last knockout spot (${p}).`, note:'Chances are estimates from goals scored and allowed this season, played 4,000 times. Few games = big swings.', live:'Live: changes as the ref logs goals.'}, x||{});
   const T = D.T; if(!T.length) return '';
+  const hid = x.hidden || [], ADVK = ['adv-season','adv-next','adv-chances','adv-strength'];
+  const sec = (k, html) => !html || hid.includes(k) ? '' : html.replace('<h2>', '<h2 class="sech"><span>').replace('</h2>', `</span>${x.hideBtn ? x.hideBtn(k) : ''}</h2>`);
+  const nh = hid.filter(k=>ADVK.includes(k)).length;
   const R = advCalc(D), bar = (p, c) => `<span class="advb"><i style="width:${Math.round(p*100)}%;background:${c||'var(--goal)'}"></i></span>`;
   const status = i => { const b = R.best[i], w = R.worst[i];
     if(b===w) return b===1 ? `<span class="advs ok">🏆 ${x.clinched1}</span>` : `<span class="advs ok">✓ ${x.clinchedP(x.ord(b))}</span>`;
@@ -4420,7 +4432,7 @@ function advHTML(D, x){
     <div class="advh adv3"><span></span><span>${x.attack}</span><span>${x.defense}</span></div>
     ${T.map((t,i)=>`<div class="advr adv3"><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}</span><span>${t.P ? (t.GF/t.P).toFixed(1) : '–'} ${bar(Math.min(1, R.att[i]/2))}</span><span>${t.P ? (t.GA/t.P).toFixed(1) : '–'} ${bar(Math.min(1, 1/R.def[i]/2),'#38bdf8')}</span></div>`).join('')}
     </div><p class="mute" style="margin:0;font-size:12px">${x.gpg}: scored · allowed. Longer bar = better.</p></section>`;
-  return `${season}${next ? `<section class="card"><h2>🔮 ${x.next}</h2>${next}</section>` : ''}${chances}${strength}<p class="mute" style="margin:0;font-size:12px">${x.note}</p>`;
+  return `${sec('adv-season', season)}${sec('adv-next', next ? `<section class="card"><h2>🔮 ${x.next}</h2>${next}</section>` : '')}${sec('adv-chances', chances)}${sec('adv-strength', strength)}${nh && x.showBtn ? x.showBtn(nh) : ''}<p class="mute" style="margin:0;font-size:12px">${x.note}</p>`;
 }
 const ADV_CSS = `.advt{display:flex;flex-direction:column;font-size:14px}.advh,.advr{display:grid;grid-template-columns:18px minmax(0,1fr) 30px 36px 32px 62px 30px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .advh{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.advr>span,.advr>b,.advh>span{text-align:center}.advr .advn,.advh>span:nth-child(2){text-align:left}
@@ -4430,7 +4442,8 @@ const ADV_CSS = `.advt{display:flex;flex-direction:column;font-size:14px}.advh,.
 .advc{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.advc .advn{grid-column:1/-1}.advc .advb{width:100%}.advl{color:var(--mute);font-size:12px}
 .advc{grid-template-columns:70px 1fr 44px}.advc b{text-align:right}
 .advm{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.advmh{display:flex;justify-content:space-between;align-items:center;gap:6px}.advmh .sw{margin:0 0 0 5px}.advmh span:first-child .sw{margin:0 5px 0 0}
-.advsp{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.advsp i{display:block;min-width:2px}`;
+.advsp{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.advsp i{display:block;min-width:2px}
+.sech{display:flex;justify-content:space-between;align-items:center;gap:6px}.sechide{background:none;border:0;color:var(--mute);font-size:16px;line-height:1;padding:4px 6px;cursor:pointer;flex:none}`;
 
 document.head.insertAdjacentHTML('beforeend', '<style>' + ADV_CSS + '</style>');
 function advDataL(L){
@@ -4445,6 +4458,74 @@ function advDataL(L){
   return {T, rem, ko, played, next};
 }
 let stdMode = lsGet('rml.std') || 'table';
+
+/* ================= Ref stats: cards, goals and games per referee, per season, per team =================
+   Built from the games you reffed in this app (final games, forfeits left out). Any section can be hidden (✕) and brought back. */
+let rsLg = 'all', rsRef = 'all';
+const rsTbl = h => `<div style="overflow-x:auto;margin:0 -4px">${h}</div>`;
+const secHidden = k => { try{ return JSON.parse(localStorage.getItem('rml.hide')||'[]'); }catch(e){ return []; } };
+const secSetHidden = a => lsSet('rml.hide', JSON.stringify(a));
+function lgOfGame(g){ const a = teamKey(g,'A'), b = teamKey(g,'B');
+  const Ls = (S.leagues||[]).filter(L=>{ const ks = L.teams.map(t=>t.name.trim().toLowerCase()); return ks.includes(a) && ks.includes(b); });
+  if(Ls.length < 2) return Ls[0] || null;
+  const inSpan = Ls.find(L=>{ const ds = L.fx.map(f=>f.d).filter(Boolean).sort(); return ds.length && g.date >= ds[0] && g.date <= ds[ds.length-1]; });
+  return inSpan || Ls.find(L=>!L.arch) || Ls[0]; }
+const refOf = g => ((g.crew && g.crew.ref) || (S.settings.crew && S.settings.crew.ref) || 'You').trim();
+const evMin = e => { const m = String(e.min||'').match(/(\d+)(?:\+(\d+))?/); return m ? +m[1] + (m[2] ? +m[2]/100 : 0) : null; };
+function rsGames(){ return finals().filter(g=>!g.forfeit && (rsLg==='all' || (rsLg==='none' ? !lgOfGame(g) : (lgOfGame(g)||{}).id===rsLg)) && (rsRef==='all' || refOf(g)===rsRef)); }
+function rsSum(gs){ const o = {g:gs.length, y:0, r:0, goals:0, pk:0, pkx:0, og:0, mins:0, timed:0};
+  for(const g of gs){ for(const e of g.events){ if(e.type==='yellow') o.y++; else if(e.type==='red') o.r++; else if(e.type==='goal'){ o.goals++; if(e.pk) o.pk++; if(e.og) o.og++; } else if(e.pkmiss) o.pkx++; }
+    if(g.kickoff && g.endedAt && g.endedAt > g.kickoff){ const m = (g.endedAt - g.kickoff)/60000; if(m < 240){ o.mins += m; o.timed++; } } }
+  return o; }
+const per = (n, d) => d ? (n/d).toFixed(n/d < 10 ? 1 : 0) : '–';
+function secWrap(k, title, body){ return secHidden().includes(k) ? '' : `<section class="card"><h2 class="sech"><span>${title}</span><button class="sechide" data-act="secHide" data-k="${k}" aria-label="Hide this">✕</button></h2>${body}</section>`; }
+function hiddenNote(keys){ const h = secHidden().filter(k=>keys.includes(k)); return h.length ? `<button class="btn sm" data-act="secShow" data-keys="${keys.join(',')}">↺ Show hidden (${h.length})</button>` : ''; }
+function renderRefStats(){
+  const all = finals().filter(g=>!g.forfeit), refs = [...new Set(all.map(refOf))].sort(), lgs = [...new Set(all.map(g=>(lgOfGame(g)||{}).id||'none'))];
+  const gs = rsGames(), s = rsSum(gs), bar = (v, mx, c) => `<span class="advb" style="width:100%"><i style="width:${mx ? Math.round(v/mx*100) : 0}%;background:${c}"></i></span>`;
+  const pills = `<div class="pill">${[['all','All seasons'], ...lgs.map(id=>[id, id==='none' ? 'No league' : ((lgById(id)||{}).name || 'League')])].map(([k,n])=>`<button class="${rsLg===k?'on':''}" data-act="rsLg" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div>
+    ${refs.length > 1 ? `<div class="pill">${['all', ...refs].map(r=>`<button class="${rsRef===r?'on':''}" data-act="rsRef" data-k="${esc(r)}">${r==='all' ? 'All refs' : '👤 '+esc(r)}</button>`).join('')}</div>` : ''}`;
+  if(!gs.length){ $('#v-refstats').innerHTML = `<h1>Ref stats</h1>${pills}<p class="mute">No finished games here yet. Stats fill in as you ref games in the app.</p>`; return; }
+  const tile = (n, l) => `<div class="rst"><b>${n}</b><span>${l}</span></div>`;
+  const over = `<div class="rstg">${tile(s.g, 'games')}${tile(s.y, '🟨 yellows')}${tile(s.r, '🟥 reds')}${tile(per(s.y+s.r, s.g), 'cards a game')}${tile(s.goals, '⚽ goals')}${tile(per(s.goals, s.g), 'goals a game')}${tile(s.pk + s.pkx, 'penalties')}${tile(s.pkx, 'PKs missed')}${tile(s.og, 'own goals')}${tile(s.timed ? Math.round(s.mins/s.timed)+' min' : '–', 'avg game length')}</div>`;
+  const byRef = refs.map(r=>({...rsSum(gs.filter(g=>refOf(g)===r)), ref:r})).filter(o=>o.g);
+  const refT = `<table class="rstt"><tr><th style="text-align:left">Referee</th><th>Games</th><th>🟨</th><th>🟥</th><th>Cards/g</th><th>Goals/g</th></tr>${byRef.map(o=>`<tr><td style="text-align:left"><b>${esc(o.ref)}</b></td><td>${o.g}</td><td>${o.y}</td><td>${o.r}</td><td>${per(o.y+o.r, o.g)}</td><td>${per(o.goals, o.g)}</td></tr>`).join('')}</table>`;
+  const seasons = lgs.map(id=>({id, n:id==='none' ? 'No league' : ((lgById(id)||{}).name || 'League'), ...rsSum(gs.filter(g=>((lgOfGame(g)||{}).id||'none')===id))})).filter(o=>o.g);
+  const seasonT = `<table class="rstt"><tr><th style="text-align:left">Season</th><th>Games</th><th>🟨</th><th>🟥</th><th>Cards/g</th><th>Goals/g</th></tr>${seasons.map(o=>`<tr><td style="text-align:left"><b>${esc(o.n)}</b></td><td>${o.g}</td><td>${o.y}</td><td>${o.r}</td><td>${per(o.y+o.r, o.g)}</td><td>${per(o.goals, o.g)}</td></tr>`).join('')}</table>`;
+  const tm = {}; for(const g of gs) for(const sd of ['A','B']){ const n = teamOf(g, sd).name || '?', k = n.trim().toLowerCase(); const t = tm[k] = tm[k] || {n, c:teamOf(g, sd).color, g:0, y:0, r:0}; t.g++; for(const e of g.events){ if(e.side!==sd) continue; if(e.type==='yellow') t.y++; if(e.type==='red') t.r++; } }
+  const tms = Object.values(tm).sort((a,b)=>(b.y+3*b.r)/b.g - (a.y+3*a.r)/a.g);
+  const teamT = `<table class="rstt"><tr><th style="text-align:left">Team</th><th>Games</th><th>🟨</th><th>🟥</th><th>Cards/g</th></tr>${tms.map(t=>`<tr><td style="text-align:left"><span class="sw" style="background:${t.c}"></span> ${esc(t.n)}</td><td>${t.g}</td><td>${t.y}</td><td>${t.r}</td><td>${per(t.y+t.r, t.g)}</td></tr>`).join('')}</table><p class="mute" style="margin:0;font-size:12px">Most cards per game first (a red counts like 3 yellows for the order).</p>`;
+  const B = [[0,15,"0–15'"],[15,30,"15–30'"],[30,45,"30–45'"],[45,60,"45–60'"],[60,75,"60–75'"],[75,999,"75'+"]], bk = B.map(()=>({y:0, r:0, goal:0}));
+  for(const g of gs) for(const e of g.events){ if(!['yellow','red','goal'].includes(e.type)) continue; const m = evMin(e); if(m==null) continue; const i = B.findIndex(([a,b])=>m>=a && m<b); if(i>=0) bk[i][e.type==='goal' ? 'goal' : e.type==='red' ? 'r' : 'y']++; }
+  const mx = Math.max(1, ...bk.map(b=>b.y+b.r)), mg = Math.max(1, ...bk.map(b=>b.goal));
+  const whenT = `<div class="rsw">${B.map((b,i)=>`<span class="mute">${b[2]}</span>${bar(bk[i].y+bk[i].r, mx, '#facc15')}<b>${bk[i].y+bk[i].r}</b>${bar(bk[i].goal, mg, 'var(--goal)')}<b>${bk[i].goal}</b>`).join('')}</div><p class="mute" style="margin:0;font-size:12px">Yellow bars = cards · green bars = goals, by game minute.</p>`;
+  const pl = {}; for(const g of gs) for(const e of g.events){ if(!['yellow','red'].includes(e.type) || !e.num) continue; const k = teamKey(g, e.side)+'#'+e.num; const p = pl[k] = pl[k] || {n:who(g, e.side, e.num), t:teamOf(g, e.side).name, y:0, r:0}; p[e.type==='yellow' ? 'y' : 'r']++; }
+  const pls = Object.values(pl).sort((a,b)=>(b.y+3*b.r)-(a.y+3*a.r)).slice(0, 10);
+  const plT = pls.length ? `<table class="rstt"><tr><th style="text-align:left">Player</th><th>🟨</th><th>🟥</th></tr>${pls.map(p=>`<tr><td style="text-align:left">${esc(p.n)}</td><td>${p.y}</td><td>${p.r}</td></tr>`).join('')}</table>` : '<p class="mute" style="margin:0">No cards with a player number yet.</p>';
+  const gl = gs.map(g=>({g, y:g.events.filter(e=>e.type==='yellow').length, r:g.events.filter(e=>e.type==='red').length})).sort((a,b)=>(b.y+3*b.r)-(a.y+3*a.r) || kickTime(b.g)-kickTime(a.g)).slice(0, 8);
+  const gameT = gl.map(({g, y, r})=>{ const [a, b] = score(g); return `<button class="grow" data-act="openGame" data-id="${g.id}"><span class="gm"><b>${esc(teamOf(g,'A').name)} ${a}–${b} ${esc(teamOf(g,'B').name)}</b><br><span class="mute" style="font-size:12px">${esc(fmtDate(g.date))} · ${esc(refOf(g))}</span></span><span>${y ? '🟨'+y : ''} ${r ? '🟥'+r : ''}${!y && !r ? '<span class="mute">clean</span>' : ''}</span></button>`; }).join('');
+  const firsts = gs.flatMap(g=>g.events.filter(e=>['yellow','red'].includes(e.type)).map(e=>({g, e, m:evMin(e)}))).filter(x=>x.m!=null).sort((a,b)=>a.m-b.m);
+  const clean = gs.filter(g=>!g.events.some(e=>['yellow','red'].includes(e.type))).length;
+  const facts = `<div class="rstg">${tile(clean, 'games with no cards')}${tile(firsts[0] ? esc(firsts[0].e.min) : '–', 'fastest card')}${tile(Math.max(0, ...gl.map(x=>x.y+x.r)), 'most cards in a game')}${tile(per(gs.reduce((n,g)=>n+g.events.filter(e=>e.type==='sub').length, 0), gs.length), 'subs a game')}</div>`;
+  const K = ['rs-over','rs-ref','rs-season','rs-team','rs-when','rs-player','rs-games','rs-facts'];
+  $('#v-refstats').innerHTML = `<h1>Ref stats</h1>${pills}
+    ${secWrap('rs-over', '📋 Overview', over)}
+    ${refs.length > 1 || rsRef!=='all' ? secWrap('rs-ref', '👤 Per referee', rsTbl(refT)) : ''}
+    ${rsLg==='all' ? secWrap('rs-season', '📅 Per season', rsTbl(seasonT)) : ''}
+    ${secWrap('rs-team', '👕 Cards by team', teamT)}
+    ${secWrap('rs-when', '⏱ When it happens', whenT)}
+    ${secWrap('rs-player', '🟨 Most carded players', plT)}
+    ${secWrap('rs-games', '🔥 Games with the most cards', gameT)}
+    ${secWrap('rs-facts', '✨ Facts', facts)}
+    ${hiddenNote(K)}
+    <p class="mute" style="margin:0;font-size:12px">From the ${gs.length} finished game${gs.length===1?'':'s'} reffed in this app. Old Copa Fácil results don’t have cards, so they aren’t counted. The ref name comes from the game’s crew (Settings → Referee crew).</p>`;
+}
+Object.assign(ACT, {
+  rsLg: el => { rsLg = el.dataset.k; renderRefStats(); },
+  rsRef: el => { rsRef = el.dataset.k; renderRefStats(); },
+  secHide: el => { const h = secHidden(); if(!h.includes(el.dataset.k)) h.push(el.dataset.k); secSetHidden(h); rerender(); toast('Hidden · “Show hidden” brings it back'); },
+  secShow: el => { const ks = (el.dataset.keys||'').split(','); secSetHidden(secHidden().filter(k=>!ks.includes(k))); rerender(); },
+});
 
 /* ================= Boot ================= */
 mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); applyUI(); setTimeout(()=>{ try{ liveIdle(true); }catch(e){} }, 4000);
