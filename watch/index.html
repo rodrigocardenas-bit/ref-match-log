@@ -165,6 +165,10 @@ html.tv .star,html.tv .subsl{display:none}
 html.tv .big{font-size:min(26vw,36vh)}
 html.tv .per{font-size:min(4vw,6vh)} html.tv .clock .sub{font-size:min(2.4vw,3.6vh)}
 html.tv .msgb b{font-size:min(4vw,6vh)}
+.ctop{display:flex;align-items:center;gap:8px;padding:12px 4px;font-size:17px}.cbtn{border:1px solid var(--line);background:rgba(127,127,127,.15);color:inherit;border-radius:10px;padding:10px 14px;font:700 15px var(--f-ui);cursor:pointer}.cbtn.pri{background:var(--goal);color:#04130a;border-color:var(--goal)}.cbtn.sm{padding:6px 10px;font-size:13px}
+.cpl{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.cph{position:relative;flex:none;width:58px;height:58px;border-radius:12px;background:rgba(127,127,127,.18);display:grid;place-items:center;overflow:hidden;text-align:center}.cph img{width:100%;height:100%;object-fit:cover}.cph input{position:absolute;inset:0;opacity:0}
+.cfl{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.crow{display:flex;gap:6px;align-items:center}.cfl input,.cfl select,.cf input,.cgh input{min-width:0;flex:1;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;color:inherit;padding:8px;font:15px var(--f-ui)}.cfl .cn{flex:none;width:56px;text-align:center;font-weight:800}.cf{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.cgh{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;padding:4px 0;font-size:14px}.cgh input{text-align:center}.csave{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;padding:10px;background:var(--bg,#0d1311);border-top:1px solid var(--line);margin-top:10px}
 .tsr{display:flex;gap:6px;align-items:center;font-size:14px}
 .pnum{flex:none;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font:900 28px var(--f-num,inherit);border:2px solid rgba(255,255,255,.25)} .psg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0} .pst{background:rgba(127,127,127,.12);border-radius:10px;padding:8px 4px;text-align:center;display:flex;flex-direction:column} .pst b{font-size:22px} .pst span{font-size:11px;opacity:.7}
 .copa{display:block;text-align:center;padding:12px;border-radius:12px;background:var(--panel);color:var(--fg);font-weight:800;text-decoration:none;border:1px solid var(--line)}
@@ -221,7 +225,8 @@ const fmt12 = hhmm => { if(!hhmm) return ''; const [h,m] = hhmm.split(':').map(N
 function textOn(hex){ const c = String(hex||'#666666').replace('#',''); const r=parseInt(c.slice(0,2),16), g=parseInt(c.slice(2,4),16), b=parseInt(c.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)/255 > 0.6 ? '#111111' : '#ffffff'; }
 const unb64u = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 
-(function(){ try{ const h = location.hash.slice(1); if(h && h.includes('.')) localStorage.setItem('rmlw.link', h); else { const sv = localStorage.getItem('rmlw.link'); if(sv) history.replaceState(null, '', '#' + sv); } }catch(e){} })();
+const COACH = (location.hash.match(/^#c=([a-z0-9]{8,40})$/i)||[])[1] || null;
+(function(){ if(COACH) return; try{ const h = location.hash.slice(1); if(h && h.includes('.')) localStorage.setItem('rmlw.link', h); else { const sv = localStorage.getItem('rmlw.link'); if(sv) history.replaceState(null, '', '#' + sv); } }catch(e){} })();
 const [topic, pubTxt] = (location.hash.slice(1) || '').split('.');
 let pubKey = null, state = null, skew = 0, lastMsgAt = 0, conn = 'connecting';
 /* how many are watching: every open page sends a tiny "I'm here" note every 90 s (not stored); notes from the last 200 s are counted */
@@ -525,11 +530,84 @@ function fanPlayer(team, num){ const L = lastLg || fanLg(), t = T(); if(!L || !L
   const box = document.createElement('div'); box.className = 'tgpop plp';
   box.innerHTML = `<div class="card" style="max-width:520px;margin:40px auto"><div style="display:flex;gap:14px;align-items:center"><div class="pnum" style="background:${esc(c)};color:${esc(textOnF(c))}">${esc(r[0])}</div>
     <div style="min-width:0"><h2 style="margin:0;text-transform:none;letter-spacing:0;font-size:22px;color:inherit">${esc(r[1] || '#'+r[0])}</h2><div class="mute"><span class="sw" style="background:${esc(c)}"></span> ${esc(team)}${r[3] ? ' · '+t.capt : ''}${r[2] ? ' · '+esc(r[2]) : ''}</div></div></div>
-    <div class="psg">${tile(r[4], t.goals)}${tile(r[6] ? r[5]+'/'+r[6] : 0, t.pens)}${tile(r[7], t.ycs)}${tile(r[8], t.rcs)}</div>
+    <div class="psg">${tile(r[4], t.goals)}${tile(r[6] ? r[5]+'/'+r[6] : 0, t.pens)}${tile(r[7], t.ycs)}${tile(r[8], t.rcs)}${r[10] ? tile(r[10], lang==='es' ? 'Asistencias' : lang==='ht' ? 'Pas desizif' : 'Assists') : ''}${r[11] ? tile(r[11], lang==='es' ? 'Atajadas' : lang==='ht' ? 'Arè' : 'Saves') : ''}</div>
     ${(r[9]||[]).length ? `<h2>${t.games2}</h2>${r[9].slice().reverse().map(gm=>`<div class="tsr"><span class="mute" style="width:46px">${esc(gm[0].replace('-','/'))}</span><span style="flex:1;min-width:0">${t.vs} ${esc(gm[1])}</span>${gm[2] ? `<b>${gm[2]} G</b>` : ''}${gm[3] ? ' · YC' : ''}${gm[4] ? ' · RC' : ''}</div>`).join('')}` : ''}
     <p class="mute" style="margin:0;font-size:12px">${t.plNote}</p>
     <button class="bell" onclick="this.closest('.tgpop').remove()">${t.close}</button></div>`;
   box.onclick = e => { if(e.target===box) box.remove(); }; document.body.appendChild(box); }
+
+/* ================= Coach page (#c=CODE): one coach per team, signed in with Google ================= */
+const CX = {en:{title:'Coach page', sign:'Sign in with Google', signWhy:'Sign in once. Only you can change this team.', load:'Loading…', gone:'This coach link was cancelled or does not exist. Ask the league ref for a new one.',
+    taken:'This link is already used by another coach. Ask the league ref for a new one.', noNet:'No internet. Try again.', players:'Players', team:'Team', games:'Games', num:'#', nick:'Nickname', name:'Name', pos:'Position', cap:'Captain',
+    photo:'Photo', onFile:'photo on file', add:'+ Add player', save:'Save changes', saved:'Saved ✓ The league ref gets it next time their app is open.', saving:'Saving…', err:'Could not save. Try again.', coach:'Coach name', logo:'Team logo',
+    gIntro:'Add assists and goalkeeper saves for your games. Goals and cards come from the ref.', assists:'Assists', saves:'Saves', noGames:'No finished games yet.', out:'Sign out', dupe:'Two players have the same number.', remove:'Remove', you:'Signed in as'},
+  es:{title:'Página del entrenador', sign:'Entrar con Google', signWhy:'Entra una vez. Solo tú puedes cambiar este equipo.', load:'Cargando…', gone:'Este enlace fue cancelado o no existe. Pide uno nuevo al árbitro de la liga.',
+    taken:'Otro entrenador ya usa este enlace. Pide uno nuevo al árbitro de la liga.', noNet:'Sin internet. Intenta de nuevo.', players:'Jugadores', team:'Equipo', games:'Partidos', num:'#', nick:'Apodo', name:'Nombre', pos:'Posición', cap:'Capitán',
+    photo:'Foto', onFile:'foto guardada', add:'+ Agregar jugador', save:'Guardar cambios', saved:'Guardado ✓ El árbitro lo recibe cuando abra su app.', saving:'Guardando…', err:'No se pudo guardar. Intenta de nuevo.', coach:'Nombre del entrenador', logo:'Escudo del equipo',
+    gIntro:'Agrega asistencias y atajadas del portero. Los goles y tarjetas los pone el árbitro.', assists:'Asistencias', saves:'Atajadas', noGames:'Todavía no hay partidos terminados.', out:'Salir', dupe:'Dos jugadores tienen el mismo número.', remove:'Quitar', you:'Conectado como'}};
+const cT = () => CX[lang==='es' ? 'es' : 'en'];
+const C_POS = ['Goalkeeper (GK)','Defender','Midfielder','Forward'];
+const cst = {fb:null, user:null, inv:null, doc:null, tab:'players', msg:'', busy:false, dirty:false};
+function cScript(src){ return new Promise((ok, no)=>{ const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.appendChild(e); }); }
+async function cFb(){ if(window.__fakeFb) return window.__fakeFb; const b = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  if(!window.firebase) await cScript(b+'firebase-app-compat.js'); await Promise.all([cScript(b+'firebase-auth-compat.js'), cScript(b+'firebase-firestore-compat.js')]);
+  if(!firebase.apps.length) firebase.initializeApp({apiKey:'AIzaSyDr_5gasO6rcDXkDh1mTfI2I4yqqE3s0eg', authDomain:'ref-match-log-9f130.firebaseapp.com', projectId:'ref-match-log-9f130', storageBucket:'ref-match-log-9f130.firebasestorage.app', messagingSenderId:'753989009991', appId:'1:753989009991:web:fad8e12ae46ccdac0fa762'});
+  return {auth:firebase.auth(), db:firebase.firestore(), google:()=>new firebase.auth.GoogleAuthProvider()}; }
+async function coachMain(){ document.documentElement.lang = lang; cRender(cT().load);
+  try{ cst.fb = await cFb(); }catch(e){ cRender(cT().noNet); return; }
+  cst.fb.auth.onAuthStateChanged(async u => { cst.user = u; if(!u){ cRender(); return; } await cLoad(); }); }
+async function cLoad(){ const t = cT(), db = cst.fb.db, u = cst.user;
+  try{ const iv = await db.collection('invites').doc(COACH).get(); if(!iv.exists){ cRender(t.gone); return; } cst.inv = iv.data();
+    if(!cst.inv.claimedBy){ await db.collection('invites').doc(COACH).update({claimedBy:u.uid, claimedEmail:(u.email||'').toLowerCase(), claimedName:u.displayName||'', claimedAt:Date.now()}); cst.inv.claimedBy = u.uid; }
+    else if(cst.inv.claimedBy !== u.uid){ cRender(t.taken); return; }
+    const td = await db.collection('teams').doc(COACH).get(); const d = td.exists ? td.data() : null;
+    cst.doc = d ? JSON.parse(JSON.stringify(d)) : {players:(cst.inv.roster||[]).map(p=>({n:p.n, name:p.name, nick:p.nick, pos:p.pos, cap:p.cap, hasPhoto:p.photo})), removed:[], info:{coach:cst.inv.coach||''}, stats:{}};
+    cst.doc.removed = cst.doc.removed || []; cst.doc.stats = cst.doc.stats || {}; cst.doc.info = cst.doc.info || {coach:''};
+    cRender(); }
+  catch(e){ cRender(/permission/i.test(e.code||'') ? t.taken : t.noNet); } }
+async function cSignIn(){ try{ await cst.fb.auth.signInWithPopup(cst.fb.google()); }catch(e){ if(/popup/i.test(e.code||'')) try{ await cst.fb.auth.signInWithRedirect(cst.fb.google()); }catch(e2){} } }
+function cRender(note){ const t = cT(), app = $('#app'), inv = cst.inv, d = cst.doc;
+  const head = `<div class="ctop"><span class="sw" style="background:${esc((inv && inv.color) || '#22c55e')};width:16px;height:16px"></span><b>${esc((inv && inv.team) || t.title)}</b><span class="mute">· ${t.title}</span><span style="flex:1"></span><button class="cbtn sm" onclick="lang = lang==='es' ? 'en' : 'es'; try{ localStorage.setItem('rmlw.lang', lang); }catch(e){} cRender()">${lang==='es' ? 'EN' : 'ES'}</button></div>`;
+  if(note){ app.innerHTML = `${head}<div class="wait"><b>${esc(note)}</b></div>`; return; }
+  if(!cst.user){ app.innerHTML = `${head}<div class="card"><p>${t.signWhy}</p><button class="cbtn pri" onclick="cSignIn()">${t.sign}</button></div>`; return; }
+  if(!d){ app.innerHTML = `${head}<div class="wait"><b>${t.load}</b></div>`; return; }
+  const tabs = `<div class="seg">${['players','team','games'].map(k=>`<button class="${cst.tab===k?'on':''}" onclick="cst.tab='${k}';cRender()">${t[k]}</button>`).join('')}</div>`;
+  let body = '';
+  if(cst.tab==='players') body = `<div class="card">${d.players.map((p,i)=>`<div class="cpl">
+      <div class="cph">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span class="mute" style="font-size:10px">${p.hasPhoto ? t.onFile : t.photo}</span>`}<input type="file" accept="image/*" onchange="cPhoto(${i}, this)"></div>
+      <div class="cfl"><div class="crow"><input class="cn" inputmode="numeric" maxlength="3" value="${esc(p.n)}" placeholder="${t.num}" oninput="cSet(${i},'n',this.value)"><input value="${esc(p.nick||'')}" maxlength="20" placeholder="${t.nick}" oninput="cSet(${i},'nick',this.value)"></div>
+        <input value="${esc(p.name||'')}" maxlength="40" placeholder="${t.name}" oninput="cSet(${i},'name',this.value)">
+        <div class="crow"><select onchange="cSet(${i},'pos',this.value)"><option value="">${t.pos}</option>${[...new Set([...C_POS, p.pos].filter(Boolean))].map(x=>`<option ${p.pos===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
+          <label class="chk"><input type="checkbox" ${p.cap?'checked':''} onchange="cSet(${i},'cap',this.checked?1:0)"> ${t.cap}</label><button class="cbtn sm" onclick="cDel(${i})">${t.remove}</button></div></div></div>`).join('')}
+    <button class="cbtn" onclick="cAdd()">${t.add}</button></div>`;
+  if(cst.tab==='team') body = `<div class="card"><label class="cf">${t.coach}<input value="${esc(d.info.coach||'')}" maxlength="40" oninput="cst.doc.info.coach=this.value;cst.dirty=true"></label>
+    <div class="cf">${t.logo}<div class="cph" style="width:72px;height:72px">${d.logo ? `<img src="${esc(d.logo)}" alt="">` : ''}<input type="file" accept="image/*" onchange="cLogo(this)"></div></div></div>`;
+  if(cst.tab==='games'){ const gs = (inv.games||[]).slice().reverse(), nums = d.players.map(p=>String(p.n)).filter(Boolean);
+    body = `<p class="mute" style="font-size:13px">${t.gIntro}</p>${gs.length ? gs.map(g=>{ const st = d.stats[g.id] || {a:{}, s:{}}; const ns = [...new Set([...nums, ...(g.nums||[])])].sort((a,b)=>(parseInt(a)||999)-(parseInt(b)||999));
+      return `<details class="card"><summary><b>${esc(new Date(g.d+'T12:00').toLocaleDateString(LOC(), {month:'short', day:'numeric'}))} · vs ${esc(g.opp)} · ${esc(g.sc)}</b></summary>
+        <div class="cgh"><span></span><span>${t.assists}</span><span>${t.saves}</span></div>${ns.map(n=>{ const p = d.players.find(x=>String(x.n)===n) || {}; return `<div class="cgh"><span>#${esc(n)} ${esc(p.nick || p.name || '')}</span>
+        <input inputmode="numeric" maxlength="2" value="${(st.a||{})[n]||''}" oninput="cStat('${esc(g.id)}','a','${esc(n)}',this.value)"><input inputmode="numeric" maxlength="3" value="${(st.s||{})[n]||''}" oninput="cStat('${esc(g.id)}','s','${esc(n)}',this.value)"></div>`; }).join('')}</details>`; }).join('') : `<p class="mute">${t.noGames}</p>`}`; }
+  app.innerHTML = `${head}${tabs}${body}<div class="csave"><span class="mute" style="font-size:12px;flex:1">${esc(cst.msg || (t.you+' '+(cst.user.email||'')))}</span><button class="cbtn pri" onclick="cSave()" ${cst.busy?'disabled':''}>${cst.busy ? t.saving : t.save}</button></div>
+    <p class="center"><button class="cbtn sm" onclick="cst.fb.auth.signOut()">${t.out}</button></p>`; }
+function cSet(i, k, v){ const p = cst.doc.players[i]; if(k==='n'){ const old = String(p.n||''); v = String(v).replace(/\D/g,'').slice(0,3); if(old && old!==v && !cst.doc.removed.includes(old) && (cst.inv.roster||[]).some(r=>r.n===old)) cst.doc.removed.push(old); cst.doc.removed = cst.doc.removed.filter(x=>x!==v); }
+  p[k] = v; cst.dirty = true; cst.msg = ''; }
+function cAdd(){ cst.doc.players.push({n:'', name:'', nick:'', pos:'', cap:0}); cRender(); }
+function cDel(i){ const p = cst.doc.players[i]; if(p.n && !cst.doc.removed.includes(String(p.n))) cst.doc.removed.push(String(p.n)); cst.doc.players.splice(i,1); cst.dirty = true; cRender(); }
+function cStat(gid, k, n, v){ const st = cst.doc.stats[gid] = cst.doc.stats[gid] || {a:{}, s:{}}; st[k] = st[k] || {}; const x = parseInt(v); if(x>0) st[k][n] = Math.min(x, 99); else delete st[k][n]; cst.dirty = true; }
+function cShrink(file, px){ return new Promise((ok, no)=>{ const img = new Image(), u = URL.createObjectURL(file); img.onload = () => { const sq = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = px;
+  c.getContext('2d').drawImage(img, (img.width-sq)/2, (img.height-sq)/2, sq, sq, 0, 0, px, px); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .72)); }; img.onerror = no; img.src = u; }); }
+async function cPhoto(i, inp){ const f = inp.files && inp.files[0]; if(!f) return; try{ cst.doc.players[i].photo = await cShrink(f, 160); cst.dirty = true; cRender(); }catch(e){} }
+async function cLogo(inp){ const f = inp.files && inp.files[0]; if(!f) return; try{ cst.doc.logo = await cShrink(f, 160); cst.dirty = true; cRender(); }catch(e){} }
+async function cSave(){ const t = cT(), d = cst.doc; const ns = d.players.map(p=>String(p.n||'').trim()).filter(Boolean);
+  if(new Set(ns).size !== ns.length){ cst.msg = t.dupe; cRender(); return; }
+  cst.busy = true; cRender();
+  const out = {by:cst.user.uid, at:Date.now(), players:d.players.filter(p=>String(p.n||'').trim()).map(p=>{ const o = {n:String(p.n).trim(), name:p.name||'', nick:p.nick||'', pos:p.pos||'', cap:p.cap?1:0}; if(p.photo) o.photo = p.photo; if(p.hasPhoto) o.hasPhoto = 1; return o; }),
+    removed:d.removed.filter(x=>!ns.includes(x)), info:{coach:(d.info.coach||'').slice(0,40)}, stats:d.stats};
+  if(d.logo) out.logo = d.logo;
+  try{ await cst.fb.db.collection('teams').doc(COACH).set(out); cst.msg = t.saved; cst.dirty = false; }catch(e){ cst.msg = t.err; }
+  cst.busy = false; cRender(); }
+window.addEventListener('beforeunload', e => { if(COACH && cst.dirty){ e.preventDefault(); e.returnValue = ''; } });
+
 function textOnF(hex){ const h = String(hex||'').replace('#',''); if(h.length<6) return '#fff'; const n = parseInt(h.slice(0,6),16); return ((n>>16)*299 + ((n>>8)&255)*587 + (n&255)*114)/1000 > 150 ? '#111' : '#fff'; }
 const SHOW = k => !(state && state.sh && state.sh[k] === 0);
 function leagueHTML(g, part){
@@ -989,6 +1067,7 @@ function render(full){
 }
 
 (async () => {
+  if(COACH){ coachMain(); return; }
   if(!topic || !pubTxt){ render(); return; }
   if(!(window.crypto && crypto.subtle && window.DecompressionStream && window.EventSource)){ $('#app').innerHTML = '<div class="wait"><b>${T().old}</b><span class="mute">${T().oldS}</span></div>'; return; }
   try{ pubKey = await crypto.subtle.importKey('raw', unb64u(pubTxt), {name:'ECDSA', namedCurve:'P-256'}, false, ['verify']); }
