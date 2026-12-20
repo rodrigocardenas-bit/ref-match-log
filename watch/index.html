@@ -377,7 +377,7 @@ const TX = {
   en:{
     adv:{tab:'Advanced'},
     changed:'Changed', tLive:'Live', tTable:'Standings', tMx:'Matchups', tTeams:'Teams', tMore:'More', chg:'⇄ Change league', pickLg:'Pick a league', loading:'Loading…', lgNone:'This league has no update yet. Try again later.', lgSaved:at=>`Saved copy · ${at}`,
-    byWeek:'📅 By week', ko:'🏆 Knockout', weekOf:k=>`Week of ${k}`, thisWeek:'this week', past:'past', games:n=>n===1?'1 game':`${n} games`, noMx:'No matches yet.', tbd:'TBD', dayTbd:'Day TBD', champ:'🏆 Champion', thisWk:'↩ This week',
+    byWeek:'Week', ko:'Knockout', weekOf:k=>`Week of ${k}`, thisWeek:'this week', past:'past', games:n=>n===1?'1 game':`${n} games`, noMx:'No matches yet.', tbd:'TBD', dayTbd:'Day TBD', champ:'🏆 Champion', thisWk:'↩ This week',
     rn:{'Final':'Final','Semifinals':'Semifinals','Quarterfinals':'Quarterfinals','Play-in':'Play-in','3rd place':'3rd place'}, rnd:n=>`Round ${n}`, nowLive:'Live now · tap to watch', pts:'pts', nextG:'next', noLeague:'The referee has not shared a league yet.', teamsTap:'Tap a team for its games.',
     win2:(a,b)=>`Winner of ${a} v ${b}`, winS:(a)=>`Winner of ${a}'s semifinal`, low:n=>n===1?'Lowest-seeded winner':n===2?'2nd-lowest-seeded winner':`${n}th-lowest-seeded winner`, loser:n=>`Loser of semifinal ${n}`, w:'Winner',
     rules:'📜 League rules ↗', a2hsT:'Keep this game one tap away', a2hsI:'iPhone: tap Share ⬆️, then “Add to Home Screen”.', a2hsA:'Android: tap ⋮ (top right), then “Add to Home screen”.', a2hsX:'Got it',
@@ -401,11 +401,13 @@ const TX = {
     shareMsg:'Watch the game live', lang:'Español', liveGame:'Live game', result:'Match result', vs:'vs',
     langName:'English', team:'Team', bye:'bye', playin:'play-in', out:'out', liveLegend:'Live: green winning, yellow tied, red losing. Tap a team.', noTeamGames:'No games for this team right now.', pick:'Choose your language', saved:at=>`Last update: ${at}`, fontL:'Font', bgL:'Background', done:'Done', more:'More'},
   ht:{
-    adv:{tab:'Avanse', show:'Montre sa ki kache', season:'Sezon', left:'Rete', max:'Max', place:'Ka fini', gap:'Dif', clinched1:'Premye sèten', clinchedP:p=>`${p} sèten`, clinchedKo:'Nan eliminasyon ✓', out:'Pa nan eliminasyon', moving:'Ka toujou chanje',
+    adv:{tab:'Avanse', show:'Montre sa ki kache', season:'Sezon', left:'Rete', max:'Max', place:'Ka fini', gap:'Dif', clinched1:'1ye sèten', clinchedP:p=>`${p} sèten`, clinchedKo:'Nan eliminasyon ✓', out:'Pa nan eliminasyon', moving:'Ka toujou chanje',
       over:'Sezon fini · plas final', chances:'Chans', inKo:'Elim.', final:'Final', champ:'Chanpyon', next:'Pwochen match', draw:'match nil', likely:'pwobab', pens:'si yo egal, penalite',
-      strength:'Fòs chak ekip', attack:'Atak', defense:'Defans', gpg:'gòl pa match', ord:n=>n+'yèm', line:p=>`Liy = dènye plas nan eliminasyon (${p}).`, note:'Chans yo se estimasyon ak gòl yo make ak resevwa sezon sa a, jwe 4,000 fwa. Ak kèk match sèlman, yo chanje anpil.', live:'An dirèk: li chanje lè abit la make gòl.'},
+      strength:'Fòs chak ekip', attack:'Atak', defense:'Defans', gpg:'gòl pa match', ord:n=>n+'yèm', line:p=>`Liy = dènye plas nan eliminasyon (${p}).`, note:'Chans yo se estimasyon ak gòl yo make ak resevwa sezon sa a, jwe 4,000 fwa. Ak kèk match sèlman, yo chanje anpil.', live:'Li chanje an dirèk lè rezilta yo antre.',
+      scored:'make · resevwa. Ba pi long = pi bon.', form:'Fòm', last5:'5 dènye', streak:'Seri', unbeaten:'SP', cs:'SG', formNote:'SP = seri san pèdi kounye a · SG = match san gòl kont.', wdl:['G','N','P'], h2h:'Fas a fas', h2hNote:'Nòt ekip ranje a an premye.', fair:'Fair play', yc:'KJ', rc:'KW', pts:'Pts', pos:'Plas chak semèn', start:'Kòmansman', wi:'E si…', wiNote:'Chwazi rezilta match ki rete yo pou wè kijan tablo a chanje. Yon viktwa konte 1–0, yon match nil 1–1.', reset:'Rekòmanse', team:'Ekip',
+      fairNote:'Echèl FIFA: jòn −1, wouj apre 2yèm jòn −3, wouj dirèk −4, jòn ak wouj dirèk −5. Pi pre 0 pi bon.', resNote:(n,d)=>`Dapre ${n} rezilta ki antre nan app la${d?' depi '+d:''}. Match ki te avan yo konte nan tablo a sèlman.`},
     changed:'Chanje', tLive:'An dirèk', tTable:'Klasman', tMx:'Match yo', tTeams:'Ekip yo', tMore:'Plis', chg:'⇄ Chanje lig', pickLg:'Chwazi yon lig', loading:'N ap chaje…', lgNone:'Lig sa a poko gen nouvèl. Eseye ankò pita.', lgSaved:at=>`Kopi ki te sove · ${at}`,
-    byWeek:'📅 Pa semèn', ko:'🏆 Eliminasyon', weekOf:k=>`Semèn ${k}`, thisWeek:'semèn sa a', past:'pase', games:n=>n===1?'1 match':`${n} match`, noMx:'Poko gen match.', tbd:'Pou fikse', dayTbd:'Jou pou fikse', champ:'🏆 Chanpyon', thisWk:'↩ Semèn sa a',
+    byWeek:'Semèn', ko:'Eliminasyon', weekOf:k=>`Semèn ${k}`, thisWeek:'semèn sa a', past:'pase', games:n=>n===1?'1 match':`${n} match`, noMx:'Poko gen match.', tbd:'Pou fikse', dayTbd:'Jou pou fikse', champ:'🏆 Chanpyon', thisWk:'↩ Semèn sa a',
     rn:{'Final':'Final','Semifinals':'Demi-final','Quarterfinals':'Ka final','Play-in':'Baraj','3rd place':'3yèm plas'}, rnd:n=>`Wonn ${n}`, nowLive:'An dirèk kounye a · peze pou gade', pts:'pt', nextG:'pwochen', noLeague:'Abit la poko pataje yon lig.', teamsTap:'Peze sou yon ekip pou wè match li yo.',
     win2:(a,b)=>`Gayan ${a} kont ${b}`, winS:(a)=>`Gayan demi-final ${a}`, low:n=>n===1?'Gayan ki pi ba nan klasman':`${n}yèm gayan ki pi ba`, loser:n=>`Pèdan demi-final ${n}`, w:'Gayan',
     rules:'📜 Règleman lig la ↗', a2hsT:'Mete match la sou ekran telefòn ou', a2hsI:'iPhone: peze Pataje ⬆️, epi “Ajoute sou ekran dakèy”.', a2hsA:'Android: peze ⋮ (anwo adwat), epi “Ajoute sou ekran dakèy”.', a2hsX:'Mwen konprann',
@@ -429,11 +431,13 @@ const TX = {
     shareMsg:'Gade match la an dirèk', lang:'English', liveGame:'Match an dirèk', result:'Rezilta match la', vs:'kont',
     langName:'Kreyòl', team:'Ekip', bye:'pase dirèk', playin:'baraj', out:'elimine', liveLegend:'An dirèk: vèt genyen, jòn egal, wouj pèdi. Peze sou yon ekip.', noTeamGames:'Pa gen match pou ekip sa a kounye a.', pick:'Chwazi lang ou', saved:at=>`Dènye nouvèl: ${at}`, fontL:'Lèt', bgL:'Koulè fon', done:'Fini', more:'Plis'},
   es:{
-    adv:{tab:'Avanzado', show:'Mostrar ocultos', season:'Temporada', left:'Faltan', max:'Máx', place:'Puede quedar', gap:'Dif', clinched1:'1er lugar ✓', clinchedP:p=>`${p} asegurado`, clinchedKo:'En eliminatorias ✓', out:'Fuera de eliminatorias', moving:'Aún puede moverse',
-      over:'Temporada terminada · puestos finales', chances:'Probabilidades', inKo:'Elim.', final:'Final', champ:'Campeón', next:'Próximos partidos', draw:'empate', likely:'probable', pens:'si empatan, penales',
-      strength:'Fuerza de cada equipo', attack:'Ataque', defense:'Defensa', gpg:'goles por partido', ord:n=>n+'.º', line:p=>`Línea = último puesto de eliminatorias (${p}).`, note:'Las probabilidades son estimaciones con los goles a favor y en contra de esta temporada, jugadas 4.000 veces. Con pocos partidos cambian mucho.', live:'En vivo: cambia cuando el árbitro anota goles.'},
+    adv:{tab:'Avanzado', show:'Mostrar ocultos', season:'Panorama de la temporada', left:'Faltan', max:'Máx', place:'Rango', gap:'Dif', clinched1:'1.º asegurado', clinchedP:p=>`${p} asegurado`, clinchedKo:'Clasificado', out:'Eliminado', moving:'En competencia',
+      over:'Posiciones finales', chances:'Probabilidades', inKo:'Elim.', final:'Final', champ:'Campeón', next:'Próximos partidos', draw:'Empate', likely:'Proyección', pens:'Empate → penales',
+      strength:'Fuerza de cada equipo', attack:'Ataque', defense:'Defensa', gpg:'goles por partido', ord:n=>n+'.º', line:p=>`La línea marca el último puesto de eliminatorias (${p}).`, note:'Las probabilidades son estimaciones basadas en los goles a favor y en contra de esta temporada (4.000 simulaciones). Con pocos partidos pueden cambiar mucho.', live:'Se actualiza en vivo al ingresar resultados.',
+      scored:'a favor · en contra. Barra más larga = mejor.', form:'Forma', last5:'Últimos 5', streak:'Racha', unbeaten:'INV', cs:'VI', formNote:'INV = racha invicta actual · VI = vallas invictas.', wdl:['G','E','P'], h2h:'Enfrentamientos', h2hNote:'Primero el marcador del equipo de la fila.', fair:'Juego limpio', yc:'TA', rc:'TR', pts:'Pts', pos:'Posición por semana', start:'Inicio', wi:'¿Y si…?', wiNote:'Elige resultados de los partidos que faltan para ver cómo cambia la tabla. Una victoria cuenta 1–0 y un empate 1–1.', reset:'Reiniciar', team:'Equipo',
+      fairNote:'Escala FIFA: amarilla −1, roja por doble amarilla −3, roja directa −4, amarilla y roja directa −5. Más cerca de 0, mejor.', resNote:(n,d)=>`Según ${n} resultado${n===1?'':'s'} ingresado${n===1?'':'s'} en la app${d?' desde el '+d:''}. Los partidos anteriores solo cuentan en la tabla.`},
     changed:'Cambiado', tLive:'En vivo', tTable:'Tabla', tMx:'Partidos', tTeams:'Equipos', tMore:'Más', chg:'⇄ Cambiar liga', pickLg:'Elige una liga', loading:'Cargando…', lgNone:'Esta liga aún no tiene datos. Intenta más tarde.', lgSaved:at=>`Copia guardada · ${at}`,
-    byWeek:'📅 Por semana', ko:'🏆 Eliminatorias', weekOf:k=>`Semana del ${k}`, thisWeek:'esta semana', past:'pasada', games:n=>n===1?'1 partido':`${n} partidos`, noMx:'Todavía no hay partidos.', tbd:'Por definir', dayTbd:'Día por fijar', champ:'🏆 Campeón', thisWk:'↩ Esta semana',
+    byWeek:'Semana', ko:'Eliminatorias', weekOf:k=>`Semana del ${k}`, thisWeek:'esta semana', past:'pasada', games:n=>n===1?'1 partido':`${n} partidos`, noMx:'Todavía no hay partidos.', tbd:'Por definir', dayTbd:'Día por fijar', champ:'🏆 Campeón', thisWk:'↩ Esta semana',
     rn:{'Final':'Final','Semifinals':'Semifinales','Quarterfinals':'Cuartos de final','Play-in':'Repechaje','3rd place':'3er lugar'}, rnd:n=>`Ronda ${n}`, nowLive:'En vivo ahora · toca para ver', pts:'pts', nextG:'próximo', noLeague:'El árbitro aún no compartió una liga.', teamsTap:'Toca un equipo para ver sus partidos.',
     win2:(a,b)=>`Ganador de ${a} vs ${b}`, winS:(a)=>`Ganador de la semifinal de ${a}`, low:n=>n===1?'Ganador peor clasificado':`${n}.º ganador peor clasificado`, loser:n=>`Perdedor de la semifinal ${n}`, w:'Ganador',
     rules:'📜 Reglas de la liga ↗', a2hsT:'Ten este partido a un toque', a2hsI:'iPhone: toca Compartir ⬆️ y luego “Agregar a inicio”.', a2hsA:'Android: toca ⋮ (arriba a la derecha) y luego “Agregar a la pantalla principal”.', a2hsX:'Entendido',
@@ -748,26 +752,32 @@ function advCalc(D){
 const advPct = p => p >= .995 ? '100%' : p <= .005 ? (p > 0 ? '<1%' : '0%') : Math.round(p*100) + '%';
 const advOrd = n => n + (['th','st','nd','rd'][(n%100>10 && n%100<14) ? 0 : n%10] || 'th');
 /* x = words (so the fans' page can pass its language) */
+let advWI = {};
+function advPick(k, v){ if(advWI[k]===v) delete advWI[k]; else advWI[k] = v; if(typeof advRefresh==='function') advRefresh(); }
+function advWIReset(){ advWI = {sig:advWI.sig}; if(typeof advRefresh==='function') advRefresh(); }
 function advHTML(D, x){
-  x = Object.assign({season:'Season', left:'Left', max:'Max', place:'Can finish', gap:'Gap', clinched1:'1st place ✓', clinchedP:p=>`Sure of ${p}`, clinchedKo:'In the knockout ✓', out:'Out of the knockout', moving:'Can still move',
-    over:'Season over · final places', chances:'Chances', inKo:'Knockout', final:'Final', champ:'Champion', next:'Next games', draw:'draw', likely:'likely', pens:'a tie goes to penalties',
-    strength:'Team strength', attack:'Attack', defense:'Defense', gpg:'goals a game', ord:advOrd, line:p=>`Line = last knockout spot (${p}).`, note:'Chances are estimates from goals scored and allowed this season, played 4,000 times. Few games = big swings.', live:'Live: changes as the ref logs goals.'}, x||{});
+  x = Object.assign({season:'Season outlook', left:'Left', max:'Max', place:'Range', gap:'Gap', clinched1:'Clinched 1st', clinchedP:p=>`Clinched ${p}`, clinchedKo:'Clinched knockout', out:'Eliminated', moving:'In contention',
+    over:'Final positions', chances:'Probabilities', inKo:'Knockout', final:'Final', champ:'Champion', next:'Next matches', draw:'Draw', likely:'Projected', pens:'Draw → penalties',
+    strength:'Team strength', attack:'Attack', defense:'Defense', gpg:'Goals per game', ord:advOrd, line:p=>`Line marks the last knockout place (${p}).`, note:'Probabilities are estimates based on goals scored and allowed this season (4,000 simulations). With few games played, they can change a lot.', live:'Updates live as results are entered.',
+    scored:'scored · allowed. Longer bar = better.', form:'Form', last5:'Last 5', streak:'Streak', unbeaten:'UNB', cs:'CS', formNote:'UNB = current unbeaten run · CS = clean sheets.', wdl:['W','D','L'],
+    h2h:'Head-to-head', h2hNote:'Row team’s score first.', fair:'Fair play', yc:'YC', rc:'RC', pts:'Pts', fairNote:'FIFA scale: yellow −1, red from a second yellow −3, straight red −4, yellow and straight red −5. Closest to 0 ranks first.',
+    pos:'Position by week', start:'Start', wi:'What if', wiNote:'Pick results for the games left to see the table change. A win counts as 1–0, a draw as 1–1.', reset:'Reset', team:'Team', resNote:(n, d)=>`Based on ${n} result${n===1?'':'s'} entered in the app${d ? ' since '+d : ''}. Earlier games count in the table only.`}, x||{});
   const T = D.T; if(!T.length) return '';
-  const hid = x.hidden || [], ADVK = ['adv-season','adv-next','adv-chances','adv-strength'];
+  const hid = x.hidden || [], ADVK = ['adv-season','adv-next','adv-wi','adv-form','adv-pos','adv-h2h','adv-chances','adv-strength','adv-fair'];
   const sec = (k, html) => !html || hid.includes(k) ? '' : html.replace('<h2>', '<h2 class="sech"><span>').replace('</h2>', `</span>${x.hideBtn ? x.hideBtn(k) : ''}</h2>`);
   const nh = hid.filter(k=>ADVK.includes(k)).length;
   const R = advCalc(D), bar = (p, c) => `<span class="advb"><i style="width:${Math.round(p*100)}%;background:${c||'var(--goal)'}"></i></span>`;
   const status = i => { const b = R.best[i], w = R.worst[i];
-    if(b===w) return b===1 ? `<span class="advs ok">🏆 ${x.clinched1}</span>` : `<span class="advs ok">✓ ${x.clinchedP(x.ord(b))}</span>`;
+    if(b===w) return b===1 ? `<span class="advs ok">${x.clinched1}</span>` : `<span class="advs ok">${x.clinchedP(x.ord(b))}</span>`;
     if(R.cut && w <= R.cut) return `<span class="advs ok">${x.clinchedKo}</span>`;
     if(R.cut && b > R.cut) return `<span class="advs no">${x.out}</span>`;
     return `<span class="advs mv">${x.moving}</span>`; };
-  const season = `<section class="card"><h2>📈 ${x.season}${R.over ? ` · <span style="text-transform:none;letter-spacing:0">${x.over}</span>` : ''}</h2>
+  const season = `<section class="card"><h2>${x.season}${R.over ? ` · <span style="text-transform:none;letter-spacing:0">${x.over}</span>` : ''}</h2>
     <div class="advt"><div class="advh"><span>#</span><span></span><span>Pts</span><span>${x.left}</span><span>${x.max}</span><span>${x.place}</span><span>${x.gap}</span></div>
     ${T.map((t,i)=>`<div class="advr ${R.cut && i===R.cut-1 ? 'cutl' : ''}"><span class="mute">${i+1}</span><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}<br>${status(i)}</span><b>${t.Pts}</b><span>${R.left[i]}</span><span>${R.maxP[i]}</span><span>${R.best[i]===R.worst[i] ? x.ord(R.best[i]) : x.ord(R.best[i])+'–'+x.ord(R.worst[i])}</span><span class="mute">${i ? '−'+(T[i-1].Pts - t.Pts) : '+'+(T[1] ? t.Pts - T[1].Pts : 0)}</span></div>`).join('')}</div>
     ${R.cut ? `<p class="mute" style="margin:0;font-size:12px">${x.line(x.ord(R.cut))} ${x.live}</p>` : `<p class="mute" style="margin:0;font-size:12px">${x.live}</p>`}</section>`;
   const order = T.map((t,i)=>i).sort((a,b)=>(R.champ[b]-R.champ[a]) || (R.fin[b][0]-R.fin[a][0]));
-  const chances = `<section class="card"><h2>🎲 ${x.chances}</h2>
+  const chances = `<section class="card"><h2>${x.chances}</h2>
     ${order.filter(i=>!R.ko || R.inKo[i] > 0 || !R.over).map(i=>{ const t = T[i];
       return `<div class="advc"><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}</span>
         ${R.ko ? `${R.over ? '' : `<span class="advl">${x.inKo}</span>${bar(R.inKo[i])}<b>${advPct(R.inKo[i])}</b>`}<span class="advl">${x.final}</span>${bar(R.inFinal[i],'#38bdf8')}<b>${advPct(R.inFinal[i])}</b><span class="advl">${x.champ}</span>${bar(R.champ[i],'#f59e0b')}<b>${advPct(R.champ[i])}</b>`
@@ -777,11 +787,51 @@ function advHTML(D, x){
     return `<div class="advm"><div class="advmh"><span><i class="sw" style="background:${T[i].c||'#666'}"></i><b>${esc(m.A)}</b></span><span class="mute">${x.likely} ${Math.round(o.xa)}–${Math.round(o.xb)}</span><span><b>${esc(m.B)}</b><i class="sw" style="background:${T[j].c||'#666'}"></i></span></div>
       <div class="advsp"><i style="flex:${wA};background:${T[i].c||'#666'}"></i>${m.ko ? '' : `<i style="flex:${o.d};background:#6b7280"></i>`}<i style="flex:${wB};background:${T[j].c||'#666'}"></i></div>
       <div class="advmh mute" style="font-size:13px"><span>${advPct(wA)}</span><span>${m.ko ? x.pens : x.draw+' '+advPct(o.d)}</span><span>${advPct(wB)}</span></div></div>`; }).join('');
-  const strength = `<section class="card"><h2>💪 ${x.strength}</h2><div class="advt">
+  const strength = `<section class="card"><h2>${x.strength}</h2><div class="advt">
     <div class="advh adv3"><span></span><span>${x.attack}</span><span>${x.defense}</span></div>
     ${T.map((t,i)=>`<div class="advr adv3"><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}</span><span>${t.P ? (t.GF/t.P).toFixed(1) : '–'} ${bar(Math.min(1, R.att[i]/2))}</span><span>${t.P ? (t.GA/t.P).toFixed(1) : '–'} ${bar(Math.min(1, 1/R.def[i]/2),'#38bdf8')}</span></div>`).join('')}
-    </div><p class="mute" style="margin:0;font-size:12px">${x.gpg}: scored · allowed. Longer bar = better.</p></section>`;
-  return `${sec('adv-season', season)}${sec('adv-next', next ? `<section class="card"><h2>🔮 ${x.next}</h2>${next}</section>` : '')}${sec('adv-chances', chances)}${sec('adv-strength', strength)}${nh && x.showBtn ? x.showBtn(nh) : ''}<p class="mute" style="margin:0;font-size:12px">${x.note}</p>`;
+    </div><p class="mute" style="margin:0;font-size:12px">${x.gpg}: ${x.scored}</p></section>`;
+  const res = (D.res||[]).filter(r=>R.idx[r[1]]!=null && R.idx[r[2]]!=null).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  const first = res.length ? res[0][0] : '', rn = res.length ? `<p class="mute" style="margin:0;font-size:12px">${x.resNote(res.length, first && x.date ? x.date(first) : first)}</p>` : '';
+  const tr = T.map(()=>[]); res.forEach(([d, A, B, a, b])=>{ tr[R.idx[A]].push([a, b, B]); tr[R.idx[B]].push([b, a, A]); });
+  const oc = ([f, g]) => f>g ? 0 : f===g ? 1 : 2, chip = o => `<i class="fm f${o}">${x.wdl[o]}</i>`;
+  const form = res.length ? `<section class="card"><h2>${x.form}</h2><div class="advt"><div class="advh advf"><span></span><span>${x.last5}</span><span>${x.streak}</span><span>${x.unbeaten}</span><span>${x.cs}</span></div>
+    ${T.map((t,i)=>{ const os = tr[i].map(oc), l = os.length; let k = 0; while(k < l && os[l-1-k]===os[l-1]) k++; let u = 0; while(u < l && os[l-1-u]!==2) u++;
+      return `<div class="advr advf"><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}</span><span class="fms">${os.slice(-5).map(chip).join('') || '<span class="mute">–</span>'}</span><span>${l ? x.wdl[os[l-1]]+k : '–'}</span><span>${l ? u : '–'}</span><span>${tr[i].filter(r=>r[1]===0).length}</span></div>`; }).join('')}
+    </div><p class="mute" style="margin:0;font-size:12px">${x.formNote}</p>${rn}</section>` : '';
+  const ab = T.map(t=>(t.n.replace(/[^A-Za-zÀ-ÿ0-9 ]/g,'').split(/\s+/).filter(Boolean).length > 1 ? t.n.split(/\s+/).map(w=>w[0]).join('') : t.n).slice(0,3).toUpperCase());
+  const h2h = res.length ? `<section class="card"><h2>${x.h2h}</h2><div style="overflow-x:auto"><table class="h2h"><tr><th></th>${ab.map((a,j)=>`<th title="${esc(T[j].n)}"><i class="sw" style="background:${T[j].c||'#666'}"></i><br>${esc(a)}</th>`).join('')}</tr>
+    ${T.map((t,i)=>`<tr><th><i class="sw" style="background:${t.c||'#666'}"></i> ${esc(t.n)}</th>${T.map((u,j)=>{ if(i===j) return '<td class="hx"></td>'; const m = tr[i].filter(r=>r[2]===u.n);
+      return `<td class="${m.length ? 'f'+oc(m[m.length-1]) : ''}">${m.map(r=>r[0]+'–'+r[1]).join('<br>')}</td>`; }).join('')}</tr>`).join('')}</table></div>
+    <p class="mute" style="margin:0;font-size:12px">${x.h2hNote}</p>${rn}</section>` : '';
+  const fp = D.fp ? T.map((t,i)=>({t, f:D.fp[t.n] || [0,0,0]})).sort((a,b)=>b.f[2]-a.f[2] || a.f[1]-b.f[1]) : null;
+  const fair = fp && fp.some(o=>o.f[0] || o.f[1]) ? `<section class="card"><h2>${x.fair}</h2><div class="advt"><div class="advh advp"><span>#</span><span></span><span>${x.yc}</span><span>${x.rc}</span><span>${x.pts}</span></div>
+    ${fp.map((o,k)=>`<div class="advr advp"><span class="mute">${k+1}</span><span class="advn"><i class="sw" style="background:${o.t.c||'#666'}"></i>${esc(o.t.n)}</span><span>${o.f[0]}</span><span>${o.f[1]}</span><b>${o.f[2] ? '−'+Math.abs(o.f[2]) : 0}</b></div>`).join('')}
+    </div><p class="mute" style="margin:0;font-size:12px">${x.fairNote}</p></section>` : '';
+  const rk = (pts, gd, gf) => { const o = T.map((t,i)=>i).sort((a,b)=>pts[b]-pts[a] || gd[b]-gd[a] || gf[b]-gf[a] || T[a].n.localeCompare(T[b].n)), p = []; o.forEach((i,r)=>p[i] = r+1); return p; };
+  const snap = after => { const pts = T.map(t=>t.Pts), gd = T.map(t=>t.GF-t.GA), gf = T.map(t=>t.GF), pl = T.map(t=>t.P);
+    res.filter(r=>after==null || r[0] > after).forEach(([d, A, B, a, b])=>{ const i = R.idx[A], j = R.idx[B]; pl[i]--; pl[j]--; gd[i] -= a-b; gd[j] -= b-a; gf[i] -= a; gf[j] -= b; if(a>b) pts[i] -= 3; else if(b>a) pts[j] -= 3; else { pts[i]--; pts[j]--; } });
+    return {p:rk(pts, gd, gf), any:pl.some(n=>n>0)}; };
+  const dates = [...new Set(res.map(r=>r[0]))], s0 = snap(null), snaps = [...(s0.any ? [{l:x.start, p:s0.p}] : []), ...dates.map(d=>({l:x.date ? x.date(d) : d, p:snap(d).p}))];
+  let pos = '';
+  if(snaps.length > 1){ const N = T.length, W = 340, L0 = 22, R0 = 40, top = 8, rh = 22, H = top + N*rh + 22, xs = k => L0 + (snaps.length===1 ? 0 : k*(W-L0-R0)/(snaps.length-1)), ys = p => top + (p-1)*rh + rh/2;
+    pos = `<section class="card"><h2>${x.pos}</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${x.pos}" style="display:block">
+      ${T.map((t,i)=>`<text x="4" y="${ys(i+1)+4}" font-size="11" fill="currentColor" opacity=".6">${i+1}</text>`).join('')}
+      ${snaps.map((s,k)=>`<line x1="${xs(k)}" x2="${xs(k)}" y1="${top}" y2="${top+N*rh}" stroke="currentColor" opacity=".12"/><text x="${xs(k)}" y="${H-6}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">${esc(s.l)}</text>`).join('')}
+      ${T.map((t,i)=>`<polyline fill="none" stroke="${t.c||'#888'}" stroke-width="3" stroke-linejoin="round" points="${snaps.map((s,k)=>xs(k)+','+ys(s.p[i])).join(' ')}"/>${snaps.map((s,k)=>`<circle cx="${xs(k)}" cy="${ys(s.p[i])}" r="4" fill="${t.c||'#888'}" stroke="rgba(0,0,0,.35)"/>`).join('')}<text x="${W-R0+8}" y="${ys(snaps[snaps.length-1].p[i])+4}" font-size="11" font-weight="700" fill="currentColor">${esc(ab[i])}</text>`).join('')}
+    </svg>${rn}</section>`; }
+  const sig = (D.rem||[]).map(m=>m.join('|')).join(';'); if(advWI.sig!==sig) advWI = {sig};
+  let wi = '';
+  if((D.rem||[]).length){ const st = T.map(t=>({P:t.P, Pts:t.Pts, gd:t.GF-t.GA, gf:t.GF}));
+    D.rem.forEach(([A,B],k)=>{ const v = advWI[k], i = R.idx[A], j = R.idx[B]; if(!v || i==null || j==null) return; st[i].P++; st[j].P++;
+      if(v==='D'){ st[i].Pts++; st[j].Pts++; st[i].gf++; st[j].gf++; } else { const w = v==='A' ? i : j, l = v==='A' ? j : i; st[w].Pts += 3; st[w].gd++; st[w].gf++; st[l].gd--; } });
+    const np = rk(st.map(o=>o.Pts), st.map(o=>o.gd), st.map(o=>o.gf)), ord = T.map((t,i)=>i).sort((a,b)=>np[a]-np[b]), picked = D.rem.some((m,k)=>advWI[k]);
+    wi = `<section class="card"><h2>${x.wi}</h2><p class="mute" style="margin:0;font-size:12px">${x.wiNote}</p>
+      ${D.rem.map(([A,B],k)=>{ const v = advWI[k], b = (c, l) => `<button class="${v===c?'on':''}" onclick="advPick(${k},'${c}')">${esc(l)}</button>`; return `<div class="wi">${b('A', A)}${b('D', x.draw)}${b('B', B)}</div>`; }).join('')}
+      <div class="advt"><div class="advh advw"><span>#</span><span>${x.team}</span><span>P</span><span>Pts</span><span></span></div>
+      ${ord.map(i=>{ const d = (i+1) - np[i]; return `<div class="advr advw ${R.cut && np[i]===R.cut ? 'cutl' : ''}"><span class="mute">${np[i]}</span><span class="advn"><i class="sw" style="background:${T[i].c||'#666'}"></i>${esc(T[i].n)}</span><span>${st[i].P}</span><b>${st[i].Pts}</b><span class="${d>0 ? 'wup' : d<0 ? 'wdn' : 'mute'}">${d>0 ? '▲'+d : d<0 ? '▼'+(-d) : '–'}</span></div>`; }).join('')}</div>
+      ${picked ? `<button class="btn sm" onclick="advWIReset()">${x.reset}</button>` : ''}</section>`; }
+  return `${sec('adv-season', season)}${sec('adv-next', next ? `<section class="card"><h2>${x.next}</h2>${next}</section>` : '')}${sec('adv-wi', wi)}${sec('adv-form', form)}${sec('adv-pos', pos)}${sec('adv-h2h', h2h)}${sec('adv-chances', chances)}${sec('adv-strength', strength)}${sec('adv-fair', fair)}${nh && x.showBtn ? x.showBtn(nh) : ''}<p class="mute" style="margin:0;font-size:12px">${x.note}</p>`;
 }
 const ADV_CSS = `.advt{display:flex;flex-direction:column;font-size:14px}.advh,.advr{display:grid;grid-template-columns:18px minmax(0,1fr) 30px 36px 32px 62px 30px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .advh{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.advr>span,.advr>b,.advh>span{text-align:center}.advr .advn,.advh>span:nth-child(2){text-align:left}
@@ -792,7 +842,12 @@ const ADV_CSS = `.advt{display:flex;flex-direction:column;font-size:14px}.advh,.
 .advc{grid-template-columns:70px 1fr 44px}.advc b{text-align:right}
 .advm{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.advmh{display:flex;justify-content:space-between;align-items:center;gap:6px}.advmh .sw{margin:0 0 0 5px}.advmh span:first-child .sw{margin:0 5px 0 0}
 .advsp{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.advsp i{display:block;min-width:2px}
-.sech{display:flex;justify-content:space-between;align-items:center;gap:6px}.sechide{background:none;border:0;color:var(--mute);font-size:16px;line-height:1;padding:4px 6px;cursor:pointer;flex:none}`;
+.sech{display:flex;justify-content:space-between;align-items:center;gap:6px}.sechide{background:none;border:0;color:var(--mute);font-size:16px;line-height:1;padding:4px 6px;cursor:pointer;flex:none}
+.advf{grid-template-columns:minmax(0,1fr) 98px 38px 34px 28px}.advf .advn,.advp .advn,.advw .advn{white-space:nowrap}.advh.advf>span:nth-child(2){text-align:left}.fms{display:flex;gap:2px;justify-content:flex-start}.fm{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:4px;font:800 11px var(--f-ui);font-style:normal;text-align:center;color:#fff}.fm.f0{background:#16a34a}.fm.f1{background:#6b7280}.fm.f2{background:#dc2626}
+.advp{grid-template-columns:18px minmax(0,1fr) 36px 36px 40px}
+.h2h{border-collapse:collapse;font-size:12px;width:100%}.h2h th,.h2h td{border:1px solid var(--line);padding:4px 3px;text-align:center;white-space:nowrap}.h2h tr>th:first-child{text-align:left;font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;max-width:120px;overflow:hidden;text-overflow:ellipsis}.h2h th{font-size:10px;font-weight:800}.h2h .sw{display:inline-block;width:10px;height:10px;border-radius:3px}.h2h td.hx{background:rgba(127,127,127,.25)}.h2h td.f0{background:rgba(22,163,74,.22)}.h2h td.f1{background:rgba(107,114,128,.22)}.h2h td.f2{background:rgba(220,38,38,.22)}
+.advw{grid-template-columns:18px minmax(0,1fr) 28px 36px 34px}.wup{color:#4ade80;font-weight:800}.wdn{color:#f87171;font-weight:800}
+.wi{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;margin:6px 0}.wi button{border:1px solid var(--line);background:var(--panel-solid,var(--panel));color:inherit;border-radius:10px;padding:8px 6px;font:700 13px var(--f-ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wi button.on{background:var(--goal);color:#04130a;border-color:var(--goal)}`;
 
 document.head.insertAdjacentHTML('beforeend', '<style>' + ADV_CSS + '</style>');
 let fanStd = lsg('rmlw.std') || 'table';
@@ -803,10 +858,12 @@ function advDataF(L){
   const rem = fx.filter(f=>f[4]==null).map(f=>[f[2], f[3]]), next = fx.filter(f=>!f[0] || f[0]>=today).map(f=>({A:f[2], B:f[3]})), played = {};
   const ko = L.po ? {bye:+L.po[0]||0, pairs:L.po[1]||[], reseed:L.po[2]!==0} : null;
   (L.pr||[]).forEach(([rn, ms])=>ms.forEach(m=>{ if(!(m[0] && m[2])) return; if(m[10]) played[[m[0], m[2]].sort().join('|')] = m[10]==='A' ? m[0] : m[2]; else if(!m[11] && !rem.length) next.push({A:m[0], B:m[2], ko:1}); }));
-  return {T, rem, ko, played, next};
+  const res = (L.fx||[]).filter(f=>f[0] && f[4]!=null && f[6]!=='l').map(f=>[f[0], f[2], f[3], +f[4], +f[5]]);
+  return {T, rem, ko, played, next, res, fp:L.fp||null};
 }
 const fanHid = () => { try{ return JSON.parse(lsg('rmlw.hide')||'[]'); }catch(e){ return []; } };
 function fanSecHide(k){ const h = fanHid(); if(!h.includes(k)) h.push(k); lss('rmlw.hide', JSON.stringify(h)); render(true); }
+function advRefresh(){ render(true); }
 function fanSecShow(){ lss('rmlw.hide', null); render(true); }
 function fanStdSet(k){ fanStd = k; lss('rmlw.std', k); render(true); window.scrollTo(0,0); }
 
@@ -814,7 +871,7 @@ function fanStdSet(k){ fanStd = k; lss('rmlw.std', k); render(true); window.scro
 function renderTab(full, cur, pill, now){ const t = T(), L = fanLg();
   if(document.documentElement.dataset.st !== 'play') document.documentElement.dataset.st = 'play';
   const root = document.documentElement.style; if(root.getPropertyValue('--bg')){ root.removeProperty('--bg'); root.removeProperty('--clock'); }
-  const key = JSON.stringify([cur, state.t, conn, lang, alertsOn, [...favs], a2hsSeen, mxMode, mxWeek, lsg(lgPickKey()), L && (L.n || L.loading || L.none), voiceOn, fanStd, lsg('rmlw.hide')]);
+  const key = JSON.stringify([cur, state.t, conn, lang, alertsOn, [...favs], a2hsSeen, mxMode, mxWeek, lsg(lgPickKey()), L && (L.n || L.loading || L.none), voiceOn, fanStd, lsg('rmlw.hide'), JSON.stringify(advWI)]);
   if(full || key !== lastKey){ lastKey = key;
     const ttl = {table:t.tTable, mx:t.tMx, teams:t.tTeams, more:t.tMore}[cur];
     let body = '';
@@ -826,7 +883,7 @@ function renderTab(full, cur, pill, now){ const t = T(), L = fanLg();
     else if(L.loading) body = `<p class="mute">${t.loading}</p>`;
     else if(L.none) body = `<p class="mute">${t.lgNone}</p>`;
     else { const c = lgCache[lsg(lgPickKey())]; const old = c && c.old ? `<span class="mute" style="font-size:12px">${t.lgSaved(new Date(c.t).toLocaleString(LOC(), {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}))}</span>` : '';
-      body = old + (cur==='table' ? `<div class="seg"><button class="${fanStd!=='adv'?'on':''}" onclick="fanStdSet('table')">📊 ${t.tTable}</button><button class="${fanStd==='adv'?'on':''}" onclick="fanStdSet('adv')">📈 ${t.adv.tab}</button></div>` + (fanStd==='adv' ? advHTML(advDataF(L), Object.assign({}, t.adv, {hidden:fanHid(), hideBtn:k=>`<button class="sechide" onclick="fanSecHide('${k}')" aria-label="Hide">✕</button>`, showBtn:n=>`<div class="seg"><button onclick="fanSecShow()">↺ ${t.adv.show||'Show hidden'} (${n})</button></div>`})) : (leagueHTML({lg:L}) || `<p class="mute">${t.noMx}</p>`) + leagueHTML({lg:L},'extra')) : cur==='mx' ? mxHTML(L) : teamsHTML(L)); }
+      body = old + (cur==='table' ? `<div class="seg"><button class="${fanStd!=='adv'?'on':''}" onclick="fanStdSet('table')">${t.tTable}</button><button class="${fanStd==='adv'?'on':''}" onclick="fanStdSet('adv')">${t.adv.tab}</button></div>` + (fanStd==='adv' ? advHTML(advDataF(L), Object.assign({}, t.adv, {date:d=>new Date(d+'T12:00').toLocaleDateString(LOC(), {month:'short', day:'numeric'}), hidden:fanHid(), hideBtn:k=>`<button class="sechide" onclick="fanSecHide('${k}')" aria-label="Hide">✕</button>`, showBtn:n=>`<div class="seg"><button onclick="fanSecShow()">↺ ${t.adv.show||'Show hidden'} (${n})</button></div>`})) : (leagueHTML({lg:L}) || `<p class="mute">${t.noMx}</p>`) + leagueHTML({lg:L},'extra')) : cur==='mx' ? mxHTML(L) : teamsHTML(L)); }
     $('#app').innerHTML = `${cur==='more' ? `<div class="hdr"><h1>${esc(ttl)}</h1></div>` : lgHeadHTML(L && L.n ? L : baseLg(), ttl)}<div class="topline"><span id="watchers" class="mute"></span>${pill}</div>
       ${msgHTML()}${liveBarHTML()}${body}
       <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`; }
