@@ -418,6 +418,7 @@ body.has-bnav #app{padding-bottom:84px}
 .wknav .btn{font-size:26px;padding:6px 0} .wknav .btn:disabled{opacity:.3}
 .wkt{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--fg);padding:6px 4px;font-size:16px}
 .wkt .mute{font-size:12px}
+.mxw{margin-top:6px}.mxw .mxr{margin-top:0}.mxref{display:block;width:100%;margin-top:4px;background:none;border:1px dashed var(--line);border-radius:10px;padding:7px;color:var(--goal);font:800 13px var(--f-ui)}
 .mxr{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:center;width:100%;text-align:left;background:var(--panel-solid);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--fg);margin-top:6px}
 .mxr.mx-live{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
 .mxt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-weight:800;font-size:14px;line-height:1.2} .mxt .tag{display:inline-block;font-size:9px;padding:1px 4px} .mxt small{font-weight:600;font-size:11px;color:var(--mute)}
@@ -676,7 +677,7 @@ function matchSheetHTML(g){
     <h1>Match sheet${L ? ' · ' + esc(L.name) : ''}</h1>
     <p>${esc(fmtDateLong(g.date))} · Kickoff ${g.kickoff ? esc(fmtTOD(g.kickoff)) : esc(fmt12(g.sched)||'')}${g.crew && crewText(g) ? ' · ' + esc(crewText(g)) : ''}</p>
     <table class="mscore"><tr><td>${esc(A.name)}</td><td class="n">${a} – ${b}</td><td>${esc(B.name)}</td></tr></table>
-    <p>${g.forfeit ? `No-show: ${esc(teamOf(g, other(g.forfeit.winner)).name)} did not show. ${esc(teamOf(g, g.forfeit.winner).name)} wins 3–0.` : `Halftime ${ha}–${hb}`}${g.pens && g.pens.first && g.pens.kicks.length ? ` · Penalties ${penState(g).goals.A}–${penState(g).goals.B}` : ''}</p>
+    <p>${g.forfeit ? `No-show: ${esc(teamOf(g, other(g.forfeit.winner)).name)} did not show. ${esc(teamOf(g, g.forfeit.winner).name)} wins 3–0.` : esc(htLine(g))}${g.pens && g.pens.first && g.pens.kicks.length ? ` · Penalties ${penState(g).goals.A}–${penState(g).goals.B}` : ''}</p>
     <h2>Goals</h2>${goals.length ? `<table><tr><th>Min</th><th>Team</th><th>Player</th><th></th></tr>${goals.map(e=>tr([e.min||'', teamOf(g, e.og ? other(e.side) : e.side).name, nm(e.side, e.num), e.og ? 'own goal' : e.pk ? 'PK' : ''])).join('')}</table>` : '<p>None</p>'}
     <h2>Cards</h2>${cards.length ? `<table><tr><th>Min</th><th>Card</th><th>Team</th><th>Player</th><th>Reason</th></tr>${cards.map(e=>tr([e.min||'', e.type==='red' ? (e.grp ? 'Red (2nd yellow)' : 'Red') : 'Yellow', teamOf(g, e.side).name, nm(e.side, e.num), e.reason||''])).join('')}</table>` : '<p>None</p>'}
     <p>Substitutions: ${esc(A.name)} ${subsN('A')} · ${esc(B.name)} ${subsN('B')}</p>
@@ -715,6 +716,14 @@ function score(g, upToHalf){
   for(const e of g.events){ if(e.type!=='goal') continue; if(upToHalf && e.half>upToHalf) continue; const s = e.og ? other(e.side) : e.side; s==='A' ? a++ : b++; }
   return [a,b];
 }
+/* Has halftime started? Goals in a first-half water break still count as 1st half (they carry half 1). 'ht' = halftime reached, 'first' = still in the 1st half, 'end1' = game ended in the 1st half. */
+function htPhase(g){ if(g.forfeit || g.pensOnly) return null; const hi = (g.segs||[]).findIndex(s=>s.ht);
+  if(g.events.some(e=>e.half===2) || (hi>=0 && g.clock && g.clock.i>=hi) || (hi<0 && g.status==='final')) return 'ht';
+  return g.status==='live' ? 'first' : 'end1'; }
+function htLine(g){ const ph = htPhase(g); if(!ph) return ''; const [a,b] = score(g), [ha,hb] = score(g,1);
+  if(ph==='first') return `Current ${a}–${b} · First half in progress`;
+  if(ph==='end1') return `Ended in the first half`;
+  return g.status==='live' ? `Current ${a}–${b} · Halftime ${ha}–${hb}` : `Halftime ${ha}–${hb}`; }
 function pStats(g, side, num){
   let goals=0, y=0, r=0;
   for(const e of g.events){ if(e.side!==side || e.num!==num) continue; if(e.type==='goal' && !e.og) goals++; else if(e.type==='yellow') y++; else if(e.type==='red') r++; }
@@ -854,7 +863,7 @@ function endPeriod(g, opts={}){
   const ps = c.start; c.i++; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps); markHalfStart(g, now);
   if(c.i >= g.segs.length){ g.status = 'final'; g.endedAt = now; if(S.liveId===g.id) S.liveId = null; touchMeta(); touchGame(g); keepAwake(false);
     if(!opts.noCopy) autoCopyFinal(g);
-    if(!opts.noGo) go('report', g.id); return; }
+    if(!opts.noGo){ go('report', g.id); endReminder(g); } return; }
   touchGame(g); renderLive();
 }
 /* Pauses: each one is saved in the match log (not in the report) when play restarts */
@@ -1493,6 +1502,10 @@ function kickoff(mode){
   g.clock = {i:0, start, paused:0, pauseAt:null, add:0, al:{}};
   g.kickoff = start; g.status = 'live'; if(S.settings.crew && (S.settings.crew.ref || S.settings.crew.a1 || S.settings.crew.a2)) g.crew = {...S.settings.crew};
   S.games.push(g); S.liveId = g.id;
+  if(g.lgFix){ const L = lgById(g.lgFix.lg), q = g.lgFix; delete g.lgFix;
+    if(L && q.undated){ if(q.po){ const p = L.c.po; p.when = p.when || {}; const w = p.when[q.id] = {...(p.when[q.id]||{})}; if(!w.d){ w.d = g.date; if(!w.t && g.sched) w.t = g.sched; } }
+      else { const fx = L.fx.find(f=>f.id===q.id); if(fx && !fx.d){ fx.d = g.date; if(!fx.t && g.sched) fx.t = g.sched; } }
+      lgSync(L); } }
   if(g.fixtureId){ const f = (S.schedule||[]).find(x=>x.id===g.fixtureId); if(f) f.gameId = g.id; }
   if(g.capA) g.events.push({id:uid(), type:'note', text:'Captain '+g.names.A+': '+g.capA, half:1, min:"0'", n:0, at:start});
   if(g.capB) g.events.push({id:uid(), type:'note', text:'Captain '+g.names.B+': '+g.capB, half:1, min:"0'", n:0, at:start});
@@ -2557,7 +2570,7 @@ function renderReport(){
     ${g.forfeit ? '' : unkHTML(g)}
     <div class="final"><div class="fteam" style="--cb:${A.color};--cf:${textOn(A.color)}">${esc(A.name)}</div><div class="fscore">${a}–${b}</div><div class="fteam" style="--cb:${B.color};--cf:${textOn(B.color)}">${esc(B.name)}</div></div>
     ${g.forfeit ? `<div class="warnbox y"><b>No-show</b>${esc(teamOf(g,other(g.forfeit.winner)).name)} did not show · ${esc(teamOf(g,g.forfeit.winner).name)} wins 3–0</div>` : ''}
-    <p class="mute center" style="margin:0">${g.forfeit?'':`Halftime ${ha}–${hb} · `}${esc(fmtDateLong(g.date))} · ${g.kickoff?fmtTOD(g.kickoff):''}${g.status==='live'?' · in progress':''}</p>
+    <p class="mute center" style="margin:0">${htLine(g) ? esc(htLine(g))+' · ' : ''}${esc(fmtDateLong(g.date))} · ${g.kickoff?fmtTOD(g.kickoff):''}${g.status==='live'?' · in progress':''}</p>
     ${g.forfeit ? '' : (()=>{ const ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
       return (ps ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Penalties ${ps.goals.A}–${ps.goals.B}${ps.winner?' · '+esc(teamOf(g,ps.winner).name)+' wins':' · not finished'}</p>` : '')
         + `<button class="btn ${a===b && !ps ? 'pri' : ''}" data-act="openPens">${g.pens && g.pens.first ? 'Open penalty shootout' : 'Penalty shootout'}</button>`; })()}
@@ -2869,6 +2882,8 @@ function saveSettings(){
 
 /* ================= Spanish (Settings → Language). Screens only: reports sent to the league stay as written. ================= */
 const ES = {
+'▶ Ref this match':'▶ Pitar este partido','The teams are not decided yet':'Los equipos aún no están definidos',
+'Who got the card?':'¿Quién recibió la tarjeta?','Tap the number for each card. Leave any you don’t know.':'Toca el número de cada tarjeta. Deja las que no sepas.','Fill in players':'Completar jugadores','Continue without':'Continuar sin completar','Add the player numbers now so suspensions and fines count them, or continue without them. You can fill them in later from the report.':'Agrega los números ahora para que cuenten en suspensiones y multas, o continúa sin ellos. Puedes completarlos después desde el informe.','Yellow card':'Tarjeta amarilla','Red card':'Tarjeta roja',
 'Semifinals':'Semifinales','Pick the winner of each knockout game to see who reaches the final. Games already played are locked.':'Elige el ganador de cada partido de eliminatoria para ver quién llega a la final. Los partidos ya jugados quedan fijos.','Pick every winner in this round to see the next one.':'Elige todos los ganadores de esta ronda para ver la siguiente.',
 'UNB = current unbeaten run · CS = clean sheets.':'UNB = racha invicta actual · CS = vallas invictas.',
 'Start':'Inicio','Pick results for the games left to see the table change. A win counts as 1–0, a draw as 1–1.':'Elige resultados de los partidos que faltan para ver cómo cambia la tabla. Una victoria cuenta 1–0 y un empate 1–1.','Draw':'Empate','Projected':'Proyección',
@@ -2990,6 +3005,9 @@ const ES_RX = [
   [/^SUB (\d+)(\/\d+)?$/, (m,a,b)=>`CAMB ${a}${b||''}`],
   [/^(1st|2nd) half · (.*)$/, (m,a,b)=>`${a==='1st'?'1.er':'2.º'} tiempo · ${b}`],
   [/^Halftime (\d+–\d+) · (.*)$/, (m,a,b)=>`Medio tiempo ${a} · ${b}`],
+  [/^Current (\d+–\d+) · First half in progress · (.*)$/, (m,a,b)=>`Marcador ${a} · Primer tiempo en curso · ${b}`],
+  [/^Current (\d+–\d+) · Halftime (\d+–\d+) · (.*)$/, (m,a,b,c)=>`Marcador ${a} · Medio tiempo ${b} · ${c}`],
+  [/^Ended in the first half · (.*)$/, (m,a)=>`Terminó en el primer tiempo · ${a}`],
   [/^Start (.*)$/, (m,a)=>'Inicio ' + a.replace(/water break/g,'pausa').replace(/halftime/g,'medio tiempo').replace(/2nd half/g,'2.º tiempo').replace(/ends/g,'termina')],
   [/^Today: (\d+) goals?, (\d+) yellow, (\d+) red · Season: (\d+) goals?$/, (m,a,b,c,d)=>`Hoy: ${a} gol${a==='1'?'':'es'}, ${b} amarilla${b==='1'?'':'s'}, ${c} roja${c==='1'?'':'s'} · Temporada: ${d} gol${d==='1'?'':'es'}`],
   [/^Season cards: (.*)$/, (m,a)=>`Tarjetas de la temporada: ${a}`],
@@ -4138,10 +4156,11 @@ function mxRow(L, x, withDate){
   const sd = s => s.n ? `<span class="mxn">${badge(s.n, lgCol(L, s.n), 20)}<b>${esc(s.n)}</b></span>` : `<span class="mxn mute">${esc(s.lab || 'TBD')}</span>`;
   const A = x.fx ? {n:x.fx.A} : {n:x.m.a.name, lab:x.m.a.lab}, B = x.fx ? {n:x.fx.B} : {n:x.m.b.name, lab:x.m.b.lab};
   const wn = r && !r.live ? (r.a>r.b ? 'a' : r.b>r.a ? 'b' : r.pw ? r.pw.toLowerCase() : '') : '';
-  return `<button class="mxr mx-${st}" data-act="mxOpen" data-id="${esc(id)}" data-po="${x.m ? 1 : ''}">
+  const canRef = st==='up' && A.n && B.n && !(x.d && x.d < todayStr());
+  return `<div class="mxw"><button class="mxr mx-${st}" data-act="mxOpen" data-id="${esc(id)}" data-po="${x.m ? 1 : ''}">
     <span class="mxt">${withDate && x.d ? `<small>${esc(mdy(dateObj(x.d), {weekday:'short', month:'numeric', day:'numeric'}))}</small>` : ''}${x.t ? esc(fmt12(x.t)) : (withDate && x.d) ? '' : '<span class="mute">Day TBD</span>'}${x.f ? `<small>${esc(x.f)}</small>` : ''}
       ${x.rn ? `<span class="tag po">${esc(x.rn)}</span>` : ''}${!r && chgOn(x.fx ? x.fx.chg : ((L.c.po.when||{})[x.m.id]||{}).chg) ? '<span class="tag chg">Changed</span>' : ''}${st==='live' ? '<span class="tag live">Live</span>' : st==='final' ? `<span class="tag final">${r && r.a===r.b && r.pw ? 'Pens' : 'Final'}</span>` : ''}</span>
-    <span class="mxs"><span class="mxl ${wn==='a'?'w':''}">${sd(A)}${r ? `<b class="mxg">${r.a}</b>` : ''}</span><span class="mxl ${wn==='b'?'w':''}">${sd(B)}${r ? `<b class="mxg">${r.b}</b>` : ''}</span></span></button>`;
+    <span class="mxs"><span class="mxl ${wn==='a'?'w':''}">${sd(A)}${r ? `<b class="mxg">${r.a}</b>` : ''}</span><span class="mxl ${wn==='b'?'w':''}">${sd(B)}${r ? `<b class="mxg">${r.b}</b>` : ''}</span></span></button>${canRef ? `<button class="mxref" data-act="mxRef" data-id="${esc(id)}" data-po="${x.m ? 1 : ''}">▶ Ref this match</button>` : ''}</div>`;
 }
 function mxKoHTML(L){
   const p = L.c.po;
@@ -4199,7 +4218,7 @@ function mxSheet(L, id, po){
     ${r ? `<p class="mxbig">${r.a} – ${r.b} ${r.live ? '<span class="tag live">Live</span>' : '<span class="tag final">Final</span>'}</p>` : ''}
     ${!known ? '<p class="mute" style="margin:0">The teams fill in when the earlier games are decided.</p>'
       : g && g.status==='live' ? `<button class="btn big pri" data-act="openGame" data-id="${g.id}">⏱ Open this game</button>`
-      : !r ? `<button class="btn big pri" data-act="mxRef" data-id="${esc(id)}" data-po="${po?1:''}">▶ Ref this game</button>${lgCantHTML([fx.A, fx.B], Date.parse((fx.d||todayStr())+'T'+(fx.t||'12:00')))}` : ''}
+      : !r ? `<button class="btn big pri" data-act="mxRef" data-id="${esc(id)}" data-po="${po?1:''}">▶ Ref this match</button>${lgCantHTML([fx.A, fx.B], Date.parse((fx.d||todayStr())+'T'+(fx.t||'12:00')))}` : ''}
     ${known && !g ? (()=>{ const pens = m || L.c.pen, cur = m ? ((L.c.po.res||{})[id]||{}) : fx;
       return `<div class="mxsc"><label class="f">${esc(nA)}<input type="number" inputmode="numeric" min="0" id="mxA" value="${cur.sa??''}" placeholder="–"></label><b>–</b><label class="f">${esc(nB)}<input type="number" inputmode="numeric" min="0" id="mxB" value="${cur.sb??''}" placeholder="–"></label></div>
       ${pens ? `<label class="f">If tied, penalties won by<select id="mxP"><option value="">—</option><option value="A" ${cur.pw==='A'?'selected':''}>${esc(nA)}</option><option value="B" ${cur.pw==='B'?'selected':''}>${esc(nB)}</option></select></label>` : ''}
@@ -4273,12 +4292,12 @@ Object.assign(ACT, {
     openSheet(`<h3>Pick a week</h3>${keys.map(k=>{ const n = items.filter(x=>k==='none' ? !x.d : x.d && wkKey(x.d)===k).length; return `<button class="grow ${k===mxWeek?'pon':''}" data-act="mxWkSet" data-k="${k}"><span class="gm"><b>${k==='none' ? 'No date yet' : 'Week of '+esc(wkLabel(k))}</b>${k===tw ? ' · this week' : ''}<br><span class="mute" style="font-size:12px">${n} game${n===1?'':'s'}</span></span>${k===mxWeek?'✓':''}</button>`; }).join('')}<button class="btn" data-act="closeSheet">Close</button>`); },
   mxWkSet: el => { mxWeek = el.dataset.k; closeSheet(); renderMatchups(); },
   mxOpen: el => { const L = lgById(curLgId()); if(L) mxSheet(L, el.dataset.id, !!el.dataset.po); },
-  mxRef: el => { const L = lgById(curLgId()); if(!L) return;
-    if(el.dataset.po){ const p = L.c.po, w = (p.when = p.when || {})[el.dataset.id] = {...((p.when||{})[el.dataset.id]||{})};
-      if(!w.d){ w.d = todayStr(); const n = new Date(); w.t = w.t || pad(n.getHours())+':'+pad(n.getMinutes()); w.f = w.f || L.c.fields[0] || ''; }   // reffing it now: it's today's game
-      ACT.lgPoRef(el); return; }
-    const fx = L.fx.find(f=>f.id===el.dataset.id); if(fx && !fx.d){ fx.d = todayStr(); }
-    ACT.lgFxRef(el); },
+  mxRef: el => { const L = lgById(curLgId()); if(!L) return; const po = !!el.dataset.po, x = mxFind(L, el.dataset.id, po); if(!x) return; const fx = x.fx, m = x.m;
+    if(m && !(m.a.name && m.b.name)){ toast('The teams are not decided yet'); return; }
+    lgSync(L); closeSheet(); draft = null; newDraft();
+    fillFromFixture({id:fx.sid, lg:L.id, date:fx.d || todayStr(), time:fx.t || '', A:fx.A, B:fx.B}); draft.league = L.id;   // teams, day, time and the league's game times; all can be changed on the setup screen
+    draft.lgFix = {lg:L.id, id:el.dataset.id, po, undated:!fx.d};   // an undated game gets its day only when it kicks off
+    go('setup'); },
   mxScore: el => { const L = lgById(curLgId()); if(!L) return; const a = $('#mxA').value, b = $('#mxB').value, pw = $('#mxP') ? $('#mxP').value : '';
     if((a==='') !== (b==='')){ toast('Type both scores, or leave both empty'); return; }
     if(el.dataset.po){ const p = L.c.po; p.res = p.res || {}; if(a==='') delete p.res[el.dataset.id]; else p.res[el.dataset.id] = {sa:Math.max(0,+a), sb:Math.max(0,+b), pw}; }
@@ -4337,7 +4356,20 @@ function rlListSheet(type, side, ev){ const g = liveGame(); if(!g) return; const
 document.addEventListener('input', e=>{ if(e.target && e.target.id==='rlQ'){ const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('.rll .rlr').forEach(b=>{ b.hidden = !!q && !b.dataset.q.split(' ').some(w=>w.startsWith(q)) && !b.dataset.q.includes(q); }); } });
 /* Goals saved without a scorer: one button to fill them in (any screen, any time) */
 const unkGoals = g => g.events.filter(e=>e.type==='goal' && !e.num);
-function unkHTML(g){ const n = unkGoals(g).length; return n ? `<button class="btn unk" data-act="fillSheet">⚽? ${n} goal${n>1?'s':''} without a scorer · fill in</button>` : ''; }
+/* Cards saved without a player (a 2nd-yellow red counts once: its yellow and red share a group) */
+const unkCards = g => g.events.filter(e=>(e.type==='yellow' || e.type==='red') && !e.num && !(e.type==='yellow' && e.grp));
+function unkHTML(g){ const n = unkGoals(g).length, c = unkCards(g).length;
+  return (n ? `<button class="btn unk" data-act="fillSheet">⚽? ${n} goal${n>1?'s':''} without a scorer · fill in</button>` : '')
+    + (c ? `<button class="btn unk" data-act="cardFill">${c} card${c>1?'s':''} without a player · fill in</button>` : ''); }
+function cardFillSheet(){ const g = fillG(); if(!g) return; const us = unkCards(g);
+  if(!us.length){ closeSheet(); toast('All cards have a player ✓'); return; }
+  openSheet(`<h3>Who got the card?</h3><p class="mute" style="margin:0;font-size:13px">Tap the number for each card. Leave any you don’t know.</p>
+    ${us.map(e=>{ const t = teamOf(g, e.side); return `<div class="rlpick" style="${rlVars(t)}"><b>${esc(e.min||'')} · ${e.type==='red' ? (e.grp ? 'Red (2nd yellow)' : 'Red card') : 'Yellow card'} · ${esc(t.name)}</b>
+      <div class="rlrow">${rlNums(g, e.side).map(n=>rlTile(g, e.side, n, 'cardWho').replace('data-act="cardWho"', `data-act="cardWho" data-ev="${e.id}"`)).join('')}<button class="rlt add" data-act="cardNew" data-ev="${e.id}" data-side="${e.side}">＋</button></div></div>`; }).join('')}
+    <button class="btn" data-act="closeSheet">Done</button>`); }
+function endReminder(g){ const c = unkCards(g).length; if(!c || g.forfeit) return;
+  openSheet(`<h3>${c} card${c>1?'s':''} without a player</h3><p style="margin:0">Add the player numbers now so suspensions and fines count them, or continue without them. You can fill them in later from the report.</p>
+    <button class="btn pri" data-act="cardFill">Fill in players</button><button class="btn" data-act="closeSheet">Continue without</button>`); }
 const fillG = () => view==='report' ? gameById(viewArg) : liveGame();
 function fillSheet(){ const g = fillG(); if(!g) return; const us = unkGoals(g);
   if(!us.length){ closeSheet(); toast('All scorers filled in ✓'); return; }
@@ -4355,6 +4387,14 @@ Object.assign(ACT, {
   rlMenu: () => rlMenuSheet(),
   rlHideT: el => { const k = el.dataset.k, h = [...(ui().rlHide || ['halves'])]; ui().rlHide = h.includes(k) ? h.filter(x=>x!==k) : [...h, k]; touchMeta(); rlMenuSheet(); },
   fillSheet: () => fillSheet(),
+  cardFill: () => cardFillSheet(),
+  cardWho: el => { const g = fillG(); if(!g) return; const e = g.events.find(x=>x.id===el.dataset.ev); if(e){ e.num = el.dataset.n; if(e.grp) g.events.filter(x=>x.grp===e.grp).forEach(x=>x.num = el.dataset.n); touchGame(g); } buzz([40]); if(view==='live') renderLive(); else rerender(); cardFillSheet(); },
+  cardNew: el => openSheet(`<h3>Player</h3><div class="row2"><label class="f">Number<input id="fnN" inputmode="numeric" maxlength="3"></label><label class="f">Name (optional)<input id="fnM" maxlength="40"></label></div>
+      <button class="btn pri" data-act="cardNewOk" data-ev="${esc(el.dataset.ev)}" data-side="${esc(el.dataset.side)}">Save</button><button class="btn" data-act="cardFill">Back</button>`),
+  cardNewOk: el => { const g = fillG(); if(!g) return; const n = ($('#fnN').value||'').trim(), nm = ($('#fnM').value||'').trim(); if(!isNum(n)){ toast('Type the number'); return; }
+    const e = g.events.find(x=>x.id===el.dataset.ev); if(e){ e.num = n; if(e.grp) g.events.filter(x=>x.grp===e.grp).forEach(x=>x.num = n); }
+    const t = teamOf(g, el.dataset.side); t.players = t.players || {}; t.players[n] = {...(t.players[n]||{}), ...(nm ? {name:nm} : {})};
+    if(nm) rememberName(g, el.dataset.side, n, nm); touchGame(g); rerender(); cardFillSheet(); },
   fillWho: el => { const g = fillG(); if(!g) return; const e = g.events.find(x=>x.id===el.dataset.ev); if(e){ e.num = el.dataset.n; touchGame(g); } buzz([40]); if(view==='live') renderLive(); else rerender(); fillSheet(); },
   fillNew: el => { if(view!=='report'){ closeSheet(); quickPick('goal', el.dataset.side, el.dataset.ev); return; }
     openSheet(`<h3>Scorer</h3><div class="row2"><label class="f">Number<input id="fnN" inputmode="numeric" maxlength="3"></label><label class="f">Name (optional)<input id="fnM" maxlength="40"></label></div>
