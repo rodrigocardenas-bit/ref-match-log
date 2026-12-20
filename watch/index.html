@@ -401,7 +401,7 @@ const TX = {
     shareMsg:'Watch the game live', lang:'Español', liveGame:'Live game', result:'Match result', vs:'vs',
     langName:'English', team:'Team', bye:'bye', playin:'play-in', out:'out', liveLegend:'Live: green winning, yellow tied, red losing. Tap a team.', noTeamGames:'No games for this team right now.', pick:'Choose your language', saved:at=>`Last update: ${at}`, fontL:'Font', bgL:'Background', done:'Done', more:'More'},
   ht:{
-    adv:{tab:'Avanse', season:'Sezon', left:'Rete', max:'Max', place:'Ka fini', gap:'Dif', clinched1:'Premye sèten', clinchedP:p=>`${p} sèten`, clinchedKo:'Nan eliminasyon ✓', out:'Pa nan eliminasyon', moving:'Ka toujou chanje',
+    adv:{tab:'Avanse', show:'Montre sa ki kache', season:'Sezon', left:'Rete', max:'Max', place:'Ka fini', gap:'Dif', clinched1:'Premye sèten', clinchedP:p=>`${p} sèten`, clinchedKo:'Nan eliminasyon ✓', out:'Pa nan eliminasyon', moving:'Ka toujou chanje',
       over:'Sezon fini · plas final', chances:'Chans', inKo:'Elim.', final:'Final', champ:'Chanpyon', next:'Pwochen match', draw:'match nil', likely:'pwobab', pens:'si yo egal, penalite',
       strength:'Fòs chak ekip', attack:'Atak', defense:'Defans', gpg:'gòl pa match', ord:n=>n+'yèm', line:p=>`Liy = dènye plas nan eliminasyon (${p}).`, note:'Chans yo se estimasyon ak gòl yo make ak resevwa sezon sa a, jwe 4,000 fwa. Ak kèk match sèlman, yo chanje anpil.', live:'An dirèk: li chanje lè abit la make gòl.'},
     changed:'Chanje', tLive:'An dirèk', tTable:'Klasman', tMx:'Match yo', tTeams:'Ekip yo', tMore:'Plis', chg:'⇄ Chanje lig', pickLg:'Chwazi yon lig', loading:'N ap chaje…', lgNone:'Lig sa a poko gen nouvèl. Eseye ankò pita.', lgSaved:at=>`Kopi ki te sove · ${at}`,
@@ -429,7 +429,7 @@ const TX = {
     shareMsg:'Gade match la an dirèk', lang:'English', liveGame:'Match an dirèk', result:'Rezilta match la', vs:'kont',
     langName:'Kreyòl', team:'Ekip', bye:'pase dirèk', playin:'baraj', out:'elimine', liveLegend:'An dirèk: vèt genyen, jòn egal, wouj pèdi. Peze sou yon ekip.', noTeamGames:'Pa gen match pou ekip sa a kounye a.', pick:'Chwazi lang ou', saved:at=>`Dènye nouvèl: ${at}`, fontL:'Lèt', bgL:'Koulè fon', done:'Fini', more:'Plis'},
   es:{
-    adv:{tab:'Avanzado', season:'Temporada', left:'Faltan', max:'Máx', place:'Puede quedar', gap:'Dif', clinched1:'1er lugar ✓', clinchedP:p=>`${p} asegurado`, clinchedKo:'En eliminatorias ✓', out:'Fuera de eliminatorias', moving:'Aún puede moverse',
+    adv:{tab:'Avanzado', show:'Mostrar ocultos', season:'Temporada', left:'Faltan', max:'Máx', place:'Puede quedar', gap:'Dif', clinched1:'1er lugar ✓', clinchedP:p=>`${p} asegurado`, clinchedKo:'En eliminatorias ✓', out:'Fuera de eliminatorias', moving:'Aún puede moverse',
       over:'Temporada terminada · puestos finales', chances:'Probabilidades', inKo:'Elim.', final:'Final', champ:'Campeón', next:'Próximos partidos', draw:'empate', likely:'probable', pens:'si empatan, penales',
       strength:'Fuerza de cada equipo', attack:'Ataque', defense:'Defensa', gpg:'goles por partido', ord:n=>n+'.º', line:p=>`Línea = último puesto de eliminatorias (${p}).`, note:'Las probabilidades son estimaciones con los goles a favor y en contra de esta temporada, jugadas 4.000 veces. Con pocos partidos cambian mucho.', live:'En vivo: cambia cuando el árbitro anota goles.'},
     changed:'Cambiado', tLive:'En vivo', tTable:'Tabla', tMx:'Partidos', tTeams:'Equipos', tMore:'Más', chg:'⇄ Cambiar liga', pickLg:'Elige una liga', loading:'Cargando…', lgNone:'Esta liga aún no tiene datos. Intenta más tarde.', lgSaved:at=>`Copia guardada · ${at}`,
@@ -753,6 +753,9 @@ function advHTML(D, x){
     over:'Season over · final places', chances:'Chances', inKo:'Knockout', final:'Final', champ:'Champion', next:'Next games', draw:'draw', likely:'likely', pens:'a tie goes to penalties',
     strength:'Team strength', attack:'Attack', defense:'Defense', gpg:'goals a game', ord:advOrd, line:p=>`Line = last knockout spot (${p}).`, note:'Chances are estimates from goals scored and allowed this season, played 4,000 times. Few games = big swings.', live:'Live: changes as the ref logs goals.'}, x||{});
   const T = D.T; if(!T.length) return '';
+  const hid = x.hidden || [], ADVK = ['adv-season','adv-next','adv-chances','adv-strength'];
+  const sec = (k, html) => !html || hid.includes(k) ? '' : html.replace('<h2>', '<h2 class="sech"><span>').replace('</h2>', `</span>${x.hideBtn ? x.hideBtn(k) : ''}</h2>`);
+  const nh = hid.filter(k=>ADVK.includes(k)).length;
   const R = advCalc(D), bar = (p, c) => `<span class="advb"><i style="width:${Math.round(p*100)}%;background:${c||'var(--goal)'}"></i></span>`;
   const status = i => { const b = R.best[i], w = R.worst[i];
     if(b===w) return b===1 ? `<span class="advs ok">🏆 ${x.clinched1}</span>` : `<span class="advs ok">✓ ${x.clinchedP(x.ord(b))}</span>`;
@@ -778,7 +781,7 @@ function advHTML(D, x){
     <div class="advh adv3"><span></span><span>${x.attack}</span><span>${x.defense}</span></div>
     ${T.map((t,i)=>`<div class="advr adv3"><span class="advn"><i class="sw" style="background:${t.c||'#666'}"></i>${esc(t.n)}</span><span>${t.P ? (t.GF/t.P).toFixed(1) : '–'} ${bar(Math.min(1, R.att[i]/2))}</span><span>${t.P ? (t.GA/t.P).toFixed(1) : '–'} ${bar(Math.min(1, 1/R.def[i]/2),'#38bdf8')}</span></div>`).join('')}
     </div><p class="mute" style="margin:0;font-size:12px">${x.gpg}: scored · allowed. Longer bar = better.</p></section>`;
-  return `${season}${next ? `<section class="card"><h2>🔮 ${x.next}</h2>${next}</section>` : ''}${chances}${strength}<p class="mute" style="margin:0;font-size:12px">${x.note}</p>`;
+  return `${sec('adv-season', season)}${sec('adv-next', next ? `<section class="card"><h2>🔮 ${x.next}</h2>${next}</section>` : '')}${sec('adv-chances', chances)}${sec('adv-strength', strength)}${nh && x.showBtn ? x.showBtn(nh) : ''}<p class="mute" style="margin:0;font-size:12px">${x.note}</p>`;
 }
 const ADV_CSS = `.advt{display:flex;flex-direction:column;font-size:14px}.advh,.advr{display:grid;grid-template-columns:18px minmax(0,1fr) 30px 36px 32px 62px 30px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .advh{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.advr>span,.advr>b,.advh>span{text-align:center}.advr .advn,.advh>span:nth-child(2){text-align:left}
@@ -788,7 +791,8 @@ const ADV_CSS = `.advt{display:flex;flex-direction:column;font-size:14px}.advh,.
 .advc{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.advc .advn{grid-column:1/-1}.advc .advb{width:100%}.advl{color:var(--mute);font-size:12px}
 .advc{grid-template-columns:70px 1fr 44px}.advc b{text-align:right}
 .advm{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.advmh{display:flex;justify-content:space-between;align-items:center;gap:6px}.advmh .sw{margin:0 0 0 5px}.advmh span:first-child .sw{margin:0 5px 0 0}
-.advsp{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.advsp i{display:block;min-width:2px}`;
+.advsp{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.advsp i{display:block;min-width:2px}
+.sech{display:flex;justify-content:space-between;align-items:center;gap:6px}.sechide{background:none;border:0;color:var(--mute);font-size:16px;line-height:1;padding:4px 6px;cursor:pointer;flex:none}`;
 
 document.head.insertAdjacentHTML('beforeend', '<style>' + ADV_CSS + '</style>');
 let fanStd = lsg('rmlw.std') || 'table';
@@ -801,13 +805,16 @@ function advDataF(L){
   (L.pr||[]).forEach(([rn, ms])=>ms.forEach(m=>{ if(!(m[0] && m[2])) return; if(m[10]) played[[m[0], m[2]].sort().join('|')] = m[10]==='A' ? m[0] : m[2]; else if(!m[11] && !rem.length) next.push({A:m[0], B:m[2], ko:1}); }));
   return {T, rem, ko, played, next};
 }
+const fanHid = () => { try{ return JSON.parse(lsg('rmlw.hide')||'[]'); }catch(e){ return []; } };
+function fanSecHide(k){ const h = fanHid(); if(!h.includes(k)) h.push(k); lss('rmlw.hide', JSON.stringify(h)); render(true); }
+function fanSecShow(){ lss('rmlw.hide', null); render(true); }
 function fanStdSet(k){ fanStd = k; lss('rmlw.std', k); render(true); window.scrollTo(0,0); }
 
 /* Everything but the live game: Standings, Matchups, Teams, More */
 function renderTab(full, cur, pill, now){ const t = T(), L = fanLg();
   if(document.documentElement.dataset.st !== 'play') document.documentElement.dataset.st = 'play';
   const root = document.documentElement.style; if(root.getPropertyValue('--bg')){ root.removeProperty('--bg'); root.removeProperty('--clock'); }
-  const key = JSON.stringify([cur, state.t, conn, lang, alertsOn, [...favs], a2hsSeen, mxMode, mxWeek, lsg(lgPickKey()), L && (L.n || L.loading || L.none), voiceOn, fanStd]);
+  const key = JSON.stringify([cur, state.t, conn, lang, alertsOn, [...favs], a2hsSeen, mxMode, mxWeek, lsg(lgPickKey()), L && (L.n || L.loading || L.none), voiceOn, fanStd, lsg('rmlw.hide')]);
   if(full || key !== lastKey){ lastKey = key;
     const ttl = {table:t.tTable, mx:t.tMx, teams:t.tTeams, more:t.tMore}[cur];
     let body = '';
@@ -819,7 +826,7 @@ function renderTab(full, cur, pill, now){ const t = T(), L = fanLg();
     else if(L.loading) body = `<p class="mute">${t.loading}</p>`;
     else if(L.none) body = `<p class="mute">${t.lgNone}</p>`;
     else { const c = lgCache[lsg(lgPickKey())]; const old = c && c.old ? `<span class="mute" style="font-size:12px">${t.lgSaved(new Date(c.t).toLocaleString(LOC(), {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}))}</span>` : '';
-      body = old + (cur==='table' ? `<div class="seg"><button class="${fanStd!=='adv'?'on':''}" onclick="fanStdSet('table')">📊 ${t.tTable}</button><button class="${fanStd==='adv'?'on':''}" onclick="fanStdSet('adv')">📈 ${t.adv.tab}</button></div>` + (fanStd==='adv' ? advHTML(advDataF(L), t.adv) : (leagueHTML({lg:L}) || `<p class="mute">${t.noMx}</p>`) + leagueHTML({lg:L},'extra')) : cur==='mx' ? mxHTML(L) : teamsHTML(L)); }
+      body = old + (cur==='table' ? `<div class="seg"><button class="${fanStd!=='adv'?'on':''}" onclick="fanStdSet('table')">📊 ${t.tTable}</button><button class="${fanStd==='adv'?'on':''}" onclick="fanStdSet('adv')">📈 ${t.adv.tab}</button></div>` + (fanStd==='adv' ? advHTML(advDataF(L), Object.assign({}, t.adv, {hidden:fanHid(), hideBtn:k=>`<button class="sechide" onclick="fanSecHide('${k}')" aria-label="Hide">✕</button>`, showBtn:n=>`<div class="seg"><button onclick="fanSecShow()">↺ ${t.adv.show||'Show hidden'} (${n})</button></div>`})) : (leagueHTML({lg:L}) || `<p class="mute">${t.noMx}</p>`) + leagueHTML({lg:L},'extra')) : cur==='mx' ? mxHTML(L) : teamsHTML(L)); }
     $('#app').innerHTML = `${cur==='more' ? `<div class="hdr"><h1>${esc(ttl)}</h1></div>` : lgHeadHTML(L && L.n ? L : baseLg(), ttl)}<div class="topline"><span id="watchers" class="mute"></span>${pill}</div>
       ${msgHTML()}${liveBarHTML()}${body}
       <p class="foot">${t.upd} <span id="upd"></span> · ${t.vo}</p>`; }
