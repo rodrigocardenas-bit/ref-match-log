@@ -1417,7 +1417,7 @@ function renderHome(){
   const simple = ui().simple;
   const tile = (ic, t, act, v) => `<button class="tile" data-act="${act}"${v?` data-v="${v}"`:''}><i aria-hidden="true">${ic}</i>${t}</button>`;
   $('#v-home').innerHTML = `
-    <header class="hdr"><div><h2>${esc(fmtDateLong(today))}</h2><h1>Ref Match Log <span class="tag" style="vertical-align:middle">v57</span></h1></div></header><div class="warnbox" data-syncwarn hidden></div>
+    <header class="hdr"><div><h2>${esc(fmtDateLong(today))}</h2><h1>Ref Match Log <span class="tag" style="vertical-align:middle">v58</span></h1></div></header><div class="warnbox" data-syncwarn hidden></div>
     ${resume}
     ${nf ? `<button class="btn big pri hero" data-act="schedStart" data-id="${nf.id}">▶ Start next game<small>${nf.time?esc(fmt12(nf.time))+' · ':''}${esc(nf.A)} vs ${esc(nf.B)}</small></button>${lgCantHTML([nf.A, nf.B], Date.parse(nf.date+'T'+(nf.time||'12:00')))}
       <button class="btn" data-act="newGame">Start a different game</button>`
@@ -4513,7 +4513,7 @@ function renderScorers(){ const L = lgById(curLgId()); $('#v-scorers').innerHTML
 function renderMore(){
   const lv = liveCfg() && liveCfg().on, t = (ic, n, act, v, sub) => `<button class="tile" data-act="${act}"${v ? ` data-v="${v}"` : ''}><i aria-hidden="true">${ic}</i>${n}${sub ? `<small>${sub}</small>` : ''}</button>`;
   $('#v-more').innerHTML = `<h1>More</h1>
-    <section class="card refsec"><h2>🧑‍⚖️ Ref only <span class="mute" style="text-transform:none;letter-spacing:0;font-weight:600">· fans don't see this</span></h2><div class="tiles">${t('▶','Ref a game','newGame')}${t('📅',"Today's games",'go','home')}${t('🕒','Match times','go','matchups')}${t('🥅','Penalties','pensHome')}<a class="tile" href="https://rodrigocardenas-bit.github.io/penalty-tournament/#ref" target="_blank" rel="noopener"><i aria-hidden="true">🏆</i>Penalty tournament<small>opens app</small></a>${t('📺', lv ? 'Live link' : 'Live', lv ? 'liveQR' : 'liveOn')}${t('📋','Ref stats','go','refstats')}${t('📁','All games','go','history')}</div></section>
+    <section class="card refsec"><h2>🧑‍⚖️ Ref only <span class="mute" style="text-transform:none;letter-spacing:0;font-weight:600">· fans don't see this</span></h2><div class="tiles">${t('▶','Ref a game','newGame')}${t('📅',"Today's games",'go','home')}${t('🕒','Match times','go','matchups')}${t('🥅','Penalties','pensHome')}<a class="tile" href="https://rodrigocardenas-bit.github.io/penalty-tournament/#play" target="_blank" rel="noopener"><i aria-hidden="true">🏆</i>Penalty tournament<small>opens app</small></a>${t('📺', lv ? 'Live link' : 'Live', lv ? 'liveQR' : 'liveOn')}${t('📋','Ref stats','go','refstats')}${t('📁','All games','go','history')}</div></section>
     <section class="card"><h2>League</h2><div class="tiles">${t('⚽','Players','go','scorers')}${t('🏟','Leagues','go','leagues')}</div></section>
     <section class="card"><h2>Fans</h2><div class="tiles t2">${t('👀',"Fans' view",'fansView')}${t('📢','Announcements','annGo')}</div></section>
     <section class="card"><h2>App</h2><div class="tiles t2">${t('⚙️','Settings','go','settings')}${t('🧩','Bottom bar','barEdit')}</div></section>`;
