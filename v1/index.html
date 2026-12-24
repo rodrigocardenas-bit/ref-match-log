@@ -210,6 +210,7 @@ details.more{border-top:1px solid var(--line);padding-top:8px}details.more summa
 .runline b{color:var(--fg)}
 .resumeBig{flex:none;min-width:44%;height:54px;border-radius:10px;background:var(--goal);color:#05240f;font:800 26px var(--f-num);letter-spacing:.05em}
 .coin{width:min(220px,60vw);aspect-ratio:1;border-radius:50%;margin:6px auto;display:grid;place-items:center;align-content:center;gap:2px;color:#fff;border:6px solid rgba(255,255,255,.35);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.bigwarn{background:#facc15;color:#111;border-radius:14px;padding:18px 14px;text-align:center;font:800 28px/1.15 var(--f-num)}
 .coin b{font:800 54px/1 var(--f-num);letter-spacing:.04em}
 .coin span{font:800 22px/1 var(--f-num);letter-spacing:.12em;opacity:.95}
 .coin.red{background:#dc2626}.coin.blue{background:#2563eb}
@@ -1417,7 +1418,7 @@ function renderHome(){
   const simple = ui().simple;
   const tile = (ic, t, act, v) => `<button class="tile" data-act="${act}"${v?` data-v="${v}"`:''}><i aria-hidden="true">${ic}</i>${t}</button>`;
   $('#v-home').innerHTML = `
-    <header class="hdr"><div><h2>${esc(fmtDateLong(today))}</h2><h1>Ref Match Log <span class="tag" style="vertical-align:middle">v58</span></h1></div></header><div class="warnbox" data-syncwarn hidden></div>
+    <header class="hdr"><div><h2>${esc(fmtDateLong(today))}</h2><h1>Ref Match Log <span class="tag" style="vertical-align:middle">v59</span></h1></div></header><div class="warnbox" data-syncwarn hidden></div>
     ${resume}
     ${nf ? `<button class="btn big pri hero" data-act="schedStart" data-id="${nf.id}">▶ Start next game<small>${nf.time?esc(fmt12(nf.time))+' · ':''}${esc(nf.A)} vs ${esc(nf.B)}</small></button>${lgCantHTML([nf.A, nf.B], Date.parse(nf.date+'T'+(nf.time||'12:00')))}
       <button class="btn" data-act="newGame">Start a different game</button>`
@@ -2528,7 +2529,8 @@ function renderPens(){
     <h1>Penalties</h1>`;
   if(!P.first){
     h += `<section class="card"><h2>Who kicks first?</h2><div class="row2">${['A','B'].map(s=>`<button class="btn big" style="${sty(s)};background:var(--cb);color:var(--cf)" data-act="penFirst" data-side="${s}">${nm(s)}</button>`).join('')}</div>
-      <p class="mute" style="margin:0;font-size:13px">5 kicks each, taking turns. If it's still tied, sudden death.</p></section>`;
+      <button class="btn" data-act="coin">Flip a coin</button>
+      <p class="mute" style="margin:0;font-size:13px">5 kicks each, taking turns. If it's still tied, sudden death.</p></section>${penInfoBtn(g)}`;
     $('#v-pens').innerHTML = h; return;
   }
   const st = penState(g); const order = [P.first, other(P.first)];
@@ -2544,7 +2546,7 @@ function renderPens(){
     return `<div class="prow" style="${sty(s)}"><div style="min-width:0"><div class="pname">${nm(s)}</div><div class="pdots">${dots}</div></div><div class="pgoals">${st.goals[s]}</div></div>`;
   }).join('') + `</div>`;
   if(st.winner){
-    h += `<div class="pwin" style="${sty(st.winner)}">${nm(st.winner).toUpperCase()} WINS<span>${st.goals[P.first]}–${st.goals[other(P.first)]} on penalties</span></div>
+    h += `<div class="pwin" style="${sty(st.winner)}">${nm(st.winner).toUpperCase()} WINS<span>${st.goals[st.winner]}–${st.goals[other(st.winner)]} on penalties</span></div>
       <div class="row2"><button class="btn" data-act="penUndo">Undo last kick</button><button class="btn pri" data-act="penBack">Done</button></div>`;
   } else {
     const winIf = penIfNext(g, true), loseIf = penIfNext(g, false);
@@ -2557,8 +2559,19 @@ function renderPens(){
       <div class="row2"><button class="btn" data-act="penUndo" ${P.kicks.length?'':'disabled style="opacity:.4"'}>Undo</button><button class="btn" data-act="penBack">Leave for now</button></div>`;
   }
   if(P.kicks.length) h += `<div class="row2"><button class="btn" data-act="penSend">Send result</button><button class="btn" data-act="penCopy">Copy result</button></div>`;
-  if(!P.kicks.length) h += `<button class="btn sm" data-act="penFirstReset">Change who kicks first</button>`;
+  if(!P.kicks.length) h += `<p class="center" style="margin:0"><b>1st:</b> ${nm(P.first)} · <b>2nd:</b> ${nm(other(P.first))}</p><button class="btn sm" data-act="penFirstReset">Change who kicks first</button>`;
+  h += penInfoBtn(g);
   $('#v-pens').innerHTML = h;
+}
+/* Penalties on their own: day, time, field and league are all optional */
+function penInfoBtn(g){ if(!g.pensOnly) return ''; const x = g.penInfo || {}, tx = [x.league, x.place].filter(Boolean).join(' · ');
+  return `<button class="btn sm" data-act="penInfo">✏️ ${tx ? esc(tx) : 'Teams, day, time, field, league (optional)'}</button>`; }
+/* Same number (or same name) again. First 5: any repeat. After that: only if he has kicked more than a teammate. */
+function penRepeat(g, side, num, name){
+  const key = k => k.num ? '#'+k.num : k.name ? k.name.toLowerCase() : '', me = key({num, name}); if(!me) return 0;
+  const ks = g.pens.kicks.filter(k=>k.side===side), cnt = {}; for(const k of ks){ const q = key(k); if(q) cnt[q] = (cnt[q]||0) + 1; }
+  const n = cnt[me] || (name && ks.filter(k=>(k.name||'').toLowerCase()===name.toLowerCase()).length) || 0;
+  return n && (ks.length < 5 || n > Math.min(...Object.values(cnt))) ? n : 0;
 }
 function pensHomeSheet(){
   const today = todayStr();
@@ -2570,16 +2583,20 @@ function pensHomeSheet(){
     <h2>Or penalties on their own</h2>
     <label class="f">Team 1<input type="text" id="pnA" placeholder="Blue" autocomplete="off"></label>${colorRow('A')}
     <label class="f">Team 2<input type="text" id="pnB" placeholder="White" autocomplete="off"></label>${colorRow('B')}
-    <button class="btn pri" data-act="pensNew">Start penalties</button>
+    <h2>Who kicks first?</h2><div class="row2"><button class="btn big pri" data-act="pensNew" data-f="A">▶ Team 1</button><button class="btn big pri" data-act="pensNew" data-f="B">▶ Team 2</button></div>
+    <button class="btn" data-act="pensNew" data-f="">Flip a coin</button>
     <button class="btn" data-act="closeSheet">Cancel</button>`);
 }
+function pensAsk(id){ const g = gameById(id), [a,b] = score(g);
+  if(a!==b && !(g.pens && g.pens.kicks.length)) confirmSheet(`This game is not tied (${a}–${b}). Start penalties anyway?`, 'Yes, start', ()=>go('pens', id)); else go('pens', id); }
 function penEditSheet(id){
   const g = gameById(viewArg); const k = g.pens.kicks.find(x=>x.id===id); if(!k) return;
   sheetCtx = {id, scored:k.scored};
   openSheet(`<h3>${esc(teamOf(g,k.side).name)} · kick ${g.pens.kicks.filter(x=>x.side===k.side).indexOf(k)+1}</h3>
     <div class="row2"><button class="btn ${k.scored?'pri':''}" data-act="penSetScored" data-v="1">Scored ✓</button><button class="btn ${k.scored?'':'pri'}" data-act="penSetScored" data-v="0">Missed ✕</button></div>
     <div class="pkin"><input type="text" id="peNum" inputmode="numeric" value="${esc(k.num||'')}" placeholder="#"><input type="text" id="peName" value="${esc(k.name||'')}" placeholder="Name"></div>
-    <div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="penSaveKick">Save</button></div>`);
+    <div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="penSaveKick">Save</button></div>
+    <div class="row2"><button class="btn sm" data-act="penMoveKick">Give to ${esc(teamOf(g,other(k.side)).name)}</button><button class="btn sm danger" data-act="penDelKick">Delete kick</button></div>`);
 }
 
 /* ================= Report text ================= */
@@ -2634,7 +2651,7 @@ function penText(g){
   return {head, rows:[row(g.pens.first), row(other(g.pens.first))]};
 }
 function pensOnlyText(g){
-  const p = penText(g); const L = [`${fmtDateLong(g.date)} · ${fmtTOD(g.kickoff)}`, `Penalties: ${teamOf(g,'A').name} vs ${teamOf(g,'B').name}`];
+  const p = penText(g); const L = [`${fmtDateLong(g.date)} · ${fmtTOD(g.kickoff)}`, `Penalties: ${teamOf(g,'A').name} vs ${teamOf(g,'B').name}`]; const xi = g.penInfo && [g.penInfo.league, g.penInfo.place].filter(Boolean).join(' · '); if(xi) L.push(xi);
   if(p){ L.push(p.head, '', ...p.rows); } else L.push('No kicks yet');
   return L.join('\n');
 }
@@ -2718,7 +2735,7 @@ function renderReport(){
     ${g.forfeit ? `<div class="warnbox y"><b>No-show</b>${esc(teamOf(g,other(g.forfeit.winner)).name)} did not show · ${esc(teamOf(g,g.forfeit.winner).name)} wins 3–0</div>` : ''}
     <p class="mute center" style="margin:0">${htLine(g) ? esc(htLine(g))+' · ' : ''}${esc(fmtDateLong(g.date))} · ${g.kickoff?fmtTOD(g.kickoff):''}${g.status==='live'?' · in progress':''}</p>
     ${g.forfeit ? '' : (()=>{ const ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
-      return (ps ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Penalties ${ps.goals.A}–${ps.goals.B}${ps.winner?' · '+esc(teamOf(g,ps.winner).name)+' wins':' · not finished'}</p>` : '')
+      return (ps ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Penalties ${ps.winner ? ps.goals[ps.winner]+'–'+ps.goals[other(ps.winner)] : ps.goals.A+'–'+ps.goals.B}${ps.winner?' · '+esc(teamOf(g,ps.winner).name)+' wins':' · not finished'}</p>` : '')
         + `<button class="btn ${a===b && !ps ? 'pri' : ''}" data-act="openPens">${g.pens && g.pens.first ? 'Open penalties' : 'Penalty shootout'}</button>`; })()}
     <div class="row2"><button class="btn" data-act="matchSheet">🖨 Match sheet</button><button class="btn" data-act="crewSheet">👤 ${g.crew && crewText(g) ? 'Crew' : 'Add ref crew'}</button></div>
     ${crewText(g) ? `<p class="mute center" style="margin:0;font-size:13px">${esc(crewText(g))}</p>` : ''}
@@ -3258,7 +3275,7 @@ const LG_COLS = ['P','W','D','L','GF','GA','GD','Pts','PPG','Win%','CS','Home','
 const LG_COLHELP = {PPG:'points per game', 'Win%':'win percentage', CS:'clean sheets', Home:'home W-D-L', Away:'away W-D-L', Streak:'current run', Y:'yellow cards', R:'red cards', FP:'fair play points (FIFA: yellow −1, 2nd-yellow red −3, red −4)', Next:'next opponent'};
 let lgTab = 'table', lgPlan = null, lgSchedBy = 'round', lgPoView = 'rounds';
 function lgDefaults(L){
-  L.c = Object.assign({w:3, d:1, l:0, pen:false, pw:2, pl:1, fmt:1, fields:['Field 1'], times:['15:00','17:00','19:00'], days:[0], start:'',
+  L.c = Object.assign({w:3, d:1, l:0, pen:false, pw:2, pl:1, pd:'w', fmt:1, fields:['Field 1'], times:['15:00','17:00','19:00'], days:[0], start:'',
     tb:['pts','h2h','h2hgd','h2hgf','gd','gf','fp'], cols:['P','W','D','L','GF','GA','GD','Pts'], po:{on:true, bye:2, pairs:[[3,6],[4,5]], out:true, when:{}}, prefs:{}}, L.c||{});
   if(!L.c.days) L.c.days = [0]; if(!L.c.po.when) L.c.po.when = {};
   L.c.cols = (L.c.cols||[]).filter(k=>LG_COLS.includes(k)); if(!L.c.cols.length) L.c.cols = ['P','W','D','L','GF','GA','GD','Pts'];
@@ -3323,6 +3340,8 @@ function lgCards(g, sd){
   return {y, r, fp};
 }
 /* The table. Live games count as if they ended now; r.lv = W/D/L while live. */
+/* A tied game decided on penalties: a win and a loss, or a draw if the league says so */
+const lgPenRes = (L, r, me) => L.c && L.c.pen && r.pw && L.c.pd!=='d' ? (r.pw===me ? 'W' : 'L') : 'D';
 function lgTable(L){
   const c = L.c, rows = {}, get = nm => { const k = lgKey(nm); if(!rows[k]) { const t = L.teams.find(t=>lgKey(t.name)===k);
     rows[k] = {k, name:t ? t.name : nm, color:t ? t.color : (cfColor(L, nm)||'#666666'), P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0, form:[], Y:0, R:0, FP:0, CS:0, H:[0,0,0], Aw:[0,0,0], rem:0, next:'', lv:'', ls:''}; } return rows[k]; };
@@ -3336,9 +3355,9 @@ function lgTable(L){
     if(!r){ for(const [X, o] of [[get(fx.A), fx.B], [get(fx.B), fx.A]]){ X.rem++; if(!X.next) X.next = o; } continue; }
     played.push([fx, r]);
     for(const [X, gf, ga, me] of [[get(fx.A), r.a, r.b, 'A'], [get(fx.B), r.b, r.a, 'B']]){
-      const res = gf>ga ? 'W' : gf<ga ? 'L' : 'D', ix = 'WDL'.indexOf(res);
+      const pk = gf===ga && c.pen && r.pw, res = gf>ga ? 'W' : gf<ga ? 'L' : pk ? lgPenRes(L, r, me) : 'D', ix = 'WDL'.indexOf(res);
       X.P++; X.GF += gf; X.GA += ga; X[res]++; (me==='A' ? X.H : X.Aw)[ix]++; if(!ga) X.CS++;
-      X.Pts += res==='W' ? c.w : res==='L' ? c.l : (c.pen && r.pw ? (r.pw===me ? c.pw : c.pl) : c.d);
+      X.Pts += pk ? (r.pw===me ? c.pw : c.pl) : res==='W' ? c.w : res==='L' ? c.l : c.d;
       X.form.push(res); if(r.live){ X.lv = res; X.ls = gf + '–' + ga; }
       if(r.g){ const cd = lgCards(r.g, teamKey(r.g,'A')===X.k ? 'A' : 'B'); X.Y += cd.y; X.R += cd.r; X.FP += cd.fp; }
     }
@@ -3346,7 +3365,8 @@ function lgTable(L){
   const list = Object.values(rows);
   const mini = grp => { const ks = new Set(grp.map(x=>x.k)), m = {}; for(const k of ks) m[k] = {p:0, gd:0, gf:0};
     for(const [fx, r] of played){ const a = lgKey(fx.A), b = lgKey(fx.B); if(!ks.has(a) || !ks.has(b)) continue;
-      m[a].p += r.a>r.b ? c.w : r.a<r.b ? c.l : c.d; m[b].p += r.b>r.a ? c.w : r.b<r.a ? c.l : c.d;
+      const dp = me => c.pen && r.pw ? (r.pw===me ? c.pw : c.pl) : c.d;   // same points as the table, penalty points too
+      m[a].p += r.a>r.b ? c.w : r.a<r.b ? c.l : dp('A'); m[b].p += r.b>r.a ? c.w : r.b<r.a ? c.l : dp('B');
       m[a].gd += r.a-r.b; m[b].gd += r.b-r.a; m[a].gf += r.a; m[b].gf += r.b; }
     return m; };
   const val = {pts:()=>x=>x.Pts, gd:()=>x=>x.GF-x.GA, gf:()=>x=>x.GF, ga:()=>x=>-x.GA, w:()=>x=>x.W, fp:()=>x=>x.FP,
@@ -3478,10 +3498,14 @@ function lgSeeds(L){
 const lgPoSpots = p => p.bye + p.pairs.reduce((n,q)=>n+q.length,0);
 function lgPoFx(L, m){ const w = (L.c.po.when||{})[m.id] || {}, r = (L.c.po.res||{})[m.id] || {}, id = 'po-'+L.id+'-'+m.id;
   return {id, sid:id, d:w.d||'', t:w.t||'', f:w.f||'', A:m.a.name||'', B:m.b.name||'', sa:r.sa??null, sb:r.sb??null, pw:r.pw||'', po:1}; }
+/* A tied playoff game with nobody picked: ask, but let it stay open */
+function lgPoTied(L, id){ const m = lgPoRounds(L).flat().find(x=>x.id===id); if(!m || m.w || !m.r || m.r.live || m.r.g || !m.a.name || !m.b.name) return;
+  openSheet(`<div class="bigwarn">Tied ${m.r.a}–${m.r.b}. Who goes through?</div>${[['A',m.a.name],['B',m.b.name]].map(([v,n])=>`<button class="btn big" data-act="lgPoGo" data-lg="${esc(L.id)}" data-id="${esc(id)}" data-v="${v}">${esc(n)}</button>`).join('')}<button class="btn" data-act="closeSheet">Decide later</button>`); }
 function lgPoRounds(L){
   const p = L.c.po, seeds = lgSeeds(L), S_ = n => ({seed:n, name:seeds[n-1]||''});
-  const decide = m => { if(!m.a.name || !m.b.name) return; const r = lgResult(lgPoFx(L, m)); m.r = r; if(!r || r.live) return;
-    const w = r.a>r.b ? 'A' : r.a<r.b ? 'B' : r.pw; if(!w) return; m.w = w; m.win = w==='A' ? m.a : m.b; m.lose = w==='A' ? m.b : m.a; };
+  const decide = m => { if(!m.a.name || !m.b.name) return; const r = lgResult(lgPoFx(L, m)), pick = ((p.res||{})[m.id]||{}).adv; m.r = r; const own = pick ? (pick===m.a.name ? 'A' : pick===m.b.name ? 'B' : '') : '';   // your own choice beats the score
+    if(!own && (!r || r.live)) return;
+    const w = own || (r.a>r.b ? 'A' : r.a<r.b ? 'B' : r.pw); if(!w) return; m.w = w; m.win = w==='A' ? m.a : m.b; m.lose = w==='A' ? m.b : m.a; };
   const rounds = [], r1 = [...p.pairs].sort((x,y)=>Math.min(...x)-Math.min(...y)).map(q=>({id:'p'+q[0]+'-'+q[1], a:S_(q[0]), b:S_(q[1])}));
   r1.forEach(decide); if(r1.length) rounds.push(r1);
   let ent = [...Array.from({length:p.bye},(_,i)=>S_(i+1)), ...r1.map(m=>m.win ? {...m.win, src:m.id} : {from:m.id, src:m.id, best:Math.min(m.a.seed, m.b.seed)+.5, lab:`Winner of ${m.a.name || lgOrd(m.a.seed)} v ${m.b.name || lgOrd(m.b.seed)}`})];
@@ -3574,7 +3598,7 @@ function renderLeague(){
     if(lgSchedBy==='quick'){ const qs = {}; for(const fx of lgFxSort(L.fx)){ if(L.baseThru && cfRows(L) && fx.d && fx.d<=L.baseThru) continue; const k = lgRound(L,fx); (qs[k] = qs[k]||[]).push(fx); }
       body = `<div class="pill">${[['round','Round'],['week','Week'],['team','Team'],['quick','Quick scores']].map(([k,n])=>`<button class="${lgSchedBy===k?'on':''}" data-act="lgSchedBy" data-k="${k}">${n}</button>`).join('')}</div>
         ${Object.entries(qs).map(([k,fs])=>`<section class="card"><h2>${esc(k)}${fs[0].r && fs[0].d ? ' · '+esc(fmtDate(fs[0].d)) : ''}</h2>${fs.map(fx=>{ const g = lgGame(fx), r = g ? lgResult(fx) : null;
-          return `<div class="qrow"><span class="qn">${esc(fx.A)}</span>${g ? `<b class="qg">${r.a}</b><span class="mute">–</span><b class="qg">${r.b}</b>` : `<input class="qin" data-id="${fx.id}" data-s="a" inputmode="numeric" maxlength="2" value="${fx.sa??''}" aria-label="${esc(fx.A)} goals"><span class="mute">–</span><input class="qin" data-id="${fx.id}" data-s="b" inputmode="numeric" maxlength="2" value="${fx.sb??''}" aria-label="${esc(fx.B)} goals">`}<span class="qn" style="text-align:right">${esc(fx.B)}</span></div>`; }).join('')}</section>`).join('') || '<p class="mute">No matches yet.</p>'}
+          return `<div class="qrow"><span class="qn">${esc(fx.A)}</span>${g ? `<b class="qg">${r.a}</b><span class="mute">–</span><b class="qg">${r.b}</b>` : `<input class="qin" data-id="${fx.id}" data-s="a" inputmode="numeric" maxlength="2" value="${fx.sa??''}" aria-label="${esc(fx.A)} goals"><span class="mute">–</span><input class="qin" data-id="${fx.id}" data-s="b" inputmode="numeric" maxlength="2" value="${fx.sb??''}" aria-label="${esc(fx.B)} goals">`}<span class="qn" style="text-align:right">${esc(fx.B)}</span></div>${L.c.pen && !g ? `<label class="f" style="margin:0 0 6px">If tied, penalties won by<select class="qpw" data-id="${fx.id}"><option value="">—</option><option value="A" ${fx.pw==='A'?'selected':''}>${esc(fx.A)}</option><option value="B" ${fx.pw==='B'?'selected':''}>${esc(fx.B)}</option></select></label>` : ''}`; }).join('')}</section>`).join('') || '<p class="mute">No matches yet.</p>'}
         <button class="btn pri" data-act="lgQuickSave">Save scores</button>
         `;
     } else {
@@ -3619,6 +3643,7 @@ function renderLeague(){
       <div class="row2"><label class="f">Win<input type="number" id="lgW" value="${c.w}"></label><label class="f">Draw<input type="number" id="lgD" value="${c.d}"></label></div>
       <label class="f">Loss<input type="number" id="lgL" value="${c.l}"></label>
       <label class="chk"><input type="checkbox" id="lgPen" ${c.pen?'checked':''}> Draws go to penalties (winner gets <input type="number" id="lgPw" value="${c.pw}" style="width:52px">, loser <input type="number" id="lgPl" value="${c.pl}" style="width:52px">)</label>
+      <label class="f">In the table, a penalty win counts as<select id="lgPd"><option value="w">A win and a loss</option><option value="d" ${c.pd==='d'?'selected':''}>A draw</option></select></label>
       <label class="f">Play each team<select id="lgFmt"><option value="1" ${c.fmt==1?'selected':''}>Once</option><option value="2" ${c.fmt==2?'selected':''}>Twice (home and away)</option></select></label>
       <label class="f">Fields (comma)<input id="lgFields" value="${esc(c.fields.join(', '))}"></label>
       <label class="f">Kickoff times (comma, 24 h)<input id="lgTimes" value="${esc(c.times.join(', '))}" placeholder="15:00, 17:00"></label>
@@ -3661,7 +3686,7 @@ function lgTeamSheet(L, k){
       return `<h3 style="margin:4px 0 0">👕 Players (${pls.length})</h3>${pls.length ? `<div class="tplist">${pls.map(([n,p])=>`<button class="grow" data-act="plOpen" data-tk="${esc(k)}" data-n="${esc(n)}">${avatar(k, n, 32)}<span class="gm"><b>${esc(numLabel(n))} ${esc(p.nick || p.name || '')}</b>${p.nick && p.name ? `<br><span class="mute" style="font-size:12px">${esc(p.name)}</span>` : ''}</span>${gl[n] ? `<b>⚽ ${gl[n]}</b>` : ''}<span class="mute">›</span></button>`).join('')}</div>` : '<p class="mute" style="margin:0">No players yet · tap Players below to add them.</p>'}`; })()}
     <details class="tpm"><summary><b>📅 Matches (${fs.length})</b></summary>
     ${fs.map(fx=>{ const r = lgResult(fx), home = lgKey(fx.A)===k, opp = home ? fx.B : fx.A;
-      const mine = r ? (home ? [r.a, r.b] : [r.b, r.a]) : null, res = mine ? (mine[0]>mine[1]?'W':mine[0]<mine[1]?'L':'D') : '';
+      const mine = r ? (home ? [r.a, r.b] : [r.b, r.a]) : null, res = mine ? (mine[0]>mine[1]?'W':mine[0]<mine[1]?'L':lgPenRes(L, r, home?'A':'B')) : '';
       return `<button class="grow" data-act="lgFxEdit" data-id="${fx.id}"><span class="gm">${fx.d?esc(fmtDate(fx.d)):''} ${fx.t?'· '+fmt12(fx.t):''}<br><b>${home?'vs':'@'} ${esc(opp)}</b> <span class="mute" style="font-size:12px">${esc(fx.f||'')}</span></span>${mine?`<span class="fm ${res}">${res}</span> <b>${mine[0]}–${mine[1]}</b>`:'<span class="mute" style="font-size:12px">Edit</span>'}${r&&r.live?' <span class="tag live">Live</span>':''}</button>`; }).join('') || '<p class="mute">No matches yet.</p>'}
     </details>
     ${sc.length && false ? `<h3 style="margin:4px 0 0">Goals by player</h3>${sc.map(x=>`<div style="display:flex;gap:8px"><span style="flex:1">${esc(numLabel(x.num))}${x.nm?' '+esc(x.nm):''}</span><b>${x.n}</b></div>`).join('')}<span class="mute" style="font-size:12px">Only games you reffed. Tap Players for photos and stats.</span>` : ''}
@@ -3769,6 +3794,7 @@ const LG_ACT = {
       ${!known ? '<p class="mute" style="margin:0">The teams fill in when the earlier games are decided.</p>' : gr ? `<p class="mute" style="margin:0">Score ${gr.a}–${gr.b} comes from the game you reffed.</p>`
         : `<div class="row2"><label class="f">${esc(m.a.name)}<input type="number" inputmode="numeric" id="pwA" min="0" value="${r.sa??''}"></label><label class="f">${esc(m.b.name)}<input type="number" inputmode="numeric" id="pwB" min="0" value="${r.sb??''}"></label></div>
         <label class="f">If tied, who won on penalties<select id="pwP"><option value="">—</option><option value="A" ${r.pw==='A'?'selected':''}>${esc(m.a.name)}</option><option value="B" ${r.pw==='B'?'selected':''}>${esc(m.b.name)}</option></select></label>`}
+      ${known ? `<label class="f">Who goes through<select id="pwV"><option value="">The winner (automatic)</option>${[m.a.name, m.b.name].map(n=>`<option value="${esc(n)}" ${r.adv===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
       <div class="row2"><button class="btn pri" data-act="lgPoWhenSave" data-id="${esc(id)}" data-n="1">✓ Save &amp; notify</button><button class="btn" data-act="lgPoWhenSave" data-id="${esc(id)}">Save quietly</button></div>
     
       ${known && !gr ? `<button class="btn" data-act="lgPoRef" data-id="${esc(id)}">▶ Ref this game</button>` : ''}
@@ -3779,7 +3805,9 @@ const LG_ACT = {
     if(moved && el.dataset.n){ w1.chg = Date.now(); const m = lgPoRounds(L).flat().find(x=>x.id===id); chgNotify(m && (m.a.name || m.a.lab), m && (m.b.name || m.b.lab), w1.d, w1.t, w1.f); } else if(w0.chg) w1.chg = w0.chg;
     p.when[id] = w1;
     if($('#pwA')){ const a = $('#pwA').value, b = $('#pwB').value; if(a==='' && b==='') delete p.res[id]; else p.res[id] = {sa:Math.max(0, +a||0), sb:Math.max(0, +b||0), pw:$('#pwP').value}; }
-    lgSync(L); closeSheet(); rerender(); liveIdle(true); },
+    if($('#pwV')){ const v = $('#pwV').value; if(v) p.res[id] = {...(p.res[id]||{}), adv:v}; else if(p.res[id]) delete p.res[id].adv; }
+    lgSync(L); closeSheet(); rerender(); liveIdle(true); lgPoTied(L, id); },
+  lgPoGo: el => { const L = lgById(el.dataset.lg), p = L.c.po, r = p.res[el.dataset.id]; if(r) r.pw = el.dataset.v; lgSync(L); closeSheet(); rerender(); liveIdle(true); },
   lgPoRef: el => { const L = curLg(); lgSync(L); const f = S.schedule.find(x=>x.id==='po-'+L.id+'-'+el.dataset.id);
     if(!f){ toast('Set the day first'); return; } closeSheet(); draft = null; newDraft(); fillFromFixture(f); draft.league = L.id; go('setup'); },
   lgPoRoundDate: el => { const L = curLg(), R = lgPoRounds(L)[+el.dataset.r]; if(!R) return; const w0 = ((L.c.po.when||{})[R[0].id]) || {};
@@ -3797,6 +3825,7 @@ const LG_ACT = {
   lgPoThird: () => { const L = curLg(); L.c.po.third = !L.c.po.third; lgSync(L); rerender(); },
   lgQuickSave: () => { const L = curLg(); if(!L) return; let n = 0;
     document.querySelectorAll('.qin').forEach(i=>{ const fx = L.fx.find(f=>f.id===i.dataset.id); if(!fx) return; const v = i.value.trim(); const k = i.dataset.s==='a' ? 'sa' : 'sb'; const nv = v==='' ? null : Math.max(0, parseInt(v)||0); if(fx[k]!==nv){ fx[k] = nv; n++; } });
+    document.querySelectorAll('.qpw').forEach(i=>{ const fx = L.fx.find(f=>f.id===i.dataset.id); if(fx && (fx.pw||'')!==i.value){ fx.pw = i.value; n++; } });
     for(const fx of L.fx) if((fx.sa==null) !== (fx.sb==null)){ if(fx.sa==null) fx.sa = 0; else fx.sb = 0; }
     lgSync(L); toast(n ? 'Scores saved' : 'Nothing changed'); rerender(); liveIdle(true); },
   lgSchedBy: el => { lgSchedBy = el.dataset.k; rerender(); },
@@ -3811,7 +3840,7 @@ const LG_ACT = {
   lgCol: el => { const L = curLg(), k = el.dataset.k, c = L.c.cols; L.c.cols = c.includes(k) ? c.filter(x=>x!==k) : LG_COLS.filter(x=>c.includes(x) || x===k); touchMeta(); rerender(); },
   lgSave: () => { const L = curLg(), c = L.c, list = id => ($('#'+id).value||'').split(',').map(s=>s.trim()).filter(Boolean);
     L.name = ($('#lgName').value||'').trim() || L.name; c.w = lgNum('lgW',3); c.d = lgNum('lgD',1); c.l = lgNum('lgL',0);
-    c.pen = $('#lgPen').checked; c.pw = lgNum('lgPw',2); c.pl = lgNum('lgPl',1); c.fmt = +$('#lgFmt').value;
+    c.pen = $('#lgPen').checked; c.pw = lgNum('lgPw',2); c.pl = lgNum('lgPl',1); if($('#lgPd')) c.pd = $('#lgPd').value; c.fmt = +$('#lgFmt').value;
     c.fields = list('lgFields').length ? list('lgFields') : ['Field 1']; c.times = list('lgTimes').filter(t=>/^\d{1,2}:\d{2}$/.test(t)).map(t=>t.padStart(5,'0'));
     if($('#lgBase')) L.baseThru = $('#lgBase').value;
     { const gm = {}; for(const k of ['halfLen','htLen','breakAt','breakLen']){ const v = ($('#lgG_'+k)||{}).value; if(v!=='' && v!=null && isFinite(+v) && +v>=0) gm[k] = +v; } c.game = Object.keys(gm).length ? gm : null; }
@@ -4113,23 +4142,27 @@ const ACT = {
     $('#scText').value = gs.map(g=>`${hm(g)} ${teamOf(g,'A').name} vs ${teamOf(g,'B').name}`).join('\n'); toast('Copied from '+fmtDate(d)+' · edit, then Add games'); },
   schedStart: el => { const f = (S.schedule||[]).find(x=>x.id===el.dataset.id); if(!f) return; draft = null; newDraft(); fillFromFixture(f); go('setup'); },
   schedFill: el => { const f = (S.schedule||[]).find(x=>x.id===el.dataset.id); if(!f) return; fillFromFixture(f); renderSetup(); },
-  openPens: () => go('pens', viewArg),
+  openPens: () => pensAsk(viewArg),
   pensHome: () => pensHomeSheet(),
-  pensPick: el => { closeSheet(); go('pens', el.dataset.id); },
+  pensPick: el => { closeSheet(); pensAsk(el.dataset.id); },
   penColor: el => { sheetCtx['c'+el.dataset.side] = el.dataset.c; el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); },
-  pensNew: () => { const A = ($('#pnA').value.trim() || colorName(sheetCtx.cA)), B = ($('#pnB').value.trim() || colorName(sheetCtx.cB));
+  pensNew: el => { const f1 = el.dataset.f; const A = ($('#pnA').value.trim() || colorName(sheetCtx.cA)), B = ($('#pnB').value.trim() || colorName(sheetCtx.cB));
     if(A.toLowerCase()===B.toLowerCase()){ toast('Give the two teams different names'); return; }
     const now = Date.now();
     const g = {id:uid(), pensOnly:true, date:todayStr(), sched:'', kickoff:now, status:'final', endedAt:now,
       tm:{A:{name:A, color:sheetCtx.cA, players:{}}, B:{name:B, color:sheetCtx.cB, players:{}}}, names:{A, B}, colors:{A:sheetCtx.cA, B:sheetCtx.cB},
-      cfg:{halfLen:40, breakAt:0, breakLen:5, htLen:15}, events:[], hidden:{A:[],B:[]}, pens:{first:null, kicks:[]}};
-    S.games.push(g); touchGame(g); closeSheet(); go('pens', g.id); },
+      cfg:{halfLen:40, breakAt:0, breakLen:5, htLen:15}, events:[], hidden:{A:[],B:[]}, pens:{first:f1||null, kicks:[]}};
+    S.games.push(g); touchGame(g); closeSheet(); go('pens', g.id); if(!f1) coinFlip(); },
   pensFromLive: () => { closeSheet(); confirmSheet('End the game now and go to penalties?', 'End game & penalties', () => { const g = liveGame(); if(!g) return; g.clock.i = g.segs.length-1; endPeriod(g, {noCopy:true, noGo:true}); go('pens', g.id); }); },
   penFirst: el => { const g = gameById(viewArg); g.pens = g.pens || {first:null, kicks:[]}; g.pens.first = el.dataset.side; touchGame(g); renderPens(); },
   penFirstReset: () => { const g = gameById(viewArg); if(g.pens && !g.pens.kicks.length){ g.pens.first = null; touchGame(g); renderPens(); } },
   penFill: el => { const g = gameById(viewArg); const st = penState(g); const n = el.dataset.n; $('#pkNum').value = n; const k = [...g.pens.kicks].reverse().find(x=>x.side===st.next && x.num===n); $('#pkName').value = (k && k.name) || playerName(g, st.next, n) || ''; },
   penKick: el => { const g = gameById(viewArg); const st = penState(g); if(!st.next) return;
     const num = ($('#pkNum').value||'').trim(), name = ($('#pkName').value||'').trim(), scored = el.dataset.v==='1';
+    const again = el.dataset.ok ? 0 : penRepeat(g, st.next, num, name);
+    if(again){ buzz([80,60,80]); openSheet(`<div class="bigwarn">⚠ ${esc([num ? numLabel(num) : '', name].filter(Boolean).join(' '))} already kicked${again>1 ? ' '+again+' times' : ''}</div>
+      <button class="btn big pri" data-act="penKick" data-v="${scored?1:0}" data-ok="1">KEEP GOING · ${scored?'GOAL ✓':'MISS ✕'}</button><button class="btn big" data-act="closeSheet">Fix it</button>`); return; }
+    if(el.dataset.ok) closeSheet();
     g.pens.kicks.push({id:uid(), side:st.next, scored, num, name, at:Date.now()});
     if(num && name && isNum(num)){ const t = teamOf(g, st.next); t.players = t.players || {}; t.players[num] = {...(t.players[num]||{}), name}; rememberName(g, st.next, num, name); }
     touchGame(g); const s2 = penState(g); buzz(s2.winner ? [500,150,500,150,1200] : [70]); renderPens(); },
@@ -4137,6 +4170,17 @@ const ACT = {
   penEdit: el => penEditSheet(el.dataset.id),
   penSetScored: el => { sheetCtx.scored = el.dataset.v==='1'; el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('pri', b===el)); },
   penSaveKick: () => { const g = gameById(viewArg); const k = g.pens.kicks.find(x=>x.id===sheetCtx.id); if(k){ k.scored = sheetCtx.scored; k.num = $('#peNum').value.trim(); k.name = $('#peName').value.trim(); touchGame(g); } closeSheet(); renderPens(); },
+  penDelKick: () => { const g = gameById(viewArg); g.pens.kicks = g.pens.kicks.filter(x=>x.id!==sheetCtx.id); touchGame(g); closeSheet(); renderPens(); },
+  penMoveKick: () => { const g = gameById(viewArg), k = g.pens.kicks.find(x=>x.id===sheetCtx.id); if(k){ k.side = other(k.side); k.num = ''; k.name = ''; touchGame(g); } closeSheet(); renderPens(); },
+  penInfo: () => { const g = gameById(viewArg), x = g.penInfo || {}, d = new Date(g.kickoff);
+    openSheet(`<h3>All optional</h3><div class="row2"><label class="f">Team 1<input type="text" id="piA" value="${esc(teamOf(g,'A').name)}"></label><label class="f">Team 2<input type="text" id="piB" value="${esc(teamOf(g,'B').name)}"></label></div>
+      <div class="row2"><label class="f">Date<input type="date" id="piD" value="${esc(g.date)}"></label><label class="f">Time<input type="time" id="piT" value="${pad(d.getHours())}:${pad(d.getMinutes())}"></label></div>
+      <label class="f">Field<input type="text" id="piF" maxlength="40" value="${esc(x.place||'')}"></label>
+      <label class="f">League<input type="text" id="piL" maxlength="40" value="${esc(x.league||'')}" list="piLs"></label><datalist id="piLs">${(S.leagues||[]).map(L=>`<option value="${esc(L.name)}">`).join('')}</datalist>
+      <div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="penInfoSave">Save</button></div>`); },
+  penInfoSave: () => { const g = gameById(viewArg); for(const s of ['A','B']){ const v = $('#pi'+s).value.trim(); if(v){ g.tm[s].name = v; if(g.names) g.names[s] = v; } }
+    if($('#piD').value) g.date = $('#piD').value; const at = Date.parse(g.date+'T'+($('#piT').value||'12:00')); if(at) g.kickoff = at;
+    g.penInfo = {place:$('#piF').value.trim(), league:$('#piL').value.trim()}; touchGame(g); closeSheet(); renderPens(); },
   penBack: () => { const g = gameById(viewArg); if(g && g.pensOnly) go('home'); else go('report', viewArg); },
   penSend: () => sendText(gameText(gameById(viewArg))),
   penCopy: () => copyText(gameText(gameById(viewArg))),
@@ -4373,7 +4417,7 @@ function mxRow(L, x, withDate){
   const r = mxRes(x), st = r ? (r.live ? 'live' : 'final') : 'up', id = x.fx ? x.fx.id : x.m.id;
   const sd = s => s.n ? `<span class="mxn">${badge(s.n, lgCol(L, s.n), 20)}<b>${esc(s.n)}</b></span>` : `<span class="mxn mute">${esc(s.lab || 'TBD')}</span>`;
   const A = x.fx ? {n:x.fx.A} : {n:x.m.a.name, lab:x.m.a.lab}, B = x.fx ? {n:x.fx.B} : {n:x.m.b.name, lab:x.m.b.lab};
-  const wn = r && !r.live ? (r.a>r.b ? 'a' : r.b>r.a ? 'b' : r.pw ? r.pw.toLowerCase() : '') : '';
+  const wn = x.m && x.m.w ? x.m.w.toLowerCase() : r && !r.live ? (r.a>r.b ? 'a' : r.b>r.a ? 'b' : r.pw ? r.pw.toLowerCase() : '') : '';
   const canRef = st==='up' && A.n && B.n && !(x.d && x.d < todayStr());
   return `<div class="mxw"><button class="mxr mx-${st}" data-act="mxOpen" data-id="${esc(id)}" data-po="${x.m ? 1 : ''}">
     <span class="mxt">${withDate && x.d ? `<small>${esc(mdy(dateObj(x.d), {weekday:'short', month:'numeric', day:'numeric'}))}</small>` : ''}${x.t ? esc(fmt12(x.t)) : (withDate && x.d) ? '' : '<span class="mute">Day TBD</span>'}${x.f ? `<small>${esc(x.f)}</small>` : ''}
@@ -4485,7 +4529,7 @@ function mxSheet(L, id, po){
       ${pens ? `<label class="f">If tied, penalties won by<select id="mxP"><option value="">—</option><option value="A" ${cur.pw==='A'?'selected':''}>${esc(nA)}</option><option value="B" ${cur.pw==='B'?'selected':''}>${esc(nB)}</option></select></label>` : ''}
       <button class="btn" data-act="mxScore" data-id="${esc(id)}" data-po="${po?1:''}">✓ Save score${r ? '' : ' · game I didn’t ref'}</button>`; })() : ''}
     ${known ? `<button class="btn" data-act="mxWatch">👁 Watch live${lv ? '' : ' · turn on'}</button>` : ''}
-    <button class="btn" data-act="${m ? 'lgPoWhen' : 'lgFxEdit'}" data-id="${esc(id)}">✏️ ${m ? 'Change day, time, place' : 'Change teams, day, time, refs, note'}</button>
+    <button class="btn" data-act="${m ? 'lgPoWhen' : 'lgFxEdit'}" data-id="${esc(id)}">✏️ ${m ? 'Change day, time, place, who goes through' : 'Change teams, day, time, refs, note'}</button>
     ${g && g.status==='final' ? `<button class="btn" data-act="openGame" data-id="${g.id}">📄 Game report</button>` : ''}
     <button class="btn" data-act="closeSheet">Close</button>`);
 }
@@ -4496,7 +4540,7 @@ function renderLTeams(){
   if(!L){ $('#v-lteams').innerHTML = `${lgHead(null,'Teams')}<p class="mute">No league yet.</p><button class="btn" data-act="go" data-v="teams">👕 Teams &amp; players</button>`; return; }
   const items = mxItems(L), today = todayStr(), rows = lgTable(L);
   const form = k => items.filter(x=>x.fx && mxHas(x, k)).map(x=>({x, r:mxRes(x)})).filter(o=>o.r && !o.r.live).slice(-3)
-    .map(({x, r})=>{ const home = lgKey(x.fx.A)===k, my = home ? r.a : r.b, op = home ? r.b : r.a; const res = my>op ? 'W' : my<op ? 'L' : 'D'; return `<span class="fm ${res}">${res}</span>`; }).join('');
+    .map(({x, r})=>{ const home = lgKey(x.fx.A)===k, my = home ? r.a : r.b, op = home ? r.b : r.a; const res = my>op ? 'W' : my<op ? 'L' : lgPenRes(L, r, home?'A':'B'); return `<span class="fm ${res}">${res}</span>`; }).join('');
   const nextOf = k => items.find(x=>x.d>=today && mxHas(x, k) && !mxRes(x));
   $('#v-lteams').innerHTML = `${lgHead(L,'Teams')}
     <section class="card">${rows.filter(r=>!lgLeft(r.name)).map((r,i)=>{ const nx = nextOf(r.k), opp = nx && (nx.fx ? (lgKey(nx.fx.A)===r.k ? nx.fx.B : nx.fx.A) : (lgKey(nx.m.a.name)===r.k ? nx.m.b.name || nx.m.b.lab : nx.m.a.name || nx.m.a.lab));
@@ -4562,9 +4606,9 @@ Object.assign(ACT, {
     go('setup'); },
   mxScore: el => { const L = lgById(curLgId()); if(!L) return; const a = $('#mxA').value, b = $('#mxB').value, pw = $('#mxP') ? $('#mxP').value : '';
     if((a==='') !== (b==='')){ toast('Type both scores, or leave both empty'); return; }
-    if(el.dataset.po){ const p = L.c.po; p.res = p.res || {}; if(a==='') delete p.res[el.dataset.id]; else p.res[el.dataset.id] = {sa:Math.max(0,+a), sb:Math.max(0,+b), pw}; }
+    if(el.dataset.po){ const p = L.c.po; p.res = p.res || {}; const adv = (p.res[el.dataset.id]||{}).adv; if(a==='') delete p.res[el.dataset.id]; else p.res[el.dataset.id] = {sa:Math.max(0,+a), sb:Math.max(0,+b), pw, ...(adv ? {adv} : {})}; }
     else { const fx = L.fx.find(f=>f.id===el.dataset.id); if(!fx) return; fx.sa = a==='' ? null : Math.max(0,+a); fx.sb = b==='' ? null : Math.max(0,+b); fx.pw = pw; }
-    lgSync(L); closeSheet(); rerender(); liveIdle(true); toast(a==='' ? 'Score cleared' : 'Score saved ✓'); },
+    lgSync(L); closeSheet(); rerender(); liveIdle(true); toast(a==='' ? 'Score cleared' : 'Score saved ✓'); if(el.dataset.po) lgPoTied(L, el.dataset.id); },
   mxWatch: () => { const L = liveCfg(); closeSheet(); if(L && L.on){ liveIdle(true); window.open(liveLink(), '_blank'); } else ACT.liveOn(); },
 });
 
