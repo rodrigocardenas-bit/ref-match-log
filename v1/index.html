@@ -503,6 +503,25 @@ body:not(.has-bnav) .fbar{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 body.has-bnav .pill button,body.has-bnav .btn.sm,#sheet .pill button,#sheet .btn.sm{min-height:42px}
 .moh{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--fg);padding:6px 0;font-size:18px;min-height:44px}
 #v-history .card{gap:0;padding:4px 10px}.itl{display:flex;gap:4px;align-items:center}.itl.nd{border-top:1px solid var(--line)}.itl .dd{flex:none;width:52px;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}.itb{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);gap:8px;align-items:center;background:none;border:0;color:var(--fg);min-height:44px;padding:0;text-align:left;font-size:15px}.itb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}.itb .r{text-align:right}.itb .w{color:var(--fg);font-weight:800}.itb b{font:800 20px var(--f-num);text-align:center}.itb b.pn{color:var(--yel)}.itl .dots{border:0;background:none;width:40px}
+input[type=url]{background:var(--panel-solid);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--fg);width:100%;min-width:0;font-size:16px}
+.edr{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:6px}.edr:first-of-type{border-top:0}.edr select,.edr input,.tme input,.ple input,.ple select{padding:8px 6px;min-height:44px;font-size:16px}
+.et{display:grid;grid-template-columns:12px minmax(0,1fr) 40px 12px minmax(0,1fr);gap:6px;align-items:center}.et .sw{width:12px;height:28px;border-radius:4px}.et select{font-weight:800}.ex{background:none;border:0;color:var(--mute);min-width:40px;min-height:44px;font-size:18px}
+.ed3{display:grid;grid-template-columns:118px minmax(0,.8fr) minmax(0,1fr);gap:6px}.ed4{display:none;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,1.1fr);gap:6px}.ed4.on{display:grid}.ed4 label{font-size:12px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;gap:3px;min-width:0}.ed4 .ew{grid-column:1/-1}.esc{display:grid;grid-template-columns:1fr 1fr;gap:4px}.esc input{text-align:center;font-weight:800}
+.edb{display:flex;align-items:center;gap:2px}.edb .edw{flex:1;font-size:13px;font-weight:700;color:var(--yel);min-width:0}.edb button{background:none;border:0;color:var(--mute);font-weight:700;font-size:15px;min-height:40px;min-width:44px;padding:0 8px;white-space:nowrap}
+.eddh{display:flex;align-items:center;gap:10px;font-size:13px}.eddh input{width:auto;min-width:160px;font-weight:800}.edk{gap:8px}
+.edwb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.edwb .btn{padding-inline:4px;font-size:14px}.edf{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:5}.edf .btn{box-shadow:0 6px 20px rgba(0,0,0,.45)}.edf .btn:not(.pri){background:var(--panel-solid)}
+.tme{display:grid;grid-template-columns:44px minmax(0,1fr) auto 40px;gap:8px;align-items:center;padding:4px 0}.tme input[type=color],input[type=color]{width:44px;height:44px;padding:3px;border-radius:10px;border:1px solid var(--line);background:var(--panel-solid)}.tme input[data-tm=name]{font-weight:800}
+.plx{padding-inline:8px}.ple{display:grid;grid-template-columns:36px 50px minmax(0,1fr) 68px 38px;gap:5px;align-items:center;padding:3px 0}.ple input[data-pl=num]{text-align:center;font-weight:800}.pck{width:34px;height:34px;border-radius:10px;border:2px solid var(--line);background:none;color:#04130b;font-weight:900}.pck.on{background:var(--goal);border-color:var(--goal)}
+.impl{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 10px}.impr{display:flex;align-items:center;border-top:1px solid var(--line)}.impr:first-child{border-top:0}.impr span{flex:1;min-width:0;padding:6px 0}.impr small{display:block;color:var(--mute)}.impm{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;align-items:center;margin-top:6px}.impf{position:sticky;bottom:-20px;background:#18211d;padding:8px 0}
+[data-act=coachSheet]{display:none!important}   /* coaches can't change anything for now */
+.fgt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fgt span{border-radius:12px;padding:12px 8px;text-align:center;font-weight:800;font-size:18px;min-width:0;overflow-wrap:anywhere}.fgs{font:800 76px/1 var(--f-num);text-align:center}.fgs i{font-style:normal;color:var(--mute);margin:0 14px}.fge{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.fge:first-child{border-top:0}.fge b{min-width:44px}.fge.B{flex-direction:row-reverse;text-align:right}.fan .coh,.fan .sync,.fan #v-home>p,.fan #v-more>p{display:none!important}
+@media (min-width:900px){
+ body.has-bnav #app{max-width:1240px;margin:0 0 0 200px;padding:20px 28px 40px}.bnav{right:auto;top:0;bottom:0;width:184px;display:flex;flex-direction:column;gap:4px;border-top:0;border-right:1px solid var(--line);padding:18px 10px}.bnav button{flex-direction:row;gap:12px;font-size:15px;justify-content:flex-start;padding:0 14px;min-height:48px;width:100%}.bnav .bstart,.bnav .bgame{margin-top:auto;justify-content:center}
+ body.has-bnav .view>.lghd,body.has-bnav .view>.pill{max-width:640px}
+ body.has-bnav #v-home.on,body.has-bnav #v-more.on,body.has-bnav #v-settings.on{display:block;columns:2;column-gap:16px}body.has-bnav #v-home>*,body.has-bnav #v-more>*,body.has-bnav #v-settings>*{break-inside:avoid;margin-bottom:12px;width:100%}body.has-bnav #v-home>.lghd,body.has-bnav #v-more>h1,body.has-bnav #v-settings>h1,body.has-bnav #v-settings>.bar,body.has-bnav #v-settings>.pill{column-span:all;max-width:none}
+ .edr{display:grid;grid-template-columns:minmax(300px,1.5fr) minmax(300px,1.3fr);column-gap:10px}.edr .ed4{display:grid;grid-column:1/-1;grid-template-columns:150px 80px 130px minmax(0,1fr)}.edr .ed4 .ew{grid-column:auto}.edr .edb{grid-column:1/-1;justify-content:flex-end}.edr .edb [data-act=edMoreT]{display:none}
+ .edf{bottom:12px;max-width:420px}.fbar{left:200px;bottom:12px!important}
+ #sheet{justify-content:center}#sheet .panel{border-radius:18px;max-width:600px;max-height:90%}}
 .card.lse{display:block;padding:4px 12px}.lse[open]{padding-bottom:12px}.lse>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;list-style:none;cursor:pointer;min-height:44px;font-weight:800;font-size:17px}.lse>summary::-webkit-details-marker{display:none}.lse>summary span{font-weight:600;font-size:14px;color:var(--mute);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lse[open]>summary{margin-bottom:8px}.lse .in{display:flex;flex-direction:column;gap:10px}
 .r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.r4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.r3 input,.r4 input{text-align:center;font:800 20px var(--f-num)}
 .cmpr{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);text-align:center}.cmpr b{font:800 20px var(--f-num)}.cmpr .hi{color:var(--goal)}.cmpr span{font-size:12px;color:var(--mute);font-weight:700}
@@ -602,7 +621,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 'use strict';
 /* ================= Data ================= */
-const KEY = 'refMatchLog.v1';
+const FANC = (location.hash.match(/^#fan=([a-z0-9]{8,40})/)||[])[1] || '';   // opened from the fans link: view only, and never touches the ref's own data
+const KEY = FANC ? 'rml-fan-' + FANC : 'refMatchLog.v1';
 const COLORS = [
   ['Blue','#2563eb'],['White','#f5f5f5'],['Red','#dc2626'],['Black','#111827'],['Yellow','#facc15'],['Green','#16a34a'],['Orange','#f97316'],
   ['Purple','#7c3aed'],['Sky','#38bdf8'],['Maroon','#7f1d1d'],['Gray','#9ca3af'],['Pink','#ec4899'],['Navy','#1e3a8a'],['Teal','#0d9488']];
@@ -634,7 +654,7 @@ function load(){
   return defaultState();
 }
 let S = load();
-function saveLocal(){ if(loadBad) return; try{ localStorage.setItem(KEY, JSON.stringify(S)); if(saveFail){ saveFail = false; saveWarn(); } }catch(e){ if(!saveFail){ saveFail = true; saveWarn(); } } }
+function saveLocal(){ if(loadBad) return; if(typeof fanSoon==='function' && window.__fanRdy) fanSoon(); try{ localStorage.setItem(KEY, JSON.stringify(S)); if(saveFail){ saveFail = false; saveWarn(); } }catch(e){ if(!saveFail){ saveFail = true; saveWarn(); } } }
 /* Red banner on every screen while changes can't be saved */
 function saveWarn(){ let b = document.getElementById('saveWarn'); document.body.classList.toggle('haswarn', !!(saveFail || loadBad)); if(!saveFail && !loadBad){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement('div'); b.id = 'saveWarn'; document.body.appendChild(b); }
@@ -1236,7 +1256,9 @@ function presWatch(reset){
       if(m && typeof m.w==='string' && m.w.length<40){ const at = Math.min(Date.now(), (j.time||0)*1000); presSeen.set(m.w, Math.max(presSeen.get(m.w)||0, at)); } }catch(err){} };
   }catch(e){}
 }
-function liveCardHTML(){
+function liveCardHTML(){ return fanCardHTML() + liveCardHTML0(); }
+const fanCardHTML = () => { const on = fanCfg() && fanCfg().on; return `<section class="card"><div class="ch"><h2>👀 Fans page</h2><button class="btn sm ${on ? '' : 'pri'}" data-act="fanOpen">${on ? 'QR and link' : 'Turn on'}</button></div>${on ? `<p class="sync" data-fst style="margin:0">${esc(fanStTx())}</p>` : ''}</section>`; };
+function liveCardHTML0(){
   const L = liveCfg();
   if(!L || !L.on) return `<section class="card"><div class="ch"><h2>📺 Fans live</h2><button class="btn sm" data-act="liveOn">Turn on</button></div></section>`;
   const v = viewersNow();
@@ -1320,7 +1342,7 @@ async function cloudMerge(){
 }
 /* ===== Automatic cloud save on the live app (GitHub Pages): your Firebase account (Settings → Account → Sign in with Google).
    Saves a few seconds after every change, and checks again every 10 minutes. If it can't save, you see a warning, and it retries when the signal is back. */
-async function fbCloudStart(){ if(cloud.kind==='claude' || !fb.user || !fb.db) return; if(cloud.kind==='fb' && cloud.uid===fb.user.uid) return;
+async function fbCloudStart(){ if(FANC) return; fanSoon(); if(cloud.kind==='claude' || !fb.user || !fb.db) return; if(cloud.kind==='fb' && cloud.uid===fb.user.uid) return;
   cloud.kind = 'fb'; cloud.uid = fb.user.uid; cloud.col = fb.db.collection('users').doc(fb.user.uid).collection('backup'); cloud.st = 'connecting'; renderSync();
   try{ await cloudMerge(); }catch(e){ cloud.st = (e && e.code==='permission-denied') ? 'denied' : 'retry'; cloud.errAt = cloud.errAt || Date.now(); renderSync(); } }
 setInterval(()=>{ if(!cloud.col) return; if(cloud.kind==='fb' && cloud.st!=='ok' && !cloud.busy){ cloud.uid = null; fbCloudStart(); return; } cloud.dirty.add('meta'); flush(); }, 10*60*1000);
@@ -1332,7 +1354,7 @@ const ROLES = {ref:'Ref · runs games and enters scores', scores:'Scores · ente
 const fb = {st:'off', auth:null, db:null, user:null, me:null, ppl:null, log:null, err:''};
 const fbOwner = () => !!(fb.user && fb.user.email && fb.user.email.toLowerCase()===FB_OWNER);
 function fbScript(src){ return new Promise((ok, no)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
-async function fbInit(){
+async function fbInit(){ if(FANC) return;
   if(fb.st==='ready' || fb.st==='loading') return; fb.st = 'loading'; acctRender();
   try{ const b = `https://www.gstatic.com/firebasejs/${FBV}/`;
     if(!window.firebase) await fbScript(b+'firebase-app-compat.js');
@@ -1392,7 +1414,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 /* ================= Navigation ================= */
 let view = 'home', viewArg = null;
 /* Quick bar: Home · Schedule · Standings · Leagues · the live game (or Start), one tap from any screen */
-function renderBnav(){ const n = $('#bnav'); if(!n) return; const off = ['live','setup','pens'].includes(view);
+function renderBnav(){ const n = $('#bnav'); if(!n) return; if(FANC){ n.hidden = !(S.leagues||[]).length; document.body.classList.toggle('has-bnav', !n.hidden); n.innerHTML = [['home','🏠','Today'],['matchups','📅','Matchups'],['standings','📊','Standings'],['lteams','👕','Teams'],['more','☰','More']].map(([v,i,t])=>`<button class="${view===v || (v==='lteams' && view==='team') || (v==='more' && view==='history') ? 'on' : ''}" data-act="go" data-v="${v}"><i>${i}</i>${t}</button>`).join(''); return; } const off = ['live','setup','pens'].includes(view);
   n.hidden = off; document.body.classList.toggle('has-bnav', !off); if(off) return;
   const g = liveGame(), it = barItems();
   n.style.gridTemplateColumns = `repeat(${it.length+1},minmax(0,1fr))`;
@@ -1416,7 +1438,7 @@ window.addEventListener('popstate', ()=>{
   if(now - navExit > 2500){ navExit = now; toast('Press back again to close the app'); setTimeout(()=>{ if(history.state && history.state.rml==='base') navArm(); }, 2600); return; }
 });
 var pick = null;   // games picked in a list (Pick), or null
-function go(v, arg){ if(v!==view) pick = null;  if(v==='fines') v = 'susp'; zoomLock(v==='live');   // v55: fines removed (cards and suspensions only)
+function go(v, arg){ if(v!==view){ pick = null; if(typeof mxEd!=='undefined' && v!=='matchups') mxEd = false; if(typeof tmEd!=='undefined' && !['team','lteams'].includes(v)) tmEd = false; }  if(v==='fines') v = 'susp'; zoomLock(v==='live');   // v55: fines removed (cards and suspensions only)
   if(v!=='live' && (editScr || previewG)){ editScr = false; previewG = null; }
   if(!navPop && view && (v!==view || (arg ?? null)!==viewArg)){ navStack.push({v:view, a:viewArg}); if(navStack.length>40) navStack.shift(); }
   view = v; viewArg = arg ?? null; if(START_V.includes(v)) lsSet('rml.tab', v);
@@ -1426,7 +1448,7 @@ function go(v, arg){ if(v!==view) pick = null;  if(v==='fines') v = 'susp'; zoom
   rerender(); window.scrollTo(0,0);
 }
 function rerender(){
-  ({home:renderHome, setup:renderSetup, live:renderLive, report:renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague, matchups:renderMatchups, lteams:renderLTeams, more:renderMore, scorers:renderScorers, refstats:renderRefStats, team:renderTeam})[view]();
+  ({home:renderHome, setup:renderSetup, live:renderLive, report:FANC ? renderFanGame : renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague, matchups:renderMatchups, lteams:renderLTeams, more:FANC ? renderFanMore : renderMore, scorers:renderScorers, refstats:renderRefStats, team:renderTeam})[view]();
   renderBnav(); pickBar();
 }
 function liveGame(){ if(previewG) return previewG; const g = S.liveId && gameById(S.liveId); return g && g.status==='live' ? g : null; }
@@ -1446,7 +1468,7 @@ const SEC_DEF = ['next','games','tiles','susp','table','scorer','report','fans']
 const TOUR = 'https://rodrigocardenas-bit.github.io/penalty-tournament/#play';
 /* key: icon, label, action, view, group in More */
 const TILES = {newGame:['➕','New game','newGame','','Ref'], pens:['🥅','Penalties','pensHome','','Ref'], tour:['🏆','Tournament','','','Ref'], live:['📺','Live','liveTile','','Fans'],
-  leagues:['🏟','Leagues','go','leagues','League'], quick:['✏️','Quick scores','quickGo','','League'], sched:['🗓','Paste schedule','go','sched','League'], players:['⚽','Players','ltGo','players','League'], cmp:['⚖️','Compare','ltGo','cmp','League'], rosters:['👕','Rosters','go','teams','League'], adv:['📈','Advanced','advGo','','League'],
+  leagues:['🏟','Leagues','go','leagues','League'], quick:['✏️','Quick scores','quickGo','','League'], sched:['⬆','Import','imp','','League'], players:['⚽','Players','ltGo','players','League'], cmp:['⚖️','Compare','ltGo','cmp','League'], rosters:['👕','Rosters','go','teams','League'], adv:['📈','Advanced','advGo','','League'],
   history:['📁','Old games','go','history','Records'], refstats:['📋','Ref stats','go','refstats','Records'], susp:['⛔','Suspended','ltGo','susp','Records'],
   fans:['👀',"Fans' view",'fansView','','Fans'], ann:['📢','Announcements','annGo','','Fans'],
   settings:['⚙️','Settings','go','settings','App'], custom:['🎨','Customize','custom','','App'], backup:['💾','Copy backup','copyBackup','','App']};
@@ -1464,6 +1486,7 @@ function secHTML(k, L, today, items){
   if(k==='games'){ let d = today, list = items; if(!list.length){ d = (S.schedule||[]).filter(f=>f.date>today && !f.gameId).map(f=>f.date).sort()[0]; list = d ? dayItems(d) : []; }
     if(!list.length) return '';
     return `<section class="card"><div class="ch"><h2>${d===today ? "Today's games" : 'Next · ' + esc(mdy(dateObj(d), {weekday:'long', month:'short', day:'numeric'}))}</h2>${pickBtn()}</div><div>${list.map(x=>itRow(x)).join('')}</div></section>`; }
+  if(k==='soon'){ if(!items.length) return ''; const d = (S.schedule||[]).filter(f=>f.date>today && !f.gameId).map(f=>f.date).sort()[0]; return d ? `<section class="card"><h2>Next · ${esc(mdy(dateObj(d), {weekday:'long', month:'short', day:'numeric'}))}</h2><div>${dayItems(d).slice(0,8).map(x=>itRow(x)).join('')}</div></section>` : ''; }
   if(k==='tiles') return tilesNow().length ? `<div class="tiles t4">${tilesNow().map(tileHTML).join('')}</div>` : '';
   if(k==='susp'){ const tk = new Set(items.flatMap(x=>[lgKey(x.A), lgKey(x.B)])), bans = allBans().filter(b=>b.left && tk.has(teamKey(b.g, b.e.side)));
     return bans.length ? `<section class="card"><h2>⛔ Can't play today</h2>${bans.map(b=>{ const t = teamOf(b.g, b.e.side), nm = playerName(b.g, b.e.side, b.num); return `<div><span class="sw" style="background:${t.color}"></span> <b>${esc(t.name)} ${esc(numLabel(b.num))}${nm ? ' '+esc(nm) : ''}</b> <span class="mute">· ${b.left} game${b.left>1?'s':''}</span></div>`; }).join('')}</section>` : ''; }
@@ -1475,11 +1498,11 @@ function secHTML(k, L, today, items){
 function renderHome(){
   const L = lgById(curLgId()), today = todayStr(), items = dayItems(today), lg = liveGame(); let live = '';
   if(lg){ const [a,b] = score(lg), i = info(lg); live = `<button class="hlv" data-act="openLive"><span class="r1"><span>● Live</span><span>${i ? esc(i.seg.k==='break' ? i.seg.label : i.half===1 ? '1st half' : '2nd half') : ''}</span></span><span class="r2"><span>${esc(teamOf(lg,'A').name)}</span><b>${a}–${b}</b><span style="text-align:right">${esc(teamOf(lg,'B').name)}</span></span></button>`; }
-  const secs = ui().simple ? ['next','games'] : arrGet('today');
+  const secs = FANC ? ['next','games','soon','table','scorer','susp'] : ui().simple ? ['next','games'] : arrGet('today');
   $('#v-home').innerHTML = `${lgHead(L, 'Today · ' + mdy(new Date(), {weekday:'short', month:'short', day:'numeric'}))}<div class="warnbox" data-syncwarn hidden></div>
     ${live}${secs.map(k=>secHTML(k, L, today, items)).join('')}
     <button class="btn sm" data-act="custom">🎨 Customize</button>
-    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v62</span></p>`;
+    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v63</span></p>`;
   renderSync();
 }
 
@@ -3738,13 +3761,13 @@ function renderTeam(){
       ${bans.length ? `<section class="card"><h2>⛔ Suspended</h2>${bans.map(b=>`<div><b>${esc(numLabel(b.num))} ${esc(b.name||'')}</b> <span class="mute">· ${b.left} game${b.left>1?'s':''}</span></div>`).join('')}</section>` : ''}
       ${sc.length ? `<section class="card"><h2>⚽ Scorers</h2><div>${sc.slice(0,5).map((x,i)=>`<button class="tdr" data-act="plOpen" data-tk="${esc(k)}" data-n="${esc(x.num)}"><span class="rk">${i+1}</span>${avatar(k, x.num, 18)}<span>${esc(x.nm || numLabel(x.num))}</span><span></span><span class="p">${x.n}</span></button>`).join('')}</div></section>` : ''}`;
   else if(tmTab==='players'){ const ps = plStats(L), nums = [...new Set([...Object.keys(st.players||{}), ...Object.values(ps).filter(x=>x.tk===k).map(x=>x.num)])].sort(sortNums);
-    body = `<section class="card">${nums.map(n=>{ const p = (st.players||{})[n]||{}, q = ps[k+'|'+n]; return `<button class="grow" data-act="plOpen" data-tk="${esc(k)}" data-n="${esc(n)}">${avatar(k, n, 36)}<span class="gm"><b>${esc(numLabel(n))} ${esc(p.nick || p.name || plName(k, n) || '')}</b>${p.pos || p.cap ? `<br><span class="mute" style="font-size:12px">${[p.pos, p.cap?'Captain':''].filter(Boolean).map(esc).join(' · ')}</span>` : ''}</span>${q && q.g ? `<b>⚽ ${q.g}</b>` : ''}${q && q.y ? `<b>🟨 ${q.y}</b>` : ''}${q && q.r ? `<b>🟥 ${q.r}</b>` : ''}</button>`; }).join('') || '<p class="mute" style="margin:0">No players yet.</p>'}</section>
+    body = tmEd ? edPlayers(L, k) : `<section class="card">${nums.map(n=>{ const p = (st.players||{})[n]||{}, q = ps[k+'|'+n]; return `<button class="grow" data-act="plOpen" data-tk="${esc(k)}" data-n="${esc(n)}">${avatar(k, n, 36)}<span class="gm"><b>${esc(numLabel(n))} ${esc(p.nick || p.name || plName(k, n) || '')}</b>${p.pos || p.cap ? `<br><span class="mute" style="font-size:12px">${[p.pos, p.cap?'Captain':''].filter(Boolean).map(esc).join(' · ')}</span>` : ''}</span>${q && q.g ? `<b>⚽ ${q.g}</b>` : ''}${q && q.y ? `<b>🟨 ${q.y}</b>` : ''}${q && q.r ? `<b>🟥 ${q.r}</b>` : ''}</button>`; }).join('') || '<p class="mute" style="margin:0">No players yet.</p>'}</section>
       <div class="row2"><button class="btn pri" data-act="tmAddPl">+ Player</button><button class="btn" data-act="tmBulk">Paste list</button></div>`; }
   else body = `<section class="card">${items.map(x=>tmRow(keyOf(x))).join('') || '<p class="mute" style="margin:0">No games yet.</p>'}</section>`;
   $('#v-team').innerHTML = `<div class="bar"><button class="btn sm" data-act="navBack">← Back</button><button class="btn sm" data-act="tmMenu" data-k="${esc(k)}">⋯ Edit</button></div>
     <div class="tph" style="${ph ? `background-image:url(${ph})` : `background-color:${t.color}`}"><label class="ph">📷${ph ? '' : ' Photo'}<input type="file" accept="image/*" id="tmPh" hidden></label><div class="pf">${badge(t.name, t.color, 54)}<div style="min-width:0"><h1>${esc(t.name)}</h1><b>${r ? lgOrd(rows.indexOf(r)+1)+' · ' : ''}${P.Pts} pts</b></div></div></div>
     <section class="card coh" style="flex-direction:row"><span class="gm">👤 <b>${esc(c.name || 'No coach')}</b>${c.tel ? `<br><span class="mute" style="font-size:13px">${esc(c.tel)}</span>` : ''}</span>${tel ? `<a class="btn" href="tel:${esc(tel)}" aria-label="Call">📞</a><a class="btn" href="sms:${esc(tel)}" aria-label="Text">💬</a>` : ''}<button class="btn" data-act="plCoach" data-tk="${esc(k)}">${c.name || tel ? '✏️' : '+ Coach'}</button></section>
-    <div class="pill p4" style="grid-template-columns:repeat(3,1fr)">${[['stats','Stats'],['players','Players'],['games','Games']].map(([q,n])=>`<button class="${tmTab===q?'on':''}" data-act="tmTab" data-k="${q}">${n}</button>`).join('')}</div>${body}`;
+    <div class="pill p4" style="grid-template-columns:repeat(3,1fr)">${[['stats','Stats'],['players','Players'],['games','Games']].map(([q,n])=>`<button class="${tmTab===q?'on':''}" data-act="tmTab" data-k="${q}">${n}</button>`).join('')}</div>${tmTab==='players' ? `<button class="btn ${tmEd?'pri':''}" data-act="tmEdT">${tmEd ? '✓ Done' : '✏️ Edit players'}</button>` : ''}${body}`;
   const el = $('#tmPh'); if(el) el.onchange = async () => { const f = el.files && el.files[0]; if(!f) return; try{ const u = await phWide(f); if(phSet('tp:'+k, u)){ toast('Photo saved'); rerender(); } }catch(e){ toast('Could not read that picture'); } };
 }
 const tmRow = k => itRow(itGet(k), true);
@@ -3917,7 +3940,7 @@ const LG_ACT = {
 
 /* ================= Players: photos, profiles, stats, coaches, leaders =================
    Photos and team logos are made small (192 px) and kept on this phone only (not in backups or the live link). */
-const PH_KEY = 'rml-photos';
+const PH_KEY = FANC ? 'rml-fan-photos' : 'rml-photos';
 let PH = null, plTmpPhoto = null;
 const PL_POS = [['Goalkeeper',['Goalkeeper (GK)']], ['Defense',['Defender','Center back (CB)','Left back (LB)','Right back (RB)','Wing back (WB)']],
   ['Midfield',['Midfielder','Defensive mid (CDM)','Central mid (CM)','Attacking mid (CAM)','Left mid (LM)','Right mid (RM)']], ['Attack',['Forward','Striker (ST)','Center forward (CF)','Left wing (LW)','Right wing (RW)']]];
@@ -3997,7 +4020,7 @@ function plProfile(L, tk, num){
     ${p.pos ? `<div class="mute" style="font-size:13px">${esc(p.pos)}</div>` : ''}</div></div>
     <div class="stg">${tile(s.g,'⚽ Goals')}${tile(s.pka ? s.pk+'/'+s.pka : '0','🎯 Penalties')}${tile(s.y,'🟨 Yellow')}${tile(s.r,'🟥 Red')}${s.soa ? tile(s.so+'/'+s.soa,'Penalties') : ''}${coachStat(tk, num, 'a') ? tile(coachStat(tk, num, 'a'),'Assists') : ''}${coachStat(tk, num, 's') ? tile(coachStat(tk, num, 's'),'Saves') : ''}</div>
     ${gl.length ? `<div class="pgl">${gl.map(x=>`<div><span class="mute">${esc(fmtDate(x.d))}</span> vs ${esc(x.opp)}<span style="flex:1"></span>${x.g?'⚽'.repeat(Math.min(x.g,6))+(x.g>6?' '+x.g:''):''}${x.pkm?' ✗PK':''}${x.y?' 🟨':''}${x.r?' 🟥':''}</div>`).join('')}</div>` : ''}
-    <p class="mute" style="margin:0;font-size:12px">${L ? 'This league · ' : ''}only games you reffed. Penalties = scored / taken.</p>
+    <p class="mute" style="margin:0;font-size:12px">${FANC ? '' : (L ? 'This league · ' : '') + 'only games you reffed. '}Penalties = scored / taken.</p>
     <div class="row2"><button class="btn" data-act="plEdit" data-tk="${esc(tk)}" data-n="${esc(num)}">Edit player</button><button class="btn" data-act="plRoster" data-tk="${esc(tk)}">Team</button></div>
     <button class="btn" data-act="closeSheet">Close</button>`);
 }
@@ -4538,7 +4561,7 @@ function mxGWx(L){ const wk = {};
   for(const x of mxItems(L)) if(x.d) (wk[wkKey(x.d)] = wk[wkKey(x.d)] || new Set()).add(x.d);
   return Object.values(wk).every(s=>s.size<=1) ? 'day' : 'week'; }
 const mxK = (L, d) => mxGW(L)==='day' ? d : wkKey(d);
-const mxKLab = (L, k) => k==='none' ? 'No date yet' : mxGW(L)==='day' ? mdy(dateObj(k), {weekday:'long', month:'long', day:'numeric'}) : 'Week of ' + wkLabel(k);
+const mxKLab = (L, k) => wkNm(L, k) ? `${wkNm(L, k)} · ${mdy(dateObj(k), {month:'short', day:'numeric'})}` : k==='none' ? 'No date yet' : mxGW(L)==='day' ? mdy(dateObj(k), {weekday:'long', month:'long', day:'numeric'}) : 'Week of ' + wkLabel(k);
 /* Knockout as a bracket (same picture the fans see) */
 /* League announcements: cancellations, reschedules, reminders. Fans see them on Home until the date you pick. */
 const ANN_K = [['cancel','❌ Cancelled'],['move','📅 Rescheduled'],['remind','⏰ Reminder'],['news','📣 News']];
@@ -4589,13 +4612,13 @@ function renderMatchups(){
         <button class="wkt" data-act="mxWkPick"><b>${esc(mxKLab(L, mxWeek))}</b><span class="mute">${list.length} game${list.length===1?'':'s'}${mxWeek===tw ? (gw==='day' ? ' · today' : ' · this week') : mxWeek===up ? ' · next' : mxWeek!=='none' && mxWeek<tw ? ' · past' : ''}</span></button>
         <button class="btn" data-act="mxWk" data-d="1" ${i>=keys.length-1?'disabled':''} aria-label="Next week">›</button></div>
       ${up && mxWeek!==up ? `<button class="btn sm" data-act="mxWkGo" data-k="${up}">${gw==='day' ? '↩ Next match day' : '↩ This week'}</button>` : ''}
-      ${Object.entries(days).map(([d,xs])=>`<section class="card">${gw==='day' ? '' : `<h2>${d==='none' ? 'Day not set' : esc(mdy(dateObj(d), {weekday:'long', month:'short', day:'numeric'}))}${d===today ? ' · today' : ''}</h2>`}${xs.map(x=>mxRow(L, x)).join('')}</section>`).join('')}`
-      : '<p class="mute">No matches yet. Add one, or make a smart schedule.</p>';
+      ${mxEd ? edWeekBar(L, mxWeek, list) : ''}${Object.entries(days).map(([d,xs])=>`<section class="card">${mxEd ? edDayHead(d, xs.filter(x=>x.fx).length) : gw==='day' ? '' : `<h2>${d==='none' ? 'Day not set' : esc(mdy(dateObj(d), {weekday:'long', month:'short', day:'numeric'}))}${d===today ? ' · today' : ''}</h2>`}${xs.map(x=>mxEd && x.fx ? edRow(L, x) : mxRow(L, x)).join('')}</section>`).join('')}`
+      : mxEd ? edWeekBar(L, null, []) : '<p class="mute">No matches yet. Add one, or make a smart schedule.</p>';
   }
   $('#v-matchups').innerHTML = `${lgHead(L,'Matchups')}
     <div class="pill mxp">${[['wk', mxGW(L)==='day' ? 'Match day' : 'Week'],['ko','Knockout'],['team','Team']].map(([k,n])=>`<button class="${mxMode===k?'on':''}" data-act="mxMode" data-k="${k}">${n}</button>`).join('')}</div>
-    ${body}
-    <div class="flx f3"><button class="btn" data-act="lgFxEdit" data-d="${mxMode!=='ko' && mxWeek && mxWeek!=='none' && mxGW(L)==='day' ? esc(mxWeek) : ''}">+ Match</button><button class="btn" data-act="lgOpenTab" data-k="sched" data-by="quick">✏️ Scores</button>${L.fx.length || mxMode==='ko' ? pickBtn() : ''}${mxMode!=='ko' && mxGW(L)==='day' && mxWeek && mxWeek!=='none' ? `<button class="btn" data-act="annDay" data-d="${esc(mxWeek)}">📢 Announce</button>` : ''}<button class="btn" data-act="lgOpenTab" data-k="sched">🧠 Schedule</button></div>`;
+    ${mxEd ? edLists(L) : ''}${body}
+    ${mxEd ? '<div class="edf"><button class="btn big" data-act="edAdd">+ Match</button><button class="btn big pri" data-act="mxEdT">✓ Done</button></div>' : ''}<div class="flx f3" ${mxEd ? 'hidden' : ''}><button class="btn pri" style="flex:1 0 100%" data-act="mxEdT">✏️ Edit matches</button><button hidden data-act="lgFxEdit" data-d="${mxMode!=='ko' && mxWeek && mxWeek!=='none' && mxGW(L)==='day' ? esc(mxWeek) : ''}">+ Match</button><button class="btn" data-act="lgOpenTab" data-k="sched" data-by="quick">✏️ Scores</button>${L.fx.length || mxMode==='ko' ? pickBtn() : ''}${mxMode!=='ko' && mxGW(L)==='day' && mxWeek && mxWeek!=='none' ? `<button class="btn" data-act="annDay" data-d="${esc(mxWeek)}">📢 Announce</button>` : ''}<button class="btn" data-act="lgOpenTab" data-k="sched">🧠 Schedule</button></div>`;
 }
 function mxFind(L, id, po){
   if(po){ const R = lgPoRounds(L); let rn = ''; const m = R.flatMap((ms,i)=>ms.map(x=>{ if(x.id===id) rn = x.third ? '3rd place' : lgRoundName(R,i,L); return x; })).find(x=>x.id===id); return m ? {m, fx:lgPoFx(L, m), rn} : null; }
@@ -4639,10 +4662,11 @@ function renderLTeams(){
   if(ltTab==='players') body = plLeadersHTML(L);
   else if(ltTab==='susp'){ spLg = L.id; body = suspHTML(); }
   else if(ltTab==='cmp') body = cmpHTML(L, rows, items, form);
+  else if(tmEd) body = edTeams(L);
   else body = `<section class="card">${rows.map((r,i)=>`<div class="itw"><button class="grow lteam" data-act="lgTeam" data-k="${esc(r.k)}"><span class="rk">${i+1}</span>${badge(r.name, r.color, 30)}<span class="gm"><b>${esc(r.name)}</b> ${inf.includes('form') ? `<span class="frm">${form(r.k)}</span>` : ''}<br><span class="mute" style="font-size:12px">${line(r)}</span></span></button><button class="dots" data-act="tmMenu" data-k="${esc(r.k)}" aria-label="${esc(r.name)}: edit, players, remove">⋯</button></div>`).join('') || '<p class="mute" style="margin:0">No teams yet.</p>'}
       <div class="row2" style="grid-template-columns:1fr auto;margin-top:8px"><input type="text" id="ltNew" placeholder="New team" aria-label="New team name" autocomplete="off"><button class="btn pri" data-act="ltAdd">+ Add</button></div></section>
     <div class="row2"><button class="btn" data-act="go" data-v="teams">👕 Rosters</button><button class="btn" data-act="arr" data-k="tinfo">🎨 Show</button></div>`;
-  $('#v-lteams').innerHTML = `${lgHead(L,'Teams')}<div class="pill p4">${[['teams','Teams'],['players','Players'],['susp','Suspended'],['cmp','Compare']].map(([k,n])=>`<button class="${ltTab===k?'on':''}" data-act="ltTab" data-k="${k}">${n}</button>`).join('')}</div>${body}`;
+  $('#v-lteams').innerHTML = `${lgHead(L,'Teams')}<div class="pill p4">${[['teams','Teams'],['players','Players'],['susp','Suspended'],['cmp','Compare']].map(([k,n])=>`<button class="${ltTab===k?'on':''}" data-act="ltTab" data-k="${k}">${n}</button>`).join('')}</div>${ltTab==='teams' ? `<button class="btn ${tmEd?'pri':''}" data-act="tmEdT">${tmEd ? '✓ Done' : '✏️ Edit'}</button>` : ''}${body}`;
 }
 /* Two teams side by side, and the games between them */
 function cmpHTML(L, rows, items, form){
@@ -4662,7 +4686,7 @@ function renderScorers(){ const L = lgById(curLgId()); $('#v-scorers').innerHTML
 /* ---------- More ---------- */
 function renderMore(){ const on = arrGet('more');
   $('#v-more').innerHTML = `<h1>More</h1>${MORE_G.map(g=>{ const ks = on.filter(k=>TILES[k][4]===g); return ks.length ? `<section class="card"><h2>${g}</h2><div class="tiles" style="grid-template-columns:repeat(${Math.min(3, Math.max(2, ks.length))},minmax(0,1fr))">${ks.map(tileHTML).join('')}</div></section>` : ''; }).join('')}
-    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v62</span></p>`; }
+    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v63</span></p>`; }
 /* ================= Customize: one list editor for every page ================= */
 const ARR = {today:['Today page', ()=>SECS, SEC_DEF], tiles:['Quick buttons', ()=>TILES, TILE_DEF], more:['More page', ()=>TILES, MORE_DEF], tinfo:['Team rows', ()=>TINFO, TINFO_DEF]};
 const arrGet = k => { const all = ARR[k][1](), v = (ui()['a_'+k] || ARR[k][2]).filter(x=>all[x]); return k==='more' && !v.includes('custom') ? [...v, 'custom'] : v; };
@@ -4778,6 +4802,228 @@ document.addEventListener('change', e=>{ if(e.target.matches && e.target.matches
 document.addEventListener('toggle', e=>{ const k = e.target.dataset && e.target.dataset.lse; if(!k) return; if(e.target.open){ lseO = k; document.querySelectorAll('[data-lse]').forEach(d=>{ if(d!==e.target) d.open = false; }); } else if(lseO===k) lseO = ''; }, true);
 document.addEventListener('change', e=>{ if(view==='league' && lgTab==='edit' && e.target.closest('.lse') && e.target.id) setTimeout(()=>ACT.lgSave(), 0); });
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.id==='ltNew'){ e.preventDefault(); ACT.ltAdd(); } });
+/* ===== v63: edit anything where you see it. Every change saves by itself; warnings never block. ===== */
+let mxEd = false, tmEd = false, plSel = new Set(), edMore = new Set();
+const NEW = '__new';
+const edIdle = () => { clearTimeout(edIdle.t); edIdle.t = setTimeout(()=>liveIdle(true), 2500); };
+const edTeamOpts = (L, sel) => `${L.teams.some(t=>lgKey(t.name)===lgKey(sel)) ? '' : `<option selected>${esc(sel||'')}</option>`}${L.teams.map(t=>`<option ${lgKey(t.name)===lgKey(sel)?'selected':''}>${esc(t.name)}</option>`).join('')}<option value="${NEW}">+ New team…</option>`;
+/* What looks wrong with a match (only a note under it) */
+function edWarn(L, fx){ const w = [], k = lgKey, same = L.fx.filter(f=>f!==fx && f.d && f.d===fx.d);
+  if(k(fx.A)===k(fx.B)) w.push('Same team twice');
+  if(fx.t && same.some(f=>f.t===fx.t && (f.f||'')===(fx.f||''))) w.push('Same time and field as another match');
+  for(const n of new Set([fx.A, fx.B])) if(same.some(f=>k(f.A)===k(n) || k(f.B)===k(n))) w.push(n + ' plays twice this day');
+  return w.map(x=>'⚠ '+x).join(' · '); }
+function edRow(L, x){ const fx = x.fx, r = lgResult(fx), lock = !!(r && r.g), more = edMore.has(fx.id), id = esc(fx.id), w = edWarn(L, fx);
+  return `<div class="edr" data-fx="${id}">
+    <div class="et"><i class="sw" style="background:${lgCol(L, fx.A)}"></i><select data-ed="A" aria-label="Team 1" ${lock?'disabled':''}>${edTeamOpts(L, fx.A)}</select><button class="ex" data-act="edSwap" data-id="${id}" aria-label="Swap sides" ${lock?'disabled':''}>⇄</button><i class="sw" style="background:${lgCol(L, fx.B)}"></i><select data-ed="B" aria-label="Team 2" ${lock?'disabled':''}>${edTeamOpts(L, fx.B)}</select></div>
+    <div class="ed3"><input type="time" data-ed="t" value="${esc(fx.t||'')}" aria-label="Time"><input data-ed="f" value="${esc(fx.f||'')}" placeholder="Field" aria-label="Field" list="edFields" maxlength="30"><input data-ed="ref" value="${esc(fx.ref||'')}" placeholder="Referee" aria-label="Referee" list="edRefs" maxlength="60"></div>
+    <div class="ed4 ${more?'on':''}"><label>Day<input type="date" data-ed="d" value="${esc(fx.d||'')}"></label><label>Round<input type="number" inputmode="numeric" min="0" data-ed="r" value="${fx.r||''}" placeholder="–"></label><label>Score<span class="esc"><input type="number" inputmode="numeric" min="0" data-ed="sa" value="${r ? r.a : ''}" placeholder="–" ${lock?'disabled':''} aria-label="Score 1"><input type="number" inputmode="numeric" min="0" data-ed="sb" value="${r ? r.b : ''}" placeholder="–" ${lock?'disabled':''} aria-label="Score 2"></span></label><label class="ew">Note<input data-ed="note" value="${esc(fx.note||'')}" placeholder="Fans see it" maxlength="80"></label></div>
+    <div class="edb"><span class="edw">${esc(w)}</span><button data-act="edMoreT" data-id="${id}">${more ? 'Less ▴' : 'More ▾'}</button><button data-act="edCopy" data-id="${id}" aria-label="Copy match">⧉</button><button data-act="itDel" data-k="f|${esc(L.id)}|${id}" aria-label="Delete match">🗑</button></div></div>`; }
+const wkNk = (L, k) => { const w = L.wkn||{}; if(!k || k==='none') return ''; return w[k] ? k : Object.keys(w).find(d=>w[d] && (mxGW(L)==='day' ? d===wkKey(k) && !L.fx.some(f=>f.d===d) : wkKey(d)===k)) || ''; };   // the name stays with its week even when the grouping changes from day to week
+const wkNm = (L, k) => (L.wkn||{})[wkNk(L, k)] || '';
+const edDayOf = (L, k) => k && k!=='none' ? (mxGW(L)==='day' ? k : (mxItems(L).find(x=>x.d && mxK(L, x.d)===k)||{}).d || k) : '';
+function edWeekBar(L, k, list){ return `<section class="card edk">${k && k!=='none' ? `<input data-edw="name" value="${esc(wkNm(L, k))}" placeholder="Name this week (Week 5, Final…)" aria-label="Week name" maxlength="30">` : ''}
+    <div class="edwb"><button class="btn" data-act="edWeek">+ Week</button>${list.length ? `<button class="btn" data-act="edWeekCopy">⧉ Copy</button><button class="btn danger" data-act="edWeekDel">🗑 Week</button>` : ''}<button class="btn" data-act="imp">⬆ Import</button></div></section>`; }
+const edDayHead = (d, n) => `<label class="eddh"><input type="date" data-edw="day" data-d="${esc(d==='none' ? '' : d)}" value="${esc(d==='none' ? '' : d)}" aria-label="Move this day"><span class="mute">${n>1 ? `moves all ${n}` : ''}</span></label>`;
+const edLists = L => `<datalist id="edFields">${[...new Set([...(L.c.fields||[]), ...L.fx.map(f=>f.f)])].filter(Boolean).map(f=>`<option value="${esc(f)}">`).join('')}</datalist><datalist id="edRefs">${[...new Set(L.fx.map(f=>f.ref).filter(Boolean))].slice(-20).map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`;
+/* Next free time that day: your usual times first, then the same gap again */
+function edNextTime(L, d){ const used = L.fx.filter(f=>f.d===d && f.t).map(f=>f.t).sort(), T = L.c.times||[], free = T.find(t=>!used.includes(t)); if(free) return free;
+  const M = t => +t.slice(0,2)*60 + +t.slice(3), last = used.length ? M(used[used.length-1]) : 900, gap = T.length>1 ? Math.max(30, M(T[1])-M(T[0])) : 120, n = Math.min(last+gap, 1439); return pad(Math.floor(n/60))+':'+pad(n%60); }
+/* Pairs that have met the least, using each team once */
+function edPairs(L, skip, max){ const T = L.teams.filter(t=>!lgLeft(t.name) && !skip.has(lgKey(t.name))).map(t=>t.name), met = {}; for(const f of L.fx){ const k = [lgKey(f.A), lgKey(f.B)].sort().join('|'); met[k] = (met[k]||0)+1; }
+  const m = (a,b) => met[[lgKey(a), lgKey(b)].sort().join('|')]||0; let best = null, tries = 0;
+  const go1 = (left, out, sum) => { if(best && sum>=best.sum || tries++>4000) return; if(left.length<2 || out.length>=max){ best = {sum, out}; return; } const [a, ...r] = left; for(const b of [...r].sort((x,y)=>m(a,x)-m(a,y))) go1(r.filter(x=>x!==b), [...out, [a,b]], sum+m(a,b)); if(left.length%2) go1(r, out, sum+.01); };
+  go1(T, [], 0); return best ? best.out : []; }
+const edNextDay = (L, from) => { const ds = L.c.days && L.c.days.length ? L.c.days : [0]; let d = addDay(from, 1); for(let i=0; i<8 && !ds.includes(dateObj(d).getDay()); i++) d = addDay(d, 1); return d; };
+const edPut = (L, o) => { const id = uid() + Math.random().toString(36).slice(2,5), fx = {id, sid:'fx-'+id, r:0, d:'', t:'', f:(L.c.fields||[])[0]||'', A:'', B:'', sa:null, sb:null, ...o}; L.fx.push(fx); return fx; };
+const edRound = (L, d) => { const c = L.fx.filter(f=>f.d===d && f.r).map(f=>f.r); return c.length ? c[c.length-1] : 0; };
+function edWeekKeys(L){ return mxItems(L).filter(x=>x.fx && (mxWeek==='none' ? !x.d : x.d && mxK(L, x.d)===mxWeek)); }
+document.addEventListener('change', e=>{ const el = e.target, k = el.dataset && el.dataset.ed; if(!k) return; const row = el.closest('[data-fx]'), L = curLg(), fx = L && L.fx.find(f=>f.id===row.dataset.fx); if(!fx) return; const v = el.value.trim();
+  if((k==='A' || k==='B') && v===NEW){ el.value = fx[k]; return edNewTeam(n=>{ fx[k] = n; lgSync(L); rerender(); edIdle(); }); }
+  if(k==='sa' || k==='sb'){ fx[k] = v==='' ? null : Math.max(0, +v||0); if(fx.sa==null && fx.sb==null) fx.pw = ''; } else if(k==='r') fx.r = Math.max(0, +v||0); else if(k==='ref' || k==='note'){ if(v) fx[k] = v; else delete fx[k]; } else fx[k] = v;
+  lgSync(L); edIdle();
+  if(k==='d'){ toast(v ? 'Moved to ' + mdy(dateObj(v), {weekday:'short', month:'short', day:'numeric'}) : 'No date'); rerender(); }
+  else if(k==='A' || k==='B') rerender(); else document.querySelectorAll('.edr').forEach(r=>{ const f = L.fx.find(q=>q.id===r.dataset.fx); if(f) r.querySelector('.edw').textContent = edWarn(L, f); }); });
+document.addEventListener('change', e=>{ const el = e.target, k = el.dataset && el.dataset.edw; if(!k) return; const L = curLg(), v = el.value.trim(), w = mxWeek;
+  if(k==='name'){ L.wkn = L.wkn||{}; const o = wkNk(L, w); if(o) delete L.wkn[o]; if(v) L.wkn[w] = v; touchMeta(); edIdle(); const b = document.querySelector('.wkt b'); if(b) b.textContent = mxKLab(L, w); return; }
+  const d = el.dataset.d, xs = L.fx.filter(f=>(f.d||'')===d); if(!xs.length || v===d) return;
+  undoable(`${xs.length} moved`, [], ()=>{ const nm = d && wkNm(L, w), all = d && edWeekKeys(L).every(x=>x.d===d); xs.forEach(f=>{ f.d = v; }); if(nm && all && v){ delete L.wkn[wkNk(L, w)]; L.wkn[v] = nm; } lgSync(L); gwMemo = null; mxWeek = v ? mxK(L, v) : 'none'; }, {tell:xs.map(f=>'f|'+L.id+'|'+f.id)}); rerender(); edIdle(); });
+function edNewTeam(done){ openSheet(`<h3>New team</h3><label class="f">Name<input id="ntN" maxlength="40" autocomplete="off"></label><div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="ntGo">Add</button></div>`); sheetCtx = {nt:done}; $('#ntN').focus(); }
+const edAddTeam = (L, n, color) => { n = String(n||'').trim().slice(0,40); if(!n) return ''; const ex = L.teams.find(t=>lgKey(t.name)===lgKey(n)); if(ex) return ex.name; const used = new Set(L.teams.map(t=>t.color)); L.teams.push({name:n, color:color || colorFor(n) || (COLORS.find(c=>!used.has(c[1]))||COLORS[0])[1]}); return n; };
+/* ---------- Teams: names, colors, players ---------- */
+function edTeams(L){ return `<section class="card">${L.teams.map((t,i)=>`<div class="tme" data-ti="${i}"><input type="color" data-tm="color" value="${/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#666666'}" aria-label="Color"><input data-tm="name" value="${esc(t.name)}" maxlength="40" aria-label="Team name"><button class="btn sm" data-act="edPl" data-k="${esc(lgKey(t.name))}">👕 ${Object.keys((savedTeam(lgKey(t.name))||{}).players||{}).length}</button><button class="ex" data-act="tmDel" data-k="${esc(lgKey(t.name))}" aria-label="Remove team">🗑</button></div>`).join('') || '<p class="mute" style="margin:0">No teams yet.</p>'}
+    <div class="row2" style="grid-template-columns:1fr auto;margin-top:8px"><input type="text" id="ltNew" placeholder="New team" aria-label="New team name" autocomplete="off"><button class="btn pri" data-act="ltAdd">+ Add</button></div></section><button class="btn" data-act="imp">⬆ Import teams and players</button>`; }
+document.addEventListener('change', e=>{ const el = e.target, k = el.dataset && el.dataset.tm; if(!k) return; const L = curLg(), t = L.teams[+el.closest('[data-ti]').dataset.ti]; if(!t) return;
+  if(k==='color'){ t.color = el.value; const st = savedTeam(lgKey(t.name)); if(st) st.color = el.value; touchMeta(); return edIdle(); }
+  const n = el.value.trim(); if(!n || n===t.name){ el.value = t.name; return; } if(L.teams.some(x=>x!==t && lgKey(x.name)===lgKey(n))){ toast('⚠ That name is already in this league'); el.value = t.name; return; }
+  teamRename(t.name, n); touchMeta(); edIdle(); const b = el.parentNode.querySelectorAll('[data-k]'); b.forEach(x=>x.dataset.k = lgKey(n)); });
+const PLP = ['GK','CB','LB','RB','CDM','CM','CAM','LM','RM','LW','RW','ST'];
+function edPlayers(L, k){ const st = savedTeam(k), ps = (st && st.players)||{}, nums = Object.keys(ps).sort(sortNums); plSel = new Set([...plSel].filter(n=>ps[n]));
+  return `<section class="card plx">${nums.map(n=>{ const p = ps[n]||{}; return `<div class="ple" data-pn="${esc(n)}"><button class="pck ${plSel.has(n)?'on':''}" data-act="plPick" data-n="${esc(n)}" aria-label="Pick">${plSel.has(n)?'✓':''}</button><input data-pl="num" value="${esc(n)}" maxlength="4" inputmode="numeric" aria-label="Number"><input data-pl="name" value="${esc(p.name||'')}" maxlength="40" placeholder="Name" aria-label="Name"><select data-pl="pos" aria-label="Position"><option value="">Pos</option>${[...new Set([...PLP, p.pos])].filter(Boolean).map(x=>`<option ${p.pos===x?'selected':''}>${esc(x)}</option>`).join('')}</select><button class="ex" data-act="plEdit" data-tk="${esc(k)}" data-n="${esc(n)}" aria-label="Photo and more">📷</button></div>`; }).join('') || '<p class="mute" style="margin:0">No players yet.</p>'}</section>
+    ${plSel.size ? `<div class="row2"><button class="btn pri" data-act="plMove">Move ${plSel.size}</button><button class="btn danger" data-act="plDrop">🗑 Remove ${plSel.size}</button></div>` : ''}
+    <div class="edwb"><button class="btn pri" data-act="plNew">+ Player</button>${nums.length ? '<button class="btn" data-act="plAll">☑ All</button>' : ''}<button class="btn" data-act="imp">⬆ Import</button></div>`; }
+const plPhMv = (a, n, b, m) => { const ph = phP(a, n); phSet('p:'+a+':'+n, null); if(ph) phSet('p:'+b+':'+m, ph); };
+document.addEventListener('change', e=>{ const el = e.target, k = el.dataset && el.dataset.pl; if(!k) return; const row = el.closest('[data-pn]'), tk = viewArg, st = savedTeam(tk), n = row.dataset.pn; if(!st || !st.players[n]) return; const p = st.players[n], v = el.value.trim();
+  if(k==='name') p.name = v.slice(0,40); else if(k==='pos'){ if(v) p.pos = v; else delete p.pos; }
+  else { if(!v || v===n){ el.value = n; return; } const o = st.players[v], pa = phP(tk, n), pb = phP(tk, v); st.players[v] = p; if(o) st.players[n] = o; else delete st.players[n]; phSet('p:'+tk+':'+v, pa||null); phSet('p:'+tk+':'+n, o && pb || null); if(plSel.delete(n)) plSel.add(v); touchMeta(); toast(o ? `${numLabel(n)} and ${numLabel(v)} swapped` : 'Saved'); rerender(); return; }
+  touchMeta(); });
+Object.assign(ACT, {
+  mxEdT: () => { mxEd = !mxEd; pick = null; if(mxEd) mxMode = 'wk'; rerender(); if(!mxEd) liveIdle(true); }, edMoreT: el => { const i = el.dataset.id; edMore.has(i) ? edMore.delete(i) : edMore.add(i); rerender(); },
+  edSwap: el => { const L = curLg(), f = L.fx.find(x=>x.id===el.dataset.id); [f.A, f.B, f.sa, f.sb] = [f.B, f.A, f.sb, f.sa]; if(f.pw) f.pw = f.pw==='A' ? 'B' : 'A'; lgSync(L); rerender(); edIdle(); },
+  edCopy: el => { const L = curLg(), f = L.fx.find(x=>x.id===el.dataset.id); undoable('Copied', [], ()=>{ edPut(L, {A:f.A, B:f.B, d:f.d, t:f.d ? edNextTime(L, f.d) : f.t, f:f.f, r:f.r||0, ...(f.ref ? {ref:f.ref} : {})}); lgSync(L); }); rerender(); edIdle(); },
+  edAdd: () => { const L = curLg(); if(L.teams.length<2) return edNewTeam(()=>rerender()); const d = edDayOf(L, mxWeek) || (mxWeek==='none' ? '' : nextGameDay()), busy = new Set(L.fx.filter(f=>d && f.d===d).flatMap(f=>[lgKey(f.A), lgKey(f.B)])), pr = edPairs(L, busy, 1)[0] || edPairs(L, new Set(), 1)[0] || [L.teams[0].name, L.teams[1].name]; let id;
+    undoable('Match added', [], ()=>{ id = edPut(L, {A:pr[0], B:pr[1], d, t:d ? edNextTime(L, d) : '', r:edRound(L, d)}).id; lgSync(L); gwMemo = null; if(d) mxWeek = mxK(L, d); }); rerender(); edIdle(); const n = document.querySelector(`[data-fx="${id}"]`); if(n) n.scrollIntoView({block:'center'}); },
+  edWeek: () => { const L = curLg(); if(L.teams.length<2) return edNewTeam(()=>rerender()); const last = L.fx.map(f=>f.d).filter(Boolean).sort().pop(), d = edNextDay(L, last && last>=todayStr() ? last : addDay(todayStr(), -1)), P = edPairs(L, new Set(), 99);
+    undoable(`${mdy(dateObj(d), {weekday:'short', month:'short', day:'numeric'})} · ${P.length} match${P.length===1?'':'es'} added`, [], ()=>{ const r = Math.max(0, ...L.fx.map(f=>f.r||0)); P.forEach(([A,B])=>edPut(L, {A, B, d, t:edNextTime(L, d), r:r ? r+1 : 0})); lgSync(L); gwMemo = null; mxWeek = mxK(L, d); }); rerender(); edIdle(); window.scrollTo(0,0); },
+  edWeekCopy: () => { const L = curLg(), xs = edWeekKeys(L), last = L.fx.map(f=>f.d).filter(Boolean).sort().pop() || todayStr(), d = edNextDay(L, last), base = xs.map(x=>x.d).filter(Boolean).sort()[0] || d, off = Math.round((dateObj(d)-dateObj(base))/864e5);
+    undoable(`Copied to ${mdy(dateObj(d), {weekday:'short', month:'short', day:'numeric'})}`, [], ()=>{ xs.forEach(x=>edPut(L, {A:x.fx.A, B:x.fx.B, d:addDay(x.d||base, off), t:x.fx.t, f:x.fx.f, r:x.fx.r ? x.fx.r+1 : 0})); lgSync(L); gwMemo = null; mxWeek = mxK(L, d); }); rerender(); edIdle(); },
+  edWeekDel: () => { const L = curLg(), w = mxWeek, xs = edWeekKeys(L); if(!xs.length) return; undoable(`${xs.length} match${xs.length===1?'':'es'} deleted`, [], ()=>{ const ids = new Set(xs.map(x=>x.fx.id)); L.fx = L.fx.filter(f=>!ids.has(f.id)); if(L.wkn) delete L.wkn[wkNk(L, w)]; lgSync(L); }); rerender(); edIdle(); },
+  ntGo: () => { const L = curLg(), n = edAddTeam(L, $('#ntN').value), f = sheetCtx.nt; if(!n) return $('#ntN').focus(); touchMeta(); closeSheet(); f(n); },
+  tmEdT: () => { tmEd = !tmEd; plSel = new Set(); rerender(); }, edPl: el => { const L = curLg(), t = L.teams.find(x=>lgKey(x.name)===el.dataset.k); if(t) plEnsureTeam(t.name, t.color); tmTab = 'players'; tmEd = true; go('team', el.dataset.k); },
+  plNew: () => { const L = curLg(), t = L.teams.find(x=>lgKey(x.name)===viewArg), st = plEnsureTeam(t ? t.name : viewArg, t && t.color); let n = 1; while(st.players[n]) n++; st.players[n] = {name:''}; touchMeta(); rerender(); const i = document.querySelector(`[data-pn="${n}"] [data-pl=name]`); if(i) i.focus(); },
+  plPick: el => { const n = el.dataset.n; plSel.has(n) ? plSel.delete(n) : plSel.add(n); rerender(); }, plAll: () => { const ps = Object.keys((savedTeam(viewArg)||{}).players||{}); plSel = plSel.size===ps.length ? new Set() : new Set(ps); rerender(); },
+  plDrop: () => { const st = savedTeam(viewArg), tk = viewArg, ns = [...plSel], ph = ns.map(n=>phP(tk, n)); undoable(`${ns.length} removed`, [], ()=>{ ns.forEach(n=>{ delete st.players[n]; phSet('p:'+tk+':'+n, null); }); touchMeta(); }, {after:()=>ns.forEach((n,i)=>{ if(ph[i]) phSet('p:'+tk+':'+n, ph[i]); })}); plSel = new Set(); rerender(); },
+  plMove: () => { const L = curLg(); openSheet(`<h3>Move ${plSel.size} to</h3>${L.teams.filter(t=>lgKey(t.name)!==viewArg).map(t=>`<button class="grow" data-act="plMoveTo" data-k="${esc(lgKey(t.name))}">${badge(t.name, t.color, 28)}<span class="gm"><b>${esc(t.name)}</b></span></button>`).join('')}<button class="btn" data-act="closeSheet">Cancel</button>`); },
+  plMoveTo: el => { const L = curLg(), a = viewArg, b = el.dataset.k, t = L.teams.find(x=>lgKey(x.name)===b), A = savedTeam(a), ns = [...plSel], back = []; closeSheet(); plEnsureTeam(t.name, t.color); let ch = 0;
+    undoable(`${ns.length} moved to ${t.name}`, [], ()=>{ const B = savedTeam(b); for(const n of ns){ let m = n; if(B.players[m]){ m = 1; while(B.players[m]) m++; m = String(m); ch++; } B.players[m] = A.players[n]; delete A.players[n]; plPhMv(a, n, b, m); back.push([n, m]); } touchMeta(); }, {after:()=>back.forEach(([n, m])=>plPhMv(b, m, a, n))}); plSel = new Set(); rerender(); if(ch) toast(`${ch} got a new number (it was taken)`); },
+});
+
+/* ===== Import: CSV, Excel, Google Sheets or pasted text. You always see it before it is added. ===== */
+let impD = null;
+const IMPH = {d:/^(date|day|fecha|dia|game ?day)$/, t:/^(time|hora|start|kick ?off|ko)$/, A:/^(home|local|team ?(1|a)|equipo ?(1|a)|home ?team|casa)$/, B:/^(away|visita(nte)?|visitor|team ?(2|b)|equipo ?(2|b)|away ?team|guest|opponent|rival)$/, m:/^(match|game|partido|matchup|juego)$/, f:/^(field|cancha|campo|location|place|venue|lugar|pitch)$/, r:/^(round|week|jornada|ronda|semana|matchday|match ?day)$/, ref:/^(ref|referee|referees|arbitro|refs)$/, note:/^(note|notes|nota|notas|comment|comments)$/, sa:/^(score ?(1|a)|home ?score|goals ?(1|a)|goles ?(1|a)|gol(es)? ?local)$/, sb:/^(score ?(2|b)|away ?score|goals ?(2|b)|goles ?(2|b)|gol(es)? ?visitante)$/, sc:/^(score|result|resultado|marcador)$/, team:/^(team|equipo|club|team ?name)$/, num:/^(#|no|num|number|numero|jersey|shirt|dorsal)$/, name:/^(name|nombre|player|jugador|player ?name|full ?name)$/, first:/^(first ?name|first|nombres)$/, last:/^(last ?name|last|surname|apellido|apellidos)$/, pos:/^(pos|position|posicion)$/, color:/^(color|colour)$/};
+const impN = s => String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[._:]+/g,' ').replace(/\s+/g,' ').trim();
+function csvRows(t){ t = t.replace(/^\ufeff/,''); const l1 = t.split('\n')[0], sep = ['\t',';',','].sort((a,b)=>l1.split(b).length-l1.split(a).length)[0], out = [[]]; let c = '', q = false;
+  for(let i=0;i<t.length;i++){ const x = t[i]; if(q){ if(x==='"'){ if(t[i+1]==='"'){ c += '"'; i++; } else q = false; } else c += x; } else if(x==='"' && !c.trim()) { q = true; c = ''; } else if(x===sep){ out[out.length-1].push(c); c = ''; } else if(x==='\n'){ out[out.length-1].push(c.replace(/\r$/,'')); c = ''; out.push([]); } else c += x; }
+  out[out.length-1].push(c.replace(/\r$/,'')); return out.filter(r=>r.some(x=>x.trim())); }
+/* Excel file without any extra library: unzip it here and read the first sheet that has something */
+async function xlsxRows(buf){ const D = new DataView(buf), U = new Uint8Array(buf), T = new TextDecoder(); let e = U.length-22; while(e>=0 && D.getUint32(e, true)!==0x06054b50) e--; if(e<0) throw new Error('zip');
+  const F = {}; let p = D.getUint32(e+16, true); for(let i=0, n=D.getUint16(e+10, true); i<n; i++){ const nl = D.getUint16(p+28, true); F[T.decode(U.subarray(p+46, p+46+nl))] = {m:D.getUint16(p+10, true), s:D.getUint32(p+20, true), o:D.getUint32(p+42, true)}; p += 46 + nl + D.getUint16(p+30, true) + D.getUint16(p+32, true); }
+  const rd = async n => { const f = F[n]; if(!f) return ''; const a = f.o + 30 + D.getUint16(f.o+26, true) + D.getUint16(f.o+28, true), b = U.subarray(a, a+f.s); return f.m ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : T.decode(b); };
+  const X = async n => { const t = await rd(n); return t ? new DOMParser().parseFromString(t, 'text/xml') : null; }, el = (d, t) => d ? [...d.getElementsByTagNameNS('*', t)] : [];
+  const ss = el(await X('xl/sharedStrings.xml'), 'si').map(s=>el(s, 't').map(t=>t.textContent).join('')), st = await X('xl/styles.xml'), cust = {}; el(st, 'numFmt').forEach(n=>cust[n.getAttribute('numFmtId')] = n.getAttribute('formatCode'));
+  const xf = el(el(st, 'cellXfs')[0], 'xf').map(x=>{ const i = +x.getAttribute('numFmtId'), c = (cust[i]||'').toLowerCase().replace(/"[^"]*"|\[[^\]]*\]/g,''); return i>=14 && i<=17 ? 'd' : i>=18 && i<=21 || i>=45 && i<=47 ? 't' : i===22 ? 'dt' : /[yd]/.test(c) ? (/h/.test(c) ? 'dt' : 'd') : /h|s/.test(c) ? 't' : ''; });
+  const date = v => { const d = new Date(Math.round((Math.floor(v) - 25569)*864e5)); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; }, time = v => { const m = Math.round((v%1)*1440)%1440; return pad(Math.floor(m/60))+':'+pad(m%60); };
+  for(const n of Object.keys(F).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort((a,b)=>a.localeCompare(b, 'en', {numeric:true}))){ const rows = el(await X(n), 'row').map(r=>{ const o = []; for(const c of el(r, 'c')){ const L = (c.getAttribute('r')||'').replace(/\d/g,''); let i = 0; for(const ch of L) i = i*26 + ch.charCodeAt(0)-64; const t = c.getAttribute('t'), v = (el(c, 'v')[0]||{}).textContent; let x = t==='s' ? ss[+v]||'' : t==='inlineStr' ? el(c, 't').map(q=>q.textContent).join('') : v??''; const k = !t || t==='n' ? xf[+c.getAttribute('s')||0] : '';
+        if(k && x!=='') x = k==='d' ? date(+x) : k==='t' ? time(+x) : date(+x)+' '+time(+x); o[L ? i-1 : o.length] = x; } return Array.from(o, x=>x??''); }).filter(r=>r.some(x=>String(x).trim())); if(rows.length) return rows; } return []; }
+const MON = {jan:1,ene:1,feb:2,mar:3,apr:4,abr:4,may:5,jun:6,jul:7,aug:8,ago:8,sep:9,set:9,oct:10,nov:11,dec:12,dic:12};
+function impDate(s, dmy){ s = String(s||'').trim(); let m; if(!s) return ''; if(m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  const Y = (y, mo, d) => { if(y) return y.length===2 ? 2000 + +y : +y; const n = +todayStr().slice(0,4), t = Date.parse(`${n}-${pad(mo)}-${pad(d)}`) - Date.now(); return t < -200*864e5 ? n+1 : t > 200*864e5 ? n-1 : n; };
+  if(m = s.match(/(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2,4}))?/)){ let a = +m[1], b = +m[2]; if(dmy || a>12) [a, b] = [b, a]; return a>=1 && a<=12 && b>=1 && b<=31 ? `${Y(m[3], a, b)}-${pad(a)}-${pad(b)}` : ''; }
+  const w = impN(s); if(m = w.match(/([a-z]{3})[a-z]*\s+(\d{1,2})(?:,?\s+(\d{4}))?/)) if(MON[m[1]]) return `${Y(m[3], MON[m[1]], m[2])}-${pad(MON[m[1]])}-${pad(m[2])}`; if(m = w.match(/(\d{1,2})\s+(?:de\s+)?([a-z]{3})[a-z]*(?:\s+(?:de\s+)?(\d{4}))?/)) if(MON[m[2]]) return `${Y(m[3], MON[m[2]], m[1])}-${pad(MON[m[2]])}-${pad(m[1])}`; return ''; }
+function impTime(s){ const m = String(s||'').match(/(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])?\.?\s*m?/i); if(!m || !(m[2] || m[3])) return ''; let h = +m[1]; const p = (m[3]||'').toLowerCase(); if(p==='p' && h<12) h += 12; if(p==='a' && h===12) h = 0; if(!p && !/^0\d/.test(m[1]) && h>=1 && h<=8) h += 12; return h>23 ? '' : pad(h)+':'+(m[2]||'00'); }
+const impVs = s => String(s||'').split(/\s+(?:vs\.?|v\.?|versus|contra|x)\s+|\s+[-–]\s+/i).map(x=>x.trim()).filter(Boolean);
+/* rows → what will be added */
+function impRead(rows, text){ const L = curLg(), h = rows.slice(0,6).map(r=>{ const o = {}; r.forEach((c,i)=>{ const n = impN(c); for(const k in IMPH) if(IMPH[k].test(n) && !(k in o)){ o[k] = i; break; } }); return o; }); let hi = -1, H = {}; h.forEach((o,i)=>{ if(Object.keys(o).length>Object.keys(H).length){ H = o; hi = i; } });
+  const isM = ('A' in H && 'B' in H) || 'm' in H, isP = !isM && ('name' in H || 'first' in H || 'num' in H), isT = !isM && !isP && 'team' in H, out = {kind:'', items:[], skip:0};
+  if(hi>=0 && (isM || isP || isT)){ const body = rows.slice(hi+1), g = (r, k) => k in H ? String(r[H[k]]??'').trim() : ''; let last = '';
+    if(isM){ out.kind = 'm'; const ds = body.map(r=>g(r,'d')), dmy = ds.some(s=>/^\s*(1[3-9]|2\d|3[01])[-/.]\d{1,2}([-/.]|$)/.test(s)); for(const r of body){ let A = g(r,'A'), B = g(r,'B'); if(!A && !B && 'm' in H) [A, B] = impVs(g(r,'m')); const d = impDate(g(r,'d'), dmy); if(d) last = d; if(!A || !B){ out.skip++; continue; } const s = g(r,'sc').match(/^(\d+)\s*[-–:]\s*(\d+)$/), n = k => g(r,k)==='' ? null : +g(r,k);
+        out.items.push({A, B, d:d || ('d' in H ? last : ''), t:impTime(g(r,'t') || (/\d{4}-\d\d-\d\d \d\d:/.test(g(r,'d')) ? g(r,'d').slice(11) : '')), f:g(r,'f').slice(0,30), r:+(g(r,'r').match(/\d+/)||[0])[0], ref:g(r,'ref').slice(0,60), note:g(r,'note').slice(0,80), sa:s ? +s[1] : n('sa'), sb:s ? +s[2] : n('sb')}); } }
+    else if(isP){ out.kind = 'p'; for(const r of body){ const tm = g(r,'team') || last; if(g(r,'team')) last = tm; const nm = g(r,'name') || [g(r,'first'), g(r,'last')].filter(Boolean).join(' '), num = g(r,'num').replace(/^#/,'').replace(/\.0$/,''); if(!nm && !num){ out.skip++; continue; } out.items.push({team:tm, num, name:nm.slice(0,40), pos:g(r,'pos').slice(0,30)}); } }
+    else { out.kind = 't'; for(const r of body){ const n = g(r,'team'); if(!n){ out.skip++; continue; } out.items.push({team:n, color:/^#[0-9a-f]{6}$/i.test(g(r,'color')) ? g(r,'color') : ''}); } } }
+  else { const tx = text || rows.map(r=>r.join(' ')).join('\n'), fx = parseSchedule(tx, nextGameDay()); if(fx.length){ out.kind = 'm'; out.items = fx.map(f=>({A:f.A, B:f.B, d:f.date, t:f.time, f:'', r:0, ref:'', note:'', sa:null, sb:null})); out.skip = tx.split('\n').filter(l=>l.trim()).length - fx.length; }
+    else { const ps = tx.split('\n').map(l=>l.trim().match(/^#?(\d{1,3})[\s.,:;\-–\t]+(.+)$/)).filter(Boolean); if(ps.length){ out.kind = 'p'; out.items = ps.map(m=>({team:'', num:m[1], name:m[2].trim().slice(0,40), pos:''})); } else { const ns = tx.split('\n').map(l=>l.trim()).filter(l=>l && l.length<=40); if(ns.length>1){ out.kind = 't'; out.items = ns.map(n=>({team:n, color:''})); } } } }
+  if(!L) return out; out.map = {}; const T = L.teams.map(t=>t.name), key = s => impN(s).replace(/\b(fc|sc|cf|club|the|deportivo|cd)\b/g,'').replace(/[^a-z0-9]/g,''); for(const n of new Set(out.items.flatMap(x=>x.team!==undefined ? [x.team] : [x.A, x.B]))) if(n){ const ex = T.find(t=>lgKey(t)===lgKey(n)) || T.find(t=>key(t) && key(t)===key(n)); out.map[n] = ex || NEW; }
+  out.one = view==='team' ? viewArg : ''; return out; }
+const impOld = (L, x) => { const m = n => { const v = impD.map[n]; return lgKey(!v || v===NEW ? n : v); }; return L.fx.find(f=>lgKey(f.A)===m(x.A) && lgKey(f.B)===m(x.B) && ((f.d||'')===(x.d||'') || (x.r && f.r===x.r))); };
+function impShow(){ const D = impD, L = curLg(), n = D.items.length, news = Object.entries(D.map).filter(([,v])=>v===NEW).map(([k])=>k), lab = {m:'match', p:'player', t:'team'}[D.kind], up = D.kind==='m' ? D.items.filter(x=>impOld(L, x)).length : 0, pl = k => `${k} ${lab}${k===1?'':lab==='match'?'es':'s'}`;
+  if(!n) return openSheet(`<h3>Nothing found</h3><p style="margin:0">The first row should have names like <b>Date, Time, Home, Away, Field</b> for matches, or <b>Team, Number, Name</b> for players.</p><button class="btn pri" data-act="imp">Try again</button>`);
+  const noD = D.kind==='m' ? D.items.filter(x=>!x.d).length : 0, needT = D.kind==='p' && !D.one && D.items.some(x=>!x.team);
+  openSheet(`<h3>${pl(n)}</h3><p style="margin:0">${[n-up ? `${n-up} new` : '', up ? `${up} updated` : '', D.skip ? `⚠ ${D.skip} row${D.skip===1?'':'s'} skipped` : '', noD ? `⚠ ${noD} without a day` : ''].filter(Boolean).join(' · ')}</p>
+    ${news.length ? `<div class="f">New team${news.length===1?'':'s'} · same as one you have?${news.map(k=>`<div class="impm"><b>${esc(k)}</b><select data-im="${esc(k)}"><option value="${NEW}">+ Add as new</option>${L.teams.map(t=>`<option>${esc(t.name)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
+    ${needT ? `<label class="f">Players without a team go to<select id="impT">${L.teams.map(t=>`<option value="${esc(lgKey(t.name))}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}
+    <div class="impl">${D.items.slice(0,200).map((x,i)=>`<div class="impr"><span>${D.kind==='m' ? `<b>${esc(x.A)}${x.sa!=null && x.sb!=null ? ` ${x.sa}–${x.sb} ` : ' vs '}${esc(x.B)}</b><small>${[x.d ? mdy(dateObj(x.d), {weekday:'short', month:'short', day:'numeric'}) : 'No day', x.t ? fmt12(x.t) : '', x.f, x.r ? 'Round '+x.r : '', x.ref].filter(Boolean).map(esc).join(' · ')}</small>` : D.kind==='p' ? `<b>${esc(numLabel(x.num||'?'))} ${esc(x.name)}</b><small>${[x.team || (D.one ? (savedTeam(D.one)||{name:D.one}).name : ''), x.pos].filter(Boolean).map(esc).join(' · ')}</small>` : `<b>${esc(x.team)}</b>`}</span><button class="ex" data-act="impX" data-i="${i}" aria-label="Leave out">✕</button></div>`).join('')}</div>
+    <div class="row2 impf"><button class="btn" data-act="imp">Back</button><button class="btn pri" data-act="impGo">Add ${pl(n)}</button></div>`); }
+document.addEventListener('change', async e=>{ const el = e.target; if(el.dataset && el.dataset.im!==undefined && impD){ impD.map[el.dataset.im] = el.value; return; }
+  if(el.id!=='impF') return; const f = el.files && el.files[0]; if(!f) return; try{ const b = await f.arrayBuffer(), z = new Uint8Array(b, 0, 2); if(z[0]===0x50 && z[1]===0x4b) impD = impRead(await xlsxRows(b)); else if(z[0]===0xd0) return toast('Old .xls file · save it as .xlsx or CSV first'); else { const t = new TextDecoder().decode(b); impD = impRead(csvRows(t), t); } impShow(); }catch(x){ toast('Could not read that file'); } });
+Object.assign(ACT, {
+  imp: () => { if(!curLg()) return toast('Make a league first'); impD = null; openSheet(`<h3>Import</h3><p class="mute" style="margin:0">Matches, teams or players. You see it before it is added.</p><label class="btn big pri" style="cursor:pointer">📄 CSV or Excel file<input type="file" id="impF" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+    <label class="f">Google Sheets link<div class="row2" style="grid-template-columns:1fr auto"><input type="url" id="impU" placeholder="https://docs.google.com/spreadsheets/…"><button class="btn" data-act="impLink">Open</button></div></label>
+    <label class="f">Or paste rows<textarea id="impP" rows="5" placeholder="Date, Time, Home, Away, Field&#10;12/27, 3:00 PM, Lions, Eagles, Field 1"></textarea></label><button class="btn" data-act="impPaste">Preview</button><button class="btn" data-act="impEx">⬇ Example file</button>`); },
+  impPaste: () => { const t = $('#impP').value; if(!t.trim()) return $('#impP').focus(); impD = impRead(csvRows(t), t); impShow(); },
+  impLink: async () => { const u = $('#impU').value.trim(), id = (u.match(/\/d\/(e\/)?([\w-]+)/)||[])[2], gid = (u.match(/[#&?]gid=(\d+)/)||[])[1]; if(!id) return toast('Paste a Google Sheets link first'); try{ const r = await fetch(u.includes('/d/e/') ? `https://docs.google.com/spreadsheets/d/e/${id}/pub?output=csv` : `https://docs.google.com/spreadsheets/d/${id}/export?format=csv${gid ? '&gid='+gid : ''}`); if(!r.ok) throw 0; const t = await r.text(); if(/^\s*</.test(t)) throw 0; impD = impRead(csvRows(t), t); impShow(); }catch(e){ openSheet(`<h3>That sheet is private</h3><p style="margin:0">In Google Sheets: <b>Share → Anyone with the link</b>, then try again. Or copy the rows and paste them.</p><button class="btn pri" data-act="imp">Back</button>`); } },
+  impEx: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['Date,Time,Home,Away,Field,Round,Referee,Note\n2027-01-03,3:00 PM,Lions,Eagles,Field 1,6,Rodrigo,\n2027-01-03,5:00 PM,Tigers,Sharks,Field 1,6,,\n'], {type:'text/csv'})); a.download = 'matches-example.csv'; a.click(); },
+  impX: el => { impD.items.splice(+el.dataset.i, 1); const s = $('.impl') && $('.impl').scrollTop; impShow(); if($('.impl')) $('.impl').scrollTop = s; },
+  impGo: () => { const D = impD, L = curLg(), n = D.items.length, dt = $('#impT') ? $('#impT').value : D.one; closeSheet(); let day = '', ups = 0;
+    undoable(`${n} imported`, [], ()=>{ const nm = k => { const v = D.map[k]; return edAddTeam(L, !v || v===NEW ? k : v); };
+      if(D.kind==='m') for(const x of D.items){ const o = impOld(L, x); if(o){ ups++; const g = lgGame(o); for(const k of ['d','t','f','r','ref','note']) if(x[k]) o[k] = x[k]; if(!g && x.sa!=null && x.sb!=null){ o.sa = x.sa; o.sb = x.sb; } } else { const y = {...x}; if(!y.ref) delete y.ref; if(!y.note) delete y.note; if(!y.f) y.f = (L.c.fields||[])[0]||''; edPut(L, {...y, A:nm(x.A), B:nm(x.B)}); } if(x.d && (!day || x.d<day) && x.d>=todayStr()) day = x.d; }
+      else if(D.kind==='t') D.items.forEach(x=>{ const v = nm(x.team), t = L.teams.find(q=>q.name===v); if(x.color && t) t.color = x.color; });
+      else for(const x of D.items){ const tn = x.team ? nm(x.team) : '', tk = tn ? lgKey(tn) : dt, lt = L.teams.find(t=>lgKey(t.name)===tk); if(!lt) continue; const st = plEnsureTeam(lt.name, lt.color); let k = x.num; if(!k){ const e = Object.keys(st.players).find(q=>impN(st.players[q].name)===impN(x.name)); if(e) k = e; else { k = 1; while(st.players[k]) k++; } } st.players[k] = {...(st.players[k]||{}), name:x.name || (st.players[k]||{}).name || '', ...(x.pos ? {pos:x.pos} : {})}; }
+      lgSync(L); }); impD = null; if(D.kind==='m'){ gwMemo = null; if(day) mxWeek = mxK(L, day); mxMode = 'wk'; go('matchups'); } else if(view!=='team') { ltTab = 'teams'; go('lteams'); } else rerender(); liveIdle(true); },
+});
+
+/* ===== v63: Fans see your same screens, look only =====
+   Your phone puts a clean copy online (pub/CODE). It is built from a list of allowed fields: no phones, no notes, no card reasons, no ref names, no crew, no signatures.
+   Fans' phones never write: the page has no edit buttons, unknown buttons are ignored, and the database only lets the owner write. */
+const fanCfg = () => S.settings.fan || null;
+const fanLink = () => { const f = fanCfg(); return f ? location.href.split('#')[0].split('?')[0] + '#fan=' + f.code : ''; };
+const pickK = (o, ks) => { const r = {}; for(const k of ks) if(o && o[k]!==undefined && o[k]!==null) r[k] = o[k]; return r; };
+function fanCopy(){
+  const Ls = (S.leagues||[]).filter(L=>!L.arch), G = {}, ids = new Set(Ls.map(L=>L.id));
+  const pl = ps => { const o = {}; for(const n in ps||{}) o[n] = pickK(ps[n], ['name','nick','pos','cap']); return o; };
+  const games = S.games.filter(g=>['final','live'].includes(g.status) && !g.pensOnly && g.live!==false && !g.preview).map(g=>{ G[g.id] = 1; const o = pickK(g, ['id','date','sched','kickoff','endedAt','status','halfStart','names','colors','ko','plus','fixtureId']);
+    o.segs = (g.segs||[]).map(s=>pickK(s, ['k','half','len','endsHalf','ht','actual','label'])); o.clock = pickK(g.clock, ['i','start','paused','pauseAt','add']); o.cfg = pickK(g.cfg, ['halfLen','breakAt','breakLen','htLen']); o.hidden = {A:[], B:[]};
+    if(g.tm) o.tm = {A:{...pickK(g.tm.A, ['name','color']), players:pl((g.tm.A||{}).players)}, B:{...pickK(g.tm.B, ['name','color']), players:pl((g.tm.B||{}).players)}};
+    if(g.forfeit) o.forfeit = pickK(g.forfeit, ['winner']); if(g.pens) o.pens = {first:g.pens.first||null, kicks:(g.pens.kicks||[]).map(k=>pickK(k, ['side','scored','num']))};
+    o.events = (g.events||[]).filter(e=>['goal','yellow','red','sub'].includes(e.type)).map(e=>pickK(e, ['id','type','side','num','min','n','half','at','og','pk','grp','ban'])); return o; });
+  const leagues = Ls.map(L=>{ const o = pickK(L, ['id','name','baseThru','gw','wkn','ann','rules','rulesUrl','cf']); o.teams = L.teams.map(t=>pickK(t, ['name','color'])); o.c = {...L.c}; delete o.c.prefs;
+    o.fx = L.fx.map(f=>{ const x = pickK(f, ['id','sid','r','d','t','f','A','B','sa','sb','pw','note','chg','po']), sc = (S.schedule||[]).find(q=>q.id===f.sid); if(sc && sc.gameId && !G[sc.gameId]){ const r = lgResult(f); if(r && !r.live){ x.sa = r.a; x.sb = r.b; x.pw = r.pw||''; } } if(x.sa===undefined) x.sa = null; if(x.sb===undefined) x.sb = null; return x; }); return o; });
+  const names = new Set(Ls.flatMap(L=>L.teams.map(t=>lgKey(t.name))));
+  return {v:1, liveId:S.liveId && G[S.liveId] ? S.liveId : null, lg:curLgId(), leagues, games,
+    schedule:(S.schedule||[]).filter(f=>f.lg && ids.has(f.lg)).map(f=>{ const o = pickK(f, ['id','lg','date','time','A','B','gameId']); if(o.gameId && !G[o.gameId]) delete o.gameId; return o; }),
+    teams:S.teams.filter(t=>names.has(lgKey(t.name))).map(t=>({...pickK(t, ['id','name','color']), players:pl(t.players)})), set:pickK(S.settings, ['halfLen','breakAt','breakLen','htLen','win','draw','loss','yellowLimit','subLimit'])}; }
+const fanSt = {t:0, last:'', st:'', at:0, busy:false};
+function fanSoon(){ if(FANC || !fanCfg() || !fanCfg().on) return; clearTimeout(fanSt.t); fanSt.t = setTimeout(fanPush, liveGame() ? 1200 : 3000); }
+async function fanPush(){ const F = fanCfg(); if(FANC || !F || !F.on || !fb.db || !fbOwner()) return; if(fanSt.busy){ fanSt.again = 1; return; } fanSt.busy = true; fanSt.again = 0;
+  try{ const j = JSON.stringify(fanCopy()); if(j!==fanSt.last){ const z = await gzipB64(j); if(z.length>1000000) throw {code:'too-big'}; await fb.db.collection('pub').doc(F.code).set({v:1, at:Date.now(), z}); fanSt.last = j; fanSt.at = Date.now(); } fanSt.st = 'ok'; }
+  catch(e){ fanSt.st = e.code==='too-big' ? 'big' : e.code==='permission-denied' ? 'no' : 'wait'; clearTimeout(fanSt.t); fanSt.t = setTimeout(fanPush, 30000); }
+  fanSt.busy = false; if(fanSt.again) fanSoon(); document.querySelectorAll('[data-fst]').forEach(e=>e.textContent = fanStTx()); }
+const fanStTx = () => ({ok:`Fans are up to date ✓${fanSt.at ? ' ' + fmtTOD(fanSt.at) : ''}`, wait:'Waiting for signal', no:'⚠ Sign in with the owner account', big:'⚠ Too much data for the fans page'})[fanSt.st] || (fb.user ? 'Getting ready…' : 'Sign in to turn it on');
+const qrOf = u => { try{ const q = qrcode(0, 'M'); q.addData(u); q.make(); return q.createSvgTag({cellSize:4, margin:2, scalable:true}); }catch(e){ return ''; } };
+function fanSheetQR(){ const l = fanLink(); openSheet(`<h3>Fans page</h3><div style="background:#fff;border-radius:14px;padding:10px;max-width:260px;width:100%;margin:0 auto">${qrOf(l)}</div><p class="sync" data-fst style="margin:0">${esc(fanStTx())}</p><div class="row2"><button class="btn pri" data-act="fanShare">Share link</button><button class="btn" data-act="fanSee">👀 See it</button></div><button class="btn" data-act="fanOff">Turn off</button><button class="btn" data-act="closeSheet">Close</button>`); }
+Object.assign(ACT, {
+  fanOpen: async () => { if(fanCfg() && fanCfg().on) return fanSheetQR(); if(!await coachReady()) return; S.settings.fan = {on:1, code:(fanCfg()||{}).code || coachCode()}; touchMeta(); fanSt.last = ''; fanSheetQR(); fanPush(); rerender(); },
+  fanOff: () => { S.settings.fan.on = 0; touchMeta(); closeSheet(); rerender(); if(fb.db && fbOwner()) fb.db.collection('pub').doc(S.settings.fan.code).delete().catch(()=>{}); toast('Fans page is off'); },
+  fanShare: () => { const u = fanLink(); if(navigator.share) navigator.share({title:'Live scores', url:u}).catch(()=>{}); else copyText(u); }, fanSee: () => window.open(fanLink(), '_blank'),
+});
+/* ---------- on the fan's phone ---------- */
+const FANOK = new Set('go navBack closeSheet lgPick lgPickSet mxMode mxWk mxWkGo mxWkPick mxWkSet mxWkSel mxOpen itTap openGame openLive ltTab ltGo lgTeam tmTab plOpen histO histF stdMode spLeague spGo barGo tmCmp rulesOpen fanLang fanLook fanRep'.split(' ')), FANV = new Set(['home','standings','matchups','lteams','team','history','more','report','susp','scorers']);
+function fanClean(root){ if(!root || root.nodeType!==1) return; const bad = [...root.querySelectorAll('[data-act]')]; if(root.matches('[data-act]')) bad.push(root);
+  for(const e of bad) if(!FANOK.has(e.dataset.act) || (e.dataset.act==='go' && !FANV.has(e.dataset.v))) e.remove();
+  if(root.matches('.coh,[data-sync],label.ph')) return root.remove();
+  root.querySelectorAll('input:not([data-cmp]),textarea,select:not([data-cmp]),label.ph,.coh,.itgo,[data-sync],[data-syncwarn],.dots').forEach(e=>e.remove());
+  root.querySelectorAll('.row2,.flx,.edwb,.bar').forEach(e=>{ if(!e.children.length) e.remove(); }); }
+function fanClock(g){ const i = info(g); if(!i) return ''; if(i.seg.k==='break') return i.seg.ht ? 'Halftime' : 'Water break'; const H = g.cfg.halfLen*60, t = (i.half-1)*H + Math.max(0, i.played - (i.half-1)*H); return `${Math.floor(t/60)}:${pad(Math.floor(t%60))}${i.paused ? ' ⏸' : ''}`; }
+function renderFanGame(){ const g = gameById(viewArg), v = $('#v-report'); if(!g){ go('home'); return; } const A = teamOf(g,'A'), B = teamOf(g,'B'), [a,b] = score(g), lv = g.status==='live', ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
+  const ev = g.events.filter(e=>['goal','yellow','red'].includes(e.type) && !foldY(g, e)).sort((x,y)=>(x.half-y.half) || (x.at-y.at)), side = e => e.type==='goal' && e.og ? other(e.side) : e.side, f = g.fixtureId && (S.leagues||[]).flatMap(L=>L.fx).find(x=>x.sid===g.fixtureId);
+  v.innerHTML = `<div class="bar"><button class="btn sm" data-act="navBack">← Back</button></div>
+    <section class="card fgh"><div class="fgt"><span style="background:${A.color};color:${textOn(A.color)}">${esc(A.name)}</span><span style="background:${B.color};color:${textOn(B.color)}">${esc(B.name)}</span></div><div class="fgs">${a}<i>–</i>${b}</div>
+      <div class="center">${lv ? `<span class="tag live">Live</span> <b data-fck="${esc(g.id)}">${esc(fanClock(g))}</b> <span class="mute">${(info(g)||{}).half===2 ? '2nd half' : '1st half'}</span>` : `<b>${g.forfeit ? 'Forfeit' : 'Final'}</b>${ps ? ` · ${ps.goals.A}–${ps.goals.B} on penalties` : ''}`}</div>
+      <div class="center mute" style="font-size:14px">${[mdy(dateObj(g.date), {weekday:'short', month:'short', day:'numeric'}), f && f.f].filter(Boolean).map(esc).join(' · ')}</div></section>
+    ${ev.length ? `<section class="card"><h2>Goals and cards</h2><div>${ev.map(e=>{ const s = side(e), nm = e.num ? playerName(g, e.side, e.num) : ''; return `<div class="fge ${s}"><b>${esc(String(e.min||''))}</b><span>${e.type==='goal' ? '⚽' : e.type==='red' ? '🟥' : '🟨'} ${esc(e.num ? numLabel(e.num) : '')} ${esc(nm)}${e.og ? ' <small>own goal</small>' : ''}${e.pk ? ' <small>penalty</small>' : ''}</span></div>`; }).join('')}</div></section>` : `<p class="mute center">${lv ? 'No goals or cards yet.' : 'No goals or cards.'}</p>`}
+    <div class="row2"><button class="btn" data-act="lgTeam" data-k="${esc(teamKey(g,'A'))}">${esc(A.name)}</button><button class="btn" data-act="lgTeam" data-k="${esc(teamKey(g,'B'))}">${esc(B.name)}</button></div>`; }
+function renderFanMore(){ const L = curLg(), t = (i, n, a, k='') => `<button class="tile" data-act="${a}" ${k}><i>${i}</i>${n}</button>`;
+  $('#v-more').innerHTML = `<h1>More</h1><section class="card"><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">${t('📁','Old games','go','data-v="history"')}${t('⚽','Players','ltGo','data-v="players"')}${t('⛔','Suspended','ltGo','data-v="susp"')}${t('⚖️','Compare','ltGo','data-v="cmp"')}${t('🏆','Change league','lgPick')}${L && (L.rules || L.rulesUrl) ? t('📜','Rules','rulesOpen',`data-id="${L.id}"`) : ''}</div></section>
+    <section class="card"><h2>Look</h2><div class="row2"><button class="btn" data-act="fanLang">${ui().lang==='es' ? 'English' : 'Español'}</button><button class="btn" data-act="fanLook">${ui().theme==='light' ? '🌙 Dark' : '☀️ Light'}</button></div></section>`; }
+function fanMatch(it){ if(!it) return; const L = it.L, fx = it.fx || {}, r = it.r; if(r && r.g) return go('report', r.g.id);
+  openSheet(`<h3>${esc(it.A)} ${r ? `${it.a}–${it.b}` : '<span class="mute">vs</span>'} ${esc(it.B)}</h3><p style="margin:0">${[it.d ? mdy(dateObj(it.d), {weekday:'long', month:'short', day:'numeric'}) : 'Day not set', it.t ? fmt12(it.t) : '', it.f].filter(Boolean).map(esc).join(' · ')}</p>${fx.note ? `<p style="margin:0">📝 ${esc(fx.note)}</p>` : ''}
+    ${L && L.teams.some(t=>lgKey(t.name)===lgKey(it.A)) ? `<div class="row2"><button class="btn" data-act="lgTeam" data-k="${esc(lgKey(it.A))}">${esc(it.A)}</button><button class="btn" data-act="lgTeam" data-k="${esc(lgKey(it.B))}">${esc(it.B)}</button></div>` : ''}<button class="btn" data-act="closeSheet">Close</button>`); }
+async function fanStart(){ document.body.classList.add('fan'); document.title = 'Live scores';
+  const F0 = ACT.openGame; Object.assign(ACT, { openLive:()=>{ const g = liveGame(); if(g) go('report', g.id); }, openGame:el=>go('report', el.dataset.id), itTap:el=>{ const it = itGet(el.dataset.k); if(it && it.kd==='g') return go('report', it.g.id); fanMatch(it); }, mxOpen:el=>fanMatch(itGet(el.dataset.k || `${el.dataset.po ? 'p' : 'f'}|${curLgId()}|${el.dataset.id}`)),
+    fanLang:()=>{ ui().lang = ui().lang==='es' ? 'en' : 'es'; saveLocal(); applyUI(); rerender(); }, fanLook:()=>{ ui().theme = ui().theme==='light' ? 'dark' : 'light'; saveLocal(); applyUI(); rerender(); } });
+  for(const k in ACT) if(!FANOK.has(k)) delete ACT[k];   // nothing else exists on a fan's phone
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(fanClean))).observe(document.body, {childList:true, subtree:true}); fanClean($('#app')); fanClean($('#sheet'));
+  setInterval(()=>document.querySelectorAll('[data-fck]').forEach(e=>{ const g = gameById(e.dataset.fck); if(g) e.textContent = fanClock(g); }), 1000);
+  const none = tx => { if(!S.leagues || !S.leagues.length) $('#v-home').innerHTML = `<div style="padding:60px 0;text-align:center"><div style="font-size:44px">⚽</div><h1>${tx}</h1></div>`; }; none('Loading…');
+  try{ const b = `https://www.gstatic.com/firebasejs/${FBV}/`; if(!window.firebase) await fbScript(b+'firebase-app-compat.js'); await fbScript(b+'firebase-firestore-compat.js'); const app = firebase.apps.find(a=>a.name==='fan') || firebase.initializeApp(FB_CFG, 'fan');
+    app.firestore().collection('pub').doc(FANC).onSnapshot(async s=>{ if(!s.exists) return none('This page is off right now'); try{ fanApply(JSON.parse(await gunzipB64(s.data().z))); }catch(e){ console.error(e); } }, ()=>none('No internet · it will try again')); }
+  catch(e){ none('No internet · it will try again'); setTimeout(()=>location.reload(), 20000); } }
+async function gunzipB64(z){ const b = Uint8Array.from(atob(z.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+function fanApply(d){ if(!d || d.v!==1) return; const u = ui(), lg = S.settings.lastLeague, n = defaultState(), first = !(S.leagues||[]).length; S = {...n, teams:d.teams||[], games:d.games||[], schedule:d.schedule||[], leagues:d.leagues||[], liveId:d.liveId||null, settings:{...DEF, ...(d.set||{}), ui:u, lastLeague:(d.leagues||[]).some(L=>L.id===lg) ? lg : d.lg}};
+  saveLocal(); gwMemo = null; if(first){ go('home'); return; } const y = window.scrollY; if($('#sheet').hidden){ rerender(); window.scrollTo(0, y); } }
+window.addEventListener('hashchange', ()=>{ if(((location.hash.match(/^#fan=([a-z0-9]{8,40})/)||[])[1]||'')!==FANC) location.reload(); });
+
+window.__fanRdy = 1;
+Object.assign(ES, {"✏️ Edit": "✏️ Editar", "✏️ Edit matches": "✏️ Editar partidos", "👀 Fans page": "👀 Página del público", "QR and link": "QR y link", "Goals and cards": "Goles y tarjetas", "Change league": "Cambiar liga", "Look": "Diseño", "Rules": "Reglas", "Compare": "Comparar", "Final": "Final", "Halftime": "Descanso", "No goals or cards yet.": "Sin goles ni tarjetas todavía.", "No goals or cards.": "Sin goles ni tarjetas.", "own goal": "autogol", "penalty": "penal", "Loading…": "Cargando…", "This page is off right now": "Esta página está apagada", "✓ Done": "✓ Listo", "+ Match": "+ Partido", "+ Week": "+ Semana", "⧉ Copy": "⧉ Copiar", "🗑 Week": "🗑 Semana", "⬆ Import": "⬆ Importar", "Import": "Importar", "More ▾": "Más ▾", "Less ▴": "Menos ▴", "Referee": "Árbitro", "Field": "Cancha", "Round": "Jornada", "Day": "Día", "Score": "Marcador", "Note": "Nota", "Name": "Nombre", "New team": "Equipo nuevo", "+ New team…": "+ Equipo nuevo…", "✏️ Edit players": "✏️ Editar jugadores", "+ Player": "+ Jugador", "☑ All": "☑ Todos", "Pos": "Pos", "⬆ Import teams and players": "⬆ Importar equipos y jugadores", "📄 CSV or Excel file": "📄 Archivo CSV o Excel", "Google Sheets link": "Link de Google Sheets", "Or paste rows": "O pega filas", "Preview": "Ver antes", "⬇ Example file": "⬇ Archivo de ejemplo", "Matches, teams or players. You see it before it is added.": "Partidos, equipos o jugadores. Lo ves antes de agregarlo.", "Nothing found": "No se encontró nada", "Try again": "Intentar otra vez", "Fans see it": "El público la ve", "+ Add as new": "+ Agregar nuevo", "Move all": "Mover todos"});
 Object.assign(ES, {'📅 Games':'📅 Partidos','🏅 Points':'🏅 Puntos','⚖️ Same points':'⚖️ Mismos puntos','📊 Table columns':'📊 Columnas','⏱ Game length':'⏱ Duración','🗂 League':'🗂 Liga','FIFA order':'Orden FIFA','Use FIFA order':'Usar orden FIFA','Standard':'Estándar','Use standard':'Usar estándar','Times':'Horas','Fields':'Canchas','Teams play each other':'Los equipos juegan','Once':'Una vez','Twice':'Dos veces','Draws go to penalties':'Empate va a penales','Pens win':'Gana penales','Pens loss':'Pierde penales','Counts as':'Cuenta como','Half':'Tiempo','Water at':'Agua al','Water':'Agua','🆕 Next season':'🆕 Próxima temporada','📦 End season':'📦 Terminar temporada','↩ Restore season':'↩ Restaurar temporada','🗑 Delete league':'🗑 Borrar liga','Saves by itself ✓':'Se guarda solo ✓','⇄ Change':'⇄ Cambiar','+ Match':'+ Partido','✏️ Scores':'✏️ Marcadores','📢 Announce':'📢 Anunciar','🧠 Schedule':'🧠 Calendario','Send report':'Enviar reporte','Copy':'Copiar','📺 Fans live':'📺 En vivo','Turn on':'Activar','Knockout ›':'Eliminatorias ›','👕 Rosters':'👕 Plantillas','🎨 Show':'🎨 Mostrar','Per game':'Por partido','Against':'En contra','Difference':'Diferencia','Form':'Racha','Next':'Próximo','⚽ Scorers':'⚽ Goleadores','No coach':'Sin entrenador','+ Coach':'+ Entrenador','+ Player':'+ Jugador','Paste list':'Pegar lista','Phone':'Teléfono','🔒 Only you see the phone.':'🔒 Solo tú ves el teléfono.','⋯ Edit':'⋯ Editar','Next game':'Próximo partido','Top scorers':'Goleadores','⚽ Top scorers':'⚽ Goleadores','Full table ›':'Tabla completa ›','All players ›':'Todos los jugadores ›',"⛔ Can't play today":'⛔ No pueden jugar hoy','🎨 Customize':'🎨 Personalizar','Customize':'Personalizar','☑ Pick':'☑ Elegir','Done':'Listo','Compare':'Comparar','Suspended':'Suspendidos','Old games':'Partidos anteriores','Records':'Registros','Quick scores':'Marcadores rápidos','Paste schedule':'Pegar calendario','Tournament':'Torneo','New game':'Nuevo partido','Move':'Mover','Tomorrow':'Mañana','🗑 Delete':'🗑 Borrar','🗑 Remove':'🗑 Quitar','⇄ Swap sides':'⇄ Cambiar lados','▶ Ref this game':'▶ Arbitrar este partido','▶ Ref':'▶ Arbitrar','UNDO':'DESHACER','Tell fans':'Avisar','Head-to-head':'Entre ellos','Position':'Puesto','Wins':'Ganados','Clean sheets':'Vallas invictas','← Back':'← Atrás','+ Add':'+ Añadir','👕 Rosters':'👕 Todas las plantillas','🎨 Show':'🎨 Qué mostrar','✏️ Edit':'✏️ Editar','Type the score':'Escribir marcador'});
 function barEditHTML(){ const b = barItems(), open = lsGet('rml.open') || 'last';
   return `<h3>Arrange the bar</h3>
@@ -4807,7 +5053,7 @@ Object.assign(ACT, {
   lgPickSet: el => { S.settings.lastLeague = el.dataset.id; stdLg = el.dataset.id; mxWeek = null; mxMode = null; touchMeta(); closeSheet(); rerender(); liveIdle(true); toast(lgById(el.dataset.id).name); },
   lgPickManage: () => { closeSheet(); go('leagues'); },
   lgOpenTab: el => { lgTab = el.dataset.k; lgPlan = null; if(el.dataset.by) lgSchedBy = el.dataset.by; closeSheet(); go('league', curLgId()); },
-  mxMode: el => { mxMode = el.dataset.k; renderMatchups(); renderBnav(); },
+  mxMode: el => { mxEd = false; mxMode = el.dataset.k; renderMatchups(); renderBnav(); },
   mxWk: el => { const L = lgById(curLgId()); if(!L) return; const items = mxItems(L), keys = [...new Set(items.filter(x=>x.d).map(x=>mxK(L, x.d)))].sort(); if(items.some(x=>!x.d)) keys.push('none');
     const i = keys.indexOf(mxWeek) + +el.dataset.d; if(i>=0 && i<keys.length){ mxWeek = keys[i]; renderMatchups(); } },
   mxWkGo: el => { mxWeek = el.dataset.k; renderMatchups(); },
@@ -5295,7 +5541,7 @@ navInit();
 try{ if(localStorage.getItem('rml-fb')) setTimeout(fbInit, 1500); }catch(e){}
 const staleLive = (()=>{ try{ const g = liveGame(); if(!g || !g.clock) return false; const c = g.clock, last = c.pauseAt || c.start || 0; return last && Date.now()-last > 6*3600e3; }catch(e){ return false; } })();
 try{
-if(liveGame() && !staleLive) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go(startTab());
+if(FANC){ go('home'); fanStart(); } else if(liveGame() && !staleLive) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go(startTab());
 if(staleLive) setTimeout(()=>toast('Old unfinished game · More → All games'), 900);
 }catch(e){ bootFail(e); }
 /* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
