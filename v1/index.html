@@ -501,6 +501,10 @@ body:not(.has-bnav) .fbar{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .coh{display:flex;align-items:center;gap:8px}.coh .gm{flex:1;min-width:0}.coh a.btn{text-decoration:none;padding:11px 14px}
 .rgo{flex:none;width:46px;border:0;border-radius:12px;background:var(--goal);color:#04130a;font-size:18px;font-weight:900}
 body.has-bnav .pill button,body.has-bnav .btn.sm,#sheet .pill button,#sheet .btn.sm{min-height:42px}
+.moh{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--fg);padding:6px 0;font-size:18px;min-height:44px}
+#v-history .card{gap:0;padding:4px 10px}.itl{display:flex;gap:4px;align-items:center}.itl.nd{border-top:1px solid var(--line)}.itl .dd{flex:none;width:52px;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}.itb{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);gap:8px;align-items:center;background:none;border:0;color:var(--fg);min-height:44px;padding:0;text-align:left;font-size:15px}.itb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}.itb .r{text-align:right}.itb .w{color:var(--fg);font-weight:800}.itb b{font:800 20px var(--f-num);text-align:center}.itb b.pn{color:var(--yel)}.itl .dots{border:0;background:none;width:40px}
+.card.lse{display:block;padding:4px 12px}.lse[open]{padding-bottom:12px}.lse>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;list-style:none;cursor:pointer;min-height:44px;font-weight:800;font-size:17px}.lse>summary::-webkit-details-marker{display:none}.lse>summary span{font-weight:600;font-size:14px;color:var(--mute);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lse[open]>summary{margin-bottom:8px}.lse .in{display:flex;flex-direction:column;gap:10px}
+.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.r4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.r3 input,.r4 input{text-align:center;font:800 20px var(--f-num)}
 .cmpr{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);text-align:center}.cmpr b{font:800 20px var(--f-num)}.cmpr .hi{color:var(--goal)}.cmpr span{font-size:12px;color:var(--mute);font-weight:700}
 .lteam .rk{min-width:20px;font-weight:800;color:var(--mute);text-align:center} .frm{margin-left:4px;vertical-align:1px}
 
@@ -638,7 +642,7 @@ function saveWarn(){ let b = document.getElementById('saveWarn'); document.body.
     : `<b>Phone storage is full. New changes are NOT being saved.</b> <button data-act="copyBackup">Copy backup</button><button data-act="storeSheet">Free up space</button>`; }
 const lsSize = k => { try{ return (localStorage.getItem(k)||'').length; }catch(e){ return 0; } };
 function storeSheet(){ const kb = n => Math.round(n/1024) + ' KB';
-  openSheet(`<h3>Phone storage</h3><p style="margin:0">Games, teams and settings: <b>${kb(lsSize(KEY))}</b><br>Player photos and logos: <b>${kb(lsSize(PH_KEY))}</b></p>
+  openSheet(`<h3>Phone storage</h3><p style="margin:0">Games, teams and settings: <b>${kb(lsSize(KEY))}</b><br>Photos: <b>${kb(lsSize(PH_KEY))}</b>${cloud.kind==='fb' && cloud.st==='ok' ? ' · ☁️ saved online' : ''}</p>
     <p class="mute" style="margin:0;font-size:13px">Phones give this app about 5,000 KB. Photos use the most. Copy a backup first, then remove photos or past seasons.</p>
     <button class="btn" data-act="copyBackup">Copy backup</button><button class="btn danger" data-act="phClearAll">Remove all player photos and logos</button><button class="btn" data-act="closeSheet">Close</button>`); }
 function keepBefore(){ try{ localStorage.setItem(KEY+'.before', JSON.stringify(S)); }catch(e){} }
@@ -1287,7 +1291,9 @@ async function initCloud(){
 /* Read the online copy, keep whichever side is newer for each game and for settings, then upload what's newer here */
 async function cloudMerge(){
   {
-    const snap = await cloud.col.get();
+    let snap;
+    if(cloud.kind==='fb' && window.firebase && firebase.firestore && firebase.firestore.FieldPath){ const id = firebase.firestore.FieldPath.documentId(), [m, g] = await Promise.all([cloud.col.doc('meta').get(), cloud.col.where(id, '>=', 'g_').where(id, '<', 'g`').get()]); snap = {docs:[...(m.exists ? [m] : []), ...g.docs]}; }   // games and settings only: photos have their own list
+    else snap = await cloud.col.get();
     let seenMeta = false, changed = false;
     const seen = new Set();
     for(const d of snap.docs){
@@ -1309,7 +1315,7 @@ async function cloudMerge(){
     if(!seenMeta) cloud.dirty.add('meta');
     cloud.st = 'ok'; cloud.last = Date.now();
     if(changed){ ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); applyUI(); saveLocal(); rerender(); }
-    renderSync(); flush();
+    renderSync(); flush(); phSync();
   }
 }
 /* ===== Automatic cloud save on the live app (GitHub Pages): your Firebase account (Settings → Account → Sign in with Google).
@@ -1473,7 +1479,7 @@ function renderHome(){
   $('#v-home').innerHTML = `${lgHead(L, 'Today · ' + mdy(new Date(), {weekday:'short', month:'short', day:'numeric'}))}<div class="warnbox" data-syncwarn hidden></div>
     ${live}${secs.map(k=>secHTML(k, L, today, items)).join('')}
     <button class="btn sm" data-act="custom">🎨 Customize</button>
-    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v61</span></p>`;
+    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v62</span></p>`;
   renderSync();
 }
 
@@ -2992,15 +2998,18 @@ function saveTeam(){
 }
 
 /* ================= History ================= */
-let histF = 'all';
+let histF = 'all', histO = {};
+function itLine(it, day){ if(!it) return ''; return `<div class="itl${day ? ' nd' : ''}">${pickChk(it.k)}<span class="dd">${esc(day||'')}</span><button class="itb" data-act="${pick?'itPick':'itTap'}" data-pk data-k="${esc(it.k)}"><span class="n r ${it.w==='A'?'w':''}">${esc(it.A)}</span><b class="${it.g && it.g.pensOnly?'pn':''}">${it.a}–${it.b}</b><span class="n ${it.w==='B'?'w':''}">${esc(it.B)}</span></button>${dotsBtn(it.k)}</div>`; }
 function renderHistory(){
   const gs = S.games.filter(g=>g.status!=='setup' && (histF==='all' || (histF==='pens') === !!g.pensOnly)).sort((a,b)=>kickTime(b)-kickTime(a));
-  const byDate = {}; for(const g of gs) (byDate[g.date] = byDate[g.date] || []).push(g);
+  const mo = {}; for(const g of gs){ const k = g.date.slice(0,7); ((mo[k] = mo[k] || {})[g.date] = mo[k][g.date] || []).push(g); }
+  const ks = Object.keys(mo).sort().reverse(), open = k => histO[k] ?? ks.indexOf(k) < 2;
   $('#v-history').innerHTML = `
     <div class="bar"><button class="btn sm" data-act="navBack">← Back</button>${pickBtn()}</div>
     <h1>Old games</h1>
     <div class="pill">${[['all','All'],['games','Games'],['pens','Penalties']].map(([k,n])=>`<button class="${histF===k?'on':''}" data-act="histF" data-k="${k}">${n}</button>`).join('')}</div>
-    ${Object.keys(byDate).length ? Object.entries(byDate).map(([d,list])=>`<section class="card"><div class="ch"><h2>${esc(fmtDateLong(d))}</h2><button class="btn sm" data-act="copyDay" data-date="${d}">Copy day</button></div><div>${list.reverse().map(g=>itRow(itGet('g|'+g.id))).join('')}</div></section>`).join('') : '<p class="mute">No games yet.</p>'}`;
+    ${ks.length ? ks.map(k=>{ const n = Object.values(mo[k]).reduce((a,l)=>a+l.length, 0), o = open(k); return `<section class="card"><button class="moh" data-act="histO" data-k="${k}" aria-expanded="${o}"><b>${esc(mdy(dateObj(k+'-15'), {month:'long', year:'numeric'}))}</b><span class="mute">${n} ${o ? '▴' : '▾'}</span></button>
+      ${o ? Object.entries(mo[k]).map(([d, l])=>[...l].reverse().map((g,i)=>itLine(itGet('g|'+g.id), i ? '' : mdy(dateObj(d), {weekday:'short', day:'numeric'}))).join('')).join('') : ''}</section>`; }).join('') : '<p class="mute">No games yet.</p>'}`;
 }
 
 /* ================= Settings ================= */
@@ -3309,7 +3318,7 @@ function langWatch(){
 const LG_TB = {pts:'Points', h2h:'Head-to-head points', h2hgd:'Head-to-head goal difference', h2hgf:'Head-to-head goals', gd:'Goal difference', gf:'Goals for', ga:'Fewer goals against', w:'Wins', fp:'Fair play (fewer cards)'};
 const LG_COLS = ['P','W','D','L','GF','GA','GD','Pts','PPG','Win%','CS','Home','Away','Form','Streak','Y','R','FP','Next'];
 const LG_COLHELP = {PPG:'points per game', 'Win%':'win percentage', CS:'clean sheets', Home:'home W-D-L', Away:'away W-D-L', Streak:'current run', Y:'yellow cards', R:'red cards', FP:'fair play points (FIFA: yellow −1, 2nd-yellow red −3, red −4)', Next:'next opponent'};
-let lgTab = 'table', lgPlan = null, lgSchedBy = 'round', lgPoView = 'rounds';
+let lseO = '', lgTab = 'table', lgPlan = null, lgSchedBy = 'round', lgPoView = 'rounds';
 function lgDefaults(L){
   L.c = Object.assign({w:3, d:1, l:0, pen:false, pw:2, pl:1, pd:'w', fmt:1, fields:['Field 1'], times:['15:00','17:00','19:00'], days:[0], start:'',
     tb:['pts','h2h','h2hgd','h2hgf','gd','gf','fp'], cols:['P','W','D','L','GF','GA','GD','Pts'], po:{on:true, bye:2, pairs:[[3,6],[4,5]], out:true, when:{}}, prefs:{}}, L.c||{});
@@ -3668,30 +3677,32 @@ function renderLeague(){
       <button class="grow" data-act="lgPoOut"><span class="gm">Mark teams that can't make the playoffs <span class="zk zout"></span></span>${p.out!==false?'✓ On':'Off'}</button>
       </section>`; }
   if(lgTab==='edit'){ const c = L.c;
-    body = `<section class="card"><h2>Tiebreakers (top counts first)</h2><div id="tbList">${c.tb.map((k,i)=>`<div class="grow tbi" draggable="true" data-i="${i}"><span class="gm">${i+1} · ${LG_TB[k]}</span><button class="btn sm" data-act="lgTbMove" data-i="${i}" data-d="-1" aria-label="Move up">▲</button><button class="btn sm" data-act="lgTbMove" data-i="${i}" data-d="1" aria-label="Move down">▼</button><button class="btn sm" data-act="lgTbDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
-      <div class="pill">${Object.keys(LG_TB).filter(k=>!c.tb.includes(k)).map(k=>`<button data-act="lgTbAdd" data-k="${k}">+ ${LG_TB[k]}</button>`).join('')}<button data-act="lgTbFifa">FIFA order</button></div>
-      <p class="mute" style="margin:0;font-size:12px">FIFA order (World Cup 2026): points, then head-to-head points, goal difference and goals among the tied teams, then overall goal difference, goals, fair play.</p></section>
-      <section class="card"><h2>Table columns</h2><div class="pill">${LG_COLS.map(k=>`<button class="${c.cols.includes(k)?'on':''}" data-act="lgCol" data-k="${k}" title="${esc(LG_COLHELP[k]||'')}">${k}</button>`).join('')}</div>
-      <p class="mute" style="margin:0;font-size:12px">${Object.entries(LG_COLHELP).map(([k,v])=>`<b>${k}</b> ${v}`).join(' · ')}. Home, away, clean sheets and cards count games after the old table; cards only from games you reffed.</p>
-      <button class="btn sm" data-act="lgColFifa">FIFA standard columns</button></section>
-      <section class="card"><h2>League</h2>
-      <label class="f">Name<input id="lgName" value="${esc(L.name)}" maxlength="60"></label>
-      <div class="row2"><label class="f">Win<input type="number" id="lgW" value="${c.w}"></label><label class="f">Draw<input type="number" id="lgD" value="${c.d}"></label></div>
-      <label class="f">Loss<input type="number" id="lgL" value="${c.l}"></label>
-      <label class="chk"><input type="checkbox" id="lgPen" ${c.pen?'checked':''}> Draws go to penalties (winner gets <input type="number" id="lgPw" value="${c.pw}" style="width:52px">, loser <input type="number" id="lgPl" value="${c.pl}" style="width:52px">)</label>
-      <label class="f">In the table, a penalty win counts as<select id="lgPd"><option value="w">A win and a loss</option><option value="d" ${c.pd==='d'?'selected':''}>A draw</option></select></label>
-      <label class="f">Play each team<select id="lgFmt"><option value="1" ${c.fmt==1?'selected':''}>Once</option><option value="2" ${c.fmt==2?'selected':''}>Twice (home and away)</option></select></label>
-      <label class="f">Fields (comma)<input id="lgFields" value="${esc(c.fields.join(', '))}"></label>
-      <label class="f">Kickoff times (comma, 24 h)<input id="lgTimes" value="${esc(c.times.join(', '))}" placeholder="15:00, 17:00"></label>
-      <div class="mute" style="font-size:13px">Game times for this league (empty = your Settings)</div>
-      <div class="form3" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['halfLen','Half (min)'],['htLen','Halftime (min)'],['breakAt','Water break at (min, 0 = none)'],['breakLen','Water break length (min)']].map(([k,l])=>`<label class="f">${l}<input type="number" inputmode="numeric" id="lgG_${k}" value="${c.game && c.game[k]!=null ? c.game[k] : ''}" placeholder="${S.settings[k]}"></label>`).join('')}</div>
-      <label class="f">Game days<div class="pill" id="lgDays">${LG_DAYS.map((n,i)=>`<button class="${c.days.includes(i)?'on':''}" data-act="lgDay" data-i="${i}">${n}</button>`).join('')}</div></label>
-      ${cfRows(L) ? `<label class="f">Old table (before this app) includes games through<input type="date" id="lgBase" value="${esc(L.baseThru||'')}"></label>` : ''}
-      <button class="btn pri" data-act="lgSave">Save</button></section>
-      <section class="card"><h2>Season</h2>${L.arch ? `<button class="btn" data-act="lgArch" data-v="0">↩ Restore this season</button>`
-        : `<button class="btn" data-act="lgNextSeason">🆕 Start next season (same teams)</button><button class="btn" data-act="lgArch" data-v="1">📦 End season · save to Past seasons</button>`}
-      
-      <button class="btn" data-act="lgDel" style="color:var(--red)">Delete league</button></section>`; }
+    const FT = ['pts','h2h','h2hgd','h2hgf','gd','gf','fp'].join(), FC = ['P','W','D','L','GF','GA','GD','Pts'].join(), gm = k => c.game && c.game[k]!=null ? c.game[k] : S.settings[k];
+    const sec = (k, n, v, h) => `<details class="card lse" data-lse="${k}" ${lseO===k?'open':''}><summary>${n}<span>${esc(v)}</span></summary><div class="in">${h}</div></details>`;
+    body = sec('days', '📅 Games', `${c.days.map(d=>LG_DAYS[d]).join(', ')} · ${c.times.length ? c.times.map(fmt12).join(', ') : 'no times'}`, `
+        <div class="pill" id="lgDays">${LG_DAYS.map((n,i)=>`<button class="${c.days.includes(i)?'on':''}" data-act="lgDay" data-i="${i}">${n}</button>`).join('')}</div>
+        <label class="f">Times<input id="lgTimes" value="${esc(c.times.join(', '))}" placeholder="15:00, 17:00"></label>
+        <label class="f">Fields<input id="lgFields" value="${esc(c.fields.join(', '))}"></label>
+        <label class="f">Teams play each other<select id="lgFmt"><option value="1" ${c.fmt==1?'selected':''}>Once</option><option value="2" ${c.fmt==2?'selected':''}>Twice</option></select></label>`)
+      + sec('pts', '🏅 Points', `${c.w}-${c.d}-${c.l}${c.pen ? ` · pens ${c.pw}-${c.pl}` : ''}`, `
+        <div class="r3"><label class="f">Win<input type="number" inputmode="numeric" id="lgW" value="${c.w}"></label><label class="f">Draw<input type="number" inputmode="numeric" id="lgD" value="${c.d}"></label><label class="f">Loss<input type="number" inputmode="numeric" id="lgL" value="${c.l}"></label></div>
+        <label class="chk"><input type="checkbox" id="lgPen" ${c.pen?'checked':''}> Draws go to penalties</label>
+        <div class="r3" ${c.pen ? '' : 'hidden'} style="${c.pen ? '' : 'display:none'}"><label class="f">Pens win<input type="number" inputmode="numeric" id="lgPw" value="${c.pw}"></label><label class="f">Pens loss<input type="number" inputmode="numeric" id="lgPl" value="${c.pl}"></label><label class="f">Counts as<select id="lgPd"><option value="w">W / L</option><option value="d" ${c.pd==='d'?'selected':''}>Draw</option></select></label></div>`)
+      + sec('tb', '⚖️ Same points', c.tb.join()===FT ? 'FIFA order' : LG_TB[c.tb[1]] || LG_TB[c.tb[0]], `
+        ${c.tb.join()===FT ? '' : '<button class="btn pri" data-act="lgTbFifa">Use FIFA order</button>'}
+        <div id="tbList">${c.tb.map((k,i)=>`<div class="grow tbi" draggable="true" data-i="${i}"><span class="gm">${i+1} · ${LG_TB[k]}</span><button class="btn sm" data-act="lgTbMove" data-i="${i}" data-d="-1" aria-label="Move up">▲</button><button class="btn sm" data-act="lgTbMove" data-i="${i}" data-d="1" aria-label="Move down">▼</button><button class="btn sm" data-act="lgTbDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
+        <div class="pill">${Object.keys(LG_TB).filter(k=>!c.tb.includes(k)).map(k=>`<button data-act="lgTbAdd" data-k="${k}">+ ${LG_TB[k]}</button>`).join('')}</div>`)
+      + sec('cols', '📊 Table columns', c.cols.join()===FC ? 'Standard' : `${c.cols.length} columns`, `
+        ${c.cols.join()===FC ? '' : '<button class="btn pri" data-act="lgColFifa">Use standard</button>'}
+        <div class="pill">${LG_COLS.map(k=>`<button class="${c.cols.includes(k)?'on':''}" data-act="lgCol" data-k="${k}" title="${esc(LG_COLHELP[k]||'')}">${k}</button>`).join('')}</div>`)
+      + sec('game', '⏱ Game length', `${gm('halfLen')} min halves`, `
+        <div class="r4">${[['halfLen','Half'],['htLen','Halftime'],['breakAt','Water at'],['breakLen','Water']].map(([k,l])=>`<label class="f">${l}<input type="number" inputmode="numeric" id="lgG_${k}" value="${c.game && c.game[k]!=null ? c.game[k] : ''}" placeholder="${S.settings[k]}"></label>`).join('')}</div>`)
+      + sec('season', '🗂 League', L.name, `
+        <label class="f">Name<input id="lgName" value="${esc(L.name)}" maxlength="60"></label>
+        ${cfRows(L) ? `<label class="f">Old table through<input type="date" id="lgBase" value="${esc(L.baseThru||'')}"></label>` : ''}
+        ${L.arch ? `<button class="btn" data-act="lgArch" data-v="0">↩ Restore season</button>` : `<div class="row2"><button class="btn" data-act="lgNextSeason">🆕 Next season</button><button class="btn" data-act="lgArch" data-v="1">📦 End season</button></div>`}
+        <button class="btn danger" data-act="lgDel">🗑 Delete league</button>`)
+      + `<p class="sync" style="margin:0">Saves by itself ✓</p>`; }
   $('#v-league').innerHTML = `
     <div class="bar"><button class="btn sm" data-act="go" data-v="leagues">← Leagues</button><button class="btn sm" data-act="lgShare">Share link</button></div>
     <h1>${esc(L.name)}</h1>${L.arch ? `<div class="warnbox y">📦 Past season · ended ${esc(fmtDate(L.arch.at))}. Saved as it was. Restore it on the Edit tab.</div>` : ''}
@@ -3879,7 +3890,7 @@ const LG_ACT = {
     for(const fx of L.fx) if((fx.sa==null) !== (fx.sb==null)){ if(fx.sa==null) fx.sa = 0; else fx.sb = 0; }
     lgSync(L); toast(n ? 'Scores saved' : 'Nothing changed'); rerender(); liveIdle(true); },
   lgSchedBy: el => { lgSchedBy = el.dataset.k; rerender(); },
-  lgDay: el => { const L = curLg(), i = +el.dataset.i, d = L.c.days; L.c.days = d.includes(i) ? (d.length>1 ? d.filter(x=>x!==i) : d) : [...d, i].sort(); touchMeta(); el.classList.toggle('on', L.c.days.includes(i)); },
+  lgDay: el => { const L = curLg(), i = +el.dataset.i, d = L.c.days; L.c.days = d.includes(i) ? (d.length>1 ? d.filter(x=>x!==i) : d) : [...d, i].sort(); touchMeta(); rerender(); },
   lgTbDel: el => { const L = curLg(); if(L.c.tb.length>1) L.c.tb.splice(+el.dataset.i, 1); touchMeta(); rerender(); },
   lgTbFifa: () => { const L = curLg(); L.c.tb = ['pts','h2h','h2hgd','h2hgf','gd','gf','fp']; touchMeta(); rerender(); },
   lgColFifa: () => { const L = curLg(); L.c.cols = ['P','W','D','L','GF','GA','GD','Pts']; touchMeta(); rerender(); },
@@ -3894,7 +3905,7 @@ const LG_ACT = {
     c.fields = list('lgFields').length ? list('lgFields') : ['Field 1']; c.times = list('lgTimes').filter(t=>/^\d{1,2}:\d{2}$/.test(t)).map(t=>t.padStart(5,'0'));
     if($('#lgBase')) L.baseThru = $('#lgBase').value;
     { const gm = {}; for(const k of ['halfLen','htLen','breakAt','breakLen']){ const v = ($('#lgG_'+k)||{}).value; if(v!=='' && v!=null && isFinite(+v) && +v>=0) gm[k] = +v; } c.game = Object.keys(gm).length ? gm : null; }
-    touchMeta(); toast('Saved'); rerender(); liveIdle(true); },
+    touchMeta(); rerender(); liveIdle(true); },
   lgDel: () => { const L = curLg(); openSheet(`<h3>Delete ${esc(L.name)}?</h3><p class="mute" style="margin:0">Its table and schedule are removed. Games you reffed stay in All games.</p>
     <button class="btn" data-act="lgDelYes" style="color:var(--red)">Delete</button><button class="btn" data-act="closeSheet">Cancel</button>`); },
   lgDelYes: () => { const id = viewArg; S.leagues = S.leagues.filter(x=>x.id!==id); S.schedule = (S.schedule||[]).filter(f=>f.lg!==id); if(S.settings.lastLeague===id) S.settings.lastLeague = ''; touchMeta(); closeSheet(); go('leagues'); },
@@ -3911,8 +3922,25 @@ let PH = null, plTmpPhoto = null;
 const PL_POS = [['Goalkeeper',['Goalkeeper (GK)']], ['Defense',['Defender','Center back (CB)','Left back (LB)','Right back (RB)','Wing back (WB)']],
   ['Midfield',['Midfielder','Defensive mid (CDM)','Central mid (CM)','Attacking mid (CAM)','Left mid (LM)','Right mid (RM)']], ['Attack',['Forward','Striker (ST)','Center forward (CF)','Left wing (LW)','Right wing (RW)']]];
 function phAll(){ if(!PH){ try{ PH = JSON.parse(localStorage.getItem(PH_KEY)||'{}') || {}; }catch(e){ PH = {}; } } return PH; }
+/* Photos online: a list of when each one changed (phx) and one document per photo. The newest side wins. */
+const PHX = 'rml-phx';
+const phT = () => { try{ return JSON.parse(localStorage.getItem(PHX)||'{}') || {}; }catch(e){ return {}; } };
+const phTSave = t => { try{ localStorage.setItem(PHX, JSON.stringify(t)); }catch(e){} };
+function phMark(...ks){ const t = phT(); for(const k of ks) t[k] = Date.now(); phTSave(t); clearTimeout(phMark.t); phMark.t = setTimeout(phSync, 3000); }
+const phDoc = k => 'ph_' + encodeURIComponent(k).slice(0, 700);
+let phBusy = false, phErr = '';
+async function phSync(){ if(phBusy || !cloud.col || cloud.kind!=='fb') return; phBusy = true; let got = 0;
+  try{ const t = phT(), all = phAll(); for(const k in all) if(!t[k]) t[k] = 1;
+    const d = await cloud.col.doc('phx').get(), r = (d.exists && d.data().m) || {}; let up = false;
+    for(const k of new Set([...Object.keys(t), ...Object.keys(r)])){ const a = t[k]||0, b = Math.abs(r[k]||0);
+      if(b > a){ if(r[k] < 0) delete all[k]; else { const x = await cloud.col.doc(phDoc(k)).get(), u = x.exists && x.data().u; if(!phSafe(u)) continue; all[k] = u; }
+        try{ localStorage.setItem(PH_KEY, JSON.stringify(all)); }catch(e){ delete all[k]; break; } t[k] = b; got++; }
+      else if(a > b){ if(all[k]) await cloud.col.doc(phDoc(k)).set({k, u:all[k], at:a}); else if(r[k]) await cloud.col.doc(phDoc(k)).delete(); r[k] = all[k] ? a : -a; up = true; } }
+    if(up) await cloud.col.doc('phx').set({m:r, at:Date.now()}); phTSave(t); phErr = '';
+  }catch(e){ phErr = e.code || 'error'; clearTimeout(phMark.t); phMark.t = setTimeout(phSync, 60000); }
+  phBusy = false; if(got && !['live','setup','pens'].includes(view) && $('#sheet').hidden) rerender(); }
 function phSet(k, v){ const m = phAll(), old = m[k]; if(v) m[k] = v; else delete m[k];
-  try{ localStorage.setItem(PH_KEY, JSON.stringify(m)); return true; }catch(e){ if(old) m[k] = old; else delete m[k]; toast('Phone storage is full · photo not saved'); return false; } }
+  try{ localStorage.setItem(PH_KEY, JSON.stringify(m)); if(v || old) phMark(k); return true; }catch(e){ if(old) m[k] = old; else delete m[k]; toast('Phone storage is full · photo not saved'); return false; } }
 const phP = (tk, num) => phAll()['p:'+tk+':'+num] || '';
 const phLogo = tk => phAll()['logo:'+tk] || '';
 function phResize(file, px){ return new Promise((ok, no)=>{ const img = new Image(), u = URL.createObjectURL(file);
@@ -3955,7 +3983,7 @@ function teamRename(old, nw){ const a = lgKey(old), b = lgKey(nw), st = savedTea
     const p = L.c && L.c.po; if(p){ if(p.seeds) p.seeds = p.seeds.map(n=>lgKey(n)===a ? nw : n); for(const r of Object.values(p.res||{})) if(r.adv && lgKey(r.adv)===a) r.adv = nw; }
     if(L.cf && L.cf.rows) for(const r of L.cf.rows) if(lgKey(r[0])===a) r[0] = nw; for(const k in (L.c||{}).prefs||{}) if(k!==nw && lgKey(k)===a){ L.c.prefs[nw] = L.c.prefs[k]; delete L.c.prefs[k]; } lgSync(L); }
   if(st) st.name = nw; if(S.coach && S.coach[a] && a!==b){ S.coach[b] = S.coach[a]; delete S.coach[a]; } if(S.cstats && S.cstats[a] && a!==b){ S.cstats[b] = S.cstats[a]; delete S.cstats[a]; }
-  if(a!==b){ const m = phAll(); let n = 0; for(const k of Object.keys(m)){ const q = k==='logo:'+a ? 'logo:'+b : k==='tp:'+a ? 'tp:'+b : k.startsWith('p:'+a+':') ? 'p:'+b+k.slice(2+a.length) : ''; if(q){ m[q] = m[k]; delete m[k]; n++; } } if(n) try{ localStorage.setItem(PH_KEY, JSON.stringify(m)); }catch(e){} }
+  if(a!==b){ const m = phAll(); let n = 0; for(const k of Object.keys(m)){ const q = k==='logo:'+a ? 'logo:'+b : k==='tp:'+a ? 'tp:'+b : k.startsWith('p:'+a+':') ? 'p:'+b+k.slice(2+a.length) : ''; if(q){ m[q] = m[k]; delete m[k]; n++; phMark(q, k); } } if(n) try{ localStorage.setItem(PH_KEY, JSON.stringify(m)); }catch(e){} }
   if(view==='team' && viewArg===a) viewArg = b; touchMeta(); }
 function plEnsureTeam(name, color){ const tk = lgKey(name); let st = savedTeam(tk); if(!st){ st = {id:'t'+uid(), name, color:color||'#666666', players:{}}; S.teams.push(st); touchMeta(); } return st; }
 /* Player card: photo, number, ID, position and season stats. */
@@ -4634,7 +4662,7 @@ function renderScorers(){ const L = lgById(curLgId()); $('#v-scorers').innerHTML
 /* ---------- More ---------- */
 function renderMore(){ const on = arrGet('more');
   $('#v-more').innerHTML = `<h1>More</h1>${MORE_G.map(g=>{ const ks = on.filter(k=>TILES[k][4]===g); return ks.length ? `<section class="card"><h2>${g}</h2><div class="tiles" style="grid-template-columns:repeat(${Math.min(3, Math.max(2, ks.length))},minmax(0,1fr))">${ks.map(tileHTML).join('')}</div></section>` : ''; }).join('')}
-    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v61</span></p>`; }
+    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v62</span></p>`; }
 /* ================= Customize: one list editor for every page ================= */
 const ARR = {today:['Today page', ()=>SECS, SEC_DEF], tiles:['Quick buttons', ()=>TILES, TILE_DEF], more:['More page', ()=>TILES, MORE_DEF], tinfo:['Team rows', ()=>TINFO, TINFO_DEF]};
 const arrGet = k => { const all = ARR[k][1](), v = (ui()['a_'+k] || ARR[k][2]).filter(x=>all[x]); return k==='more' && !v.includes('custom') ? [...v, 'custom'] : v; };
@@ -4715,6 +4743,7 @@ function itSheet(ks){ const its = ks.map(itGet).filter(Boolean); if(!its.length)
 function moveDone(its, was){ const ids = its.filter(x=>x.kd==='g' || (x.r && x.r.g)).map(x=>x.kd==='g' ? x.g.id : x.r.g.id); return ids; }
 Object.assign(ACT, {
   navBack: () => history.back(),
+  histO: el => { const k = el.dataset.k; histO[k] = el.getAttribute('aria-expanded')!=='true'; rerender(); },
   histF: el => { histF = el.dataset.k; pick = pick ? new Set() : null; rerender(); },
   itTap: el => { const it = itGet(el.dataset.k); if(!it) return; if(it.kd==='g') return itRef(it); if(it.st==='up' && !(it.m && !(it.m.a.name && it.m.b.name))) return itRef(it); if(it.r && it.r.g) return ACT.openGame({dataset:{id:it.r.g.id}}); if(it.L){ S.settings.lastLeague = it.L.id; mxSheet(it.L, it.m ? it.m.id : it.fx.id, !!it.m); } },
   itMenu: el => itSheet([el.dataset.k]),
@@ -4746,8 +4775,10 @@ Object.assign(ACT, {
   arrOff: el => { const k = el.dataset.k, v = [...arrGet(k)]; v.splice(+el.dataset.i, 1); arrSet(k, v); }, arrOn: el => arrSet(el.dataset.k, [...arrGet(el.dataset.k), el.dataset.x]), arrDef: el => arrSet(el.dataset.k, [...ARR[el.dataset.k][2]]),
 });
 document.addEventListener('change', e=>{ if(e.target.matches && e.target.matches('[data-cmp]')){ if(e.target.id==='cmpA') cmpA = e.target.value; else cmpB = e.target.value; rerender(); } });
+document.addEventListener('toggle', e=>{ const k = e.target.dataset && e.target.dataset.lse; if(!k) return; if(e.target.open){ lseO = k; document.querySelectorAll('[data-lse]').forEach(d=>{ if(d!==e.target) d.open = false; }); } else if(lseO===k) lseO = ''; }, true);
+document.addEventListener('change', e=>{ if(view==='league' && lgTab==='edit' && e.target.closest('.lse') && e.target.id) setTimeout(()=>ACT.lgSave(), 0); });
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.id==='ltNew'){ e.preventDefault(); ACT.ltAdd(); } });
-Object.assign(ES, {'⇄ Change':'⇄ Cambiar','+ Match':'+ Partido','✏️ Scores':'✏️ Marcadores','📢 Announce':'📢 Anunciar','🧠 Schedule':'🧠 Calendario','Send report':'Enviar reporte','Copy':'Copiar','📺 Fans live':'📺 En vivo','Turn on':'Activar','Knockout ›':'Eliminatorias ›','👕 Rosters':'👕 Plantillas','🎨 Show':'🎨 Mostrar','Per game':'Por partido','Against':'En contra','Difference':'Diferencia','Form':'Racha','Next':'Próximo','⚽ Scorers':'⚽ Goleadores','No coach':'Sin entrenador','+ Coach':'+ Entrenador','+ Player':'+ Jugador','Paste list':'Pegar lista','Phone':'Teléfono','🔒 Only you see the phone.':'🔒 Solo tú ves el teléfono.','⋯ Edit':'⋯ Editar','Next game':'Próximo partido','Top scorers':'Goleadores','⚽ Top scorers':'⚽ Goleadores','Full table ›':'Tabla completa ›','All players ›':'Todos los jugadores ›',"⛔ Can't play today":'⛔ No pueden jugar hoy','🎨 Customize':'🎨 Personalizar','Customize':'Personalizar','☑ Pick':'☑ Elegir','Done':'Listo','Compare':'Comparar','Suspended':'Suspendidos','Old games':'Partidos anteriores','Records':'Registros','Quick scores':'Marcadores rápidos','Paste schedule':'Pegar calendario','Tournament':'Torneo','New game':'Nuevo partido','Move':'Mover','Tomorrow':'Mañana','🗑 Delete':'🗑 Borrar','🗑 Remove':'🗑 Quitar','⇄ Swap sides':'⇄ Cambiar lados','▶ Ref this game':'▶ Arbitrar este partido','▶ Ref':'▶ Arbitrar','UNDO':'DESHACER','Tell fans':'Avisar','Head-to-head':'Entre ellos','Position':'Puesto','Wins':'Ganados','Clean sheets':'Vallas invictas','← Back':'← Atrás','+ Add':'+ Añadir','👕 Rosters':'👕 Todas las plantillas','🎨 Show':'🎨 Qué mostrar','✏️ Edit':'✏️ Editar','Type the score':'Escribir marcador'});
+Object.assign(ES, {'📅 Games':'📅 Partidos','🏅 Points':'🏅 Puntos','⚖️ Same points':'⚖️ Mismos puntos','📊 Table columns':'📊 Columnas','⏱ Game length':'⏱ Duración','🗂 League':'🗂 Liga','FIFA order':'Orden FIFA','Use FIFA order':'Usar orden FIFA','Standard':'Estándar','Use standard':'Usar estándar','Times':'Horas','Fields':'Canchas','Teams play each other':'Los equipos juegan','Once':'Una vez','Twice':'Dos veces','Draws go to penalties':'Empate va a penales','Pens win':'Gana penales','Pens loss':'Pierde penales','Counts as':'Cuenta como','Half':'Tiempo','Water at':'Agua al','Water':'Agua','🆕 Next season':'🆕 Próxima temporada','📦 End season':'📦 Terminar temporada','↩ Restore season':'↩ Restaurar temporada','🗑 Delete league':'🗑 Borrar liga','Saves by itself ✓':'Se guarda solo ✓','⇄ Change':'⇄ Cambiar','+ Match':'+ Partido','✏️ Scores':'✏️ Marcadores','📢 Announce':'📢 Anunciar','🧠 Schedule':'🧠 Calendario','Send report':'Enviar reporte','Copy':'Copiar','📺 Fans live':'📺 En vivo','Turn on':'Activar','Knockout ›':'Eliminatorias ›','👕 Rosters':'👕 Plantillas','🎨 Show':'🎨 Mostrar','Per game':'Por partido','Against':'En contra','Difference':'Diferencia','Form':'Racha','Next':'Próximo','⚽ Scorers':'⚽ Goleadores','No coach':'Sin entrenador','+ Coach':'+ Entrenador','+ Player':'+ Jugador','Paste list':'Pegar lista','Phone':'Teléfono','🔒 Only you see the phone.':'🔒 Solo tú ves el teléfono.','⋯ Edit':'⋯ Editar','Next game':'Próximo partido','Top scorers':'Goleadores','⚽ Top scorers':'⚽ Goleadores','Full table ›':'Tabla completa ›','All players ›':'Todos los jugadores ›',"⛔ Can't play today":'⛔ No pueden jugar hoy','🎨 Customize':'🎨 Personalizar','Customize':'Personalizar','☑ Pick':'☑ Elegir','Done':'Listo','Compare':'Comparar','Suspended':'Suspendidos','Old games':'Partidos anteriores','Records':'Registros','Quick scores':'Marcadores rápidos','Paste schedule':'Pegar calendario','Tournament':'Torneo','New game':'Nuevo partido','Move':'Mover','Tomorrow':'Mañana','🗑 Delete':'🗑 Borrar','🗑 Remove':'🗑 Quitar','⇄ Swap sides':'⇄ Cambiar lados','▶ Ref this game':'▶ Arbitrar este partido','▶ Ref':'▶ Arbitrar','UNDO':'DESHACER','Tell fans':'Avisar','Head-to-head':'Entre ellos','Position':'Puesto','Wins':'Ganados','Clean sheets':'Vallas invictas','← Back':'← Atrás','+ Add':'+ Añadir','👕 Rosters':'👕 Todas las plantillas','🎨 Show':'🎨 Qué mostrar','✏️ Edit':'✏️ Editar','Type the score':'Escribir marcador'});
 function barEditHTML(){ const b = barItems(), open = lsGet('rml.open') || 'last';
   return `<h3>Arrange the bar</h3>
     ${b.map((k,i)=>`<div class="grow"><span class="gm">${BAR_ITEMS[k][0]} ${BAR_ITEMS[k][1]}</span><button class="btn sm" data-act="barMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Move left">▲</button><button class="btn sm" data-act="barMove" data-i="${i}" data-d="1" ${i===b.length-1?'disabled':''} aria-label="Move right">▼</button>${k==='more' ? '<span class="btn sm" style="visibility:hidden">✕</span>' : `<button class="btn sm" data-act="barDel" data-i="${i}" aria-label="Remove">✕</button>`}</div>`).join('')}
