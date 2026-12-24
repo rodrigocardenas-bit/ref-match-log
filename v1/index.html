@@ -481,6 +481,21 @@ body.haswarn #app{padding-top:78px}
 .mxsc{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end} .mxsc input{font:800 28px var(--f-num);text-align:center} .mxsc>b{padding-bottom:12px}
 .mxbig{margin:0;font:800 34px var(--f-num)} .mxbig .tag{display:inline-block;vertical-align:middle}
 .tile small{font-weight:600;font-size:11px;color:var(--mute)}
+.itw{display:flex;gap:6px;align-items:stretch;margin-top:6px}.itw>.mxr{margin-top:0;flex:1;min-width:0}.itw>.grow{flex:1;min-width:0}
+.mxr.it3{grid-template-columns:66px minmax(0,1fr) auto}.itgo{color:var(--goal);font-weight:800;font-size:14px;white-space:nowrap}
+.dots{flex:none;width:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--fg);font:900 20px/1 var(--f-ui)}
+.chkb{flex:none;align-self:center;width:32px;height:32px;border-radius:10px;border:2px solid var(--mute);display:grid;place-items:center;font-weight:900;color:#04130a;background:none}.chkb.on{background:var(--goal);border-color:var(--goal)}
+.fbar{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:32;max-width:560px;margin:0 auto}
+body:not(.has-bnav) .fbar{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#pickbar{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:6px;background:var(--panel-solid);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.5)}#pickbar[hidden],#undobar[hidden]{display:none}
+#pickbar .btn{padding:12px 10px}#pickbar .btn.danger{background:#7f1d1d;color:#fff}
+#undobar{z-index:58;display:flex;align-items:center;gap:8px;background:#f8fafc;color:#111;border-radius:14px;padding:10px 10px 10px 14px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.5)}#undobar span{flex:1;min-width:0}#sheet:not([hidden])~#undobar{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}#undobar button{background:#111;color:#fff;border:0;border-radius:10px;padding:11px 16px;font:800 15px var(--f-ui)}#undobar button.lt{background:#e2e8f0;color:#111}
+.hlv{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;border:0;border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#b91c1c,#7f1d1d);color:#fff}.hlv .r1{display:flex;justify-content:space-between;font:800 12px var(--f-ui);letter-spacing:.08em;text-transform:uppercase}.hlv .r2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;font-weight:800;font-size:17px}.hlv .r2 b{font:800 36px var(--f-num)}
+.nxh .r1{display:flex;justify-content:space-between;align-items:center}.nxt2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}.nxt2>div{border-radius:12px;padding:14px 8px;text-align:center;font:800 18px/1.15 var(--f-ui);border:1px solid rgba(255,255,255,.2);overflow-wrap:anywhere}
+.tdr{display:grid;grid-template-columns:20px 18px minmax(0,1fr) auto 34px;gap:8px;align-items:center;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);text-align:left;font-weight:700}.tdr .rk{color:var(--mute);font-weight:800;text-align:center}.tdr .p{font:800 18px var(--f-num);text-align:right}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px}.t4{grid-template-columns:repeat(4,minmax(0,1fr))}a.tile{text-decoration:none;color:var(--fg)}
+.flx{display:flex;flex-wrap:wrap;gap:8px}.flx>.btn{flex:1 1 40%}.p4{display:grid;grid-template-columns:repeat(4,auto);gap:5px}.p4 button{padding:7px 4px;font-size:13px}
+.cmpr{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);text-align:center}.cmpr b{font:800 20px var(--f-num)}.cmpr .hi{color:var(--goal)}.cmpr span{font-size:12px;color:var(--mute);font-weight:700}
 .lteam .rk{min-width:20px;font-weight:800;color:var(--mute);text-align:center} .frm{margin-left:4px;vertical-align:1px}
 
 .qnum{position:relative} .qnum .qy{position:absolute;top:2px;right:4px;font-style:normal;font-size:12px} .qnum .qg{position:absolute;top:2px;left:4px;font-style:normal;font-size:11px;font-family:var(--f-ui)}
@@ -589,7 +604,7 @@ const FONTS = [['classic','Classic',''], ['rounded','Rounded','Nunito:wght@400;6
   ['modern','Modern','Poppins:wght@400;500;600;700;800'], ['clear','Easy to read','Atkinson+Hyperlegible:wght@400;700']];
 function fontLoad(k){ const f = FONTS.find(x=>x[0]===k); if(!f || !f[2] || document.getElementById('font-'+k)) return;
   const l = document.createElement('link'); l.id = 'font-'+k; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + f[2] + '&display=swap'; document.head.appendChild(l); }
-function ui(){ const u = S.settings.ui || (S.settings.ui = {}); for(const k in UI_DEF) if(!(k in u)) u[k] = Array.isArray(UI_DEF[k]) ? [...UI_DEF[k]] : UI_DEF[k]; if(!u.v55){ u.v55 = 1; u.hide = [...new Set([...(u.hide||[]), 'note', 'voice'])]; } if(!u.v56){ u.v56 = 1; if(u.hold==1) u.hold = 0.5; } return u; }   // v55: Note and Voice start hidden (Settings turns them on)   // always the same object, so ui().x = !ui().x works
+function ui(){ const u = S.settings.ui || (S.settings.ui = {}); for(const k in UI_DEF) if(!(k in u)) u[k] = Array.isArray(UI_DEF[k]) ? [...UI_DEF[k]] : UI_DEF[k]; if(!u.v55){ u.v55 = 1; u.hide = [...new Set([...(u.hide||[]), 'note', 'voice'])]; } if(!u.v56){ u.v56 = 1; if(u.hold==1) u.hold = 0.5; } if(!u.v60){ u.v60 = 1; if(u.bar && !u.bar.includes('home')){ const b = ['home', ...u.bar]; while(b.length>5){ const i = b.map(x=>x!=='more' && x!=='home').lastIndexOf(true); b.splice(i, 1); } u.bar = b; } } return u; }   // v55: Note and Voice start hidden (Settings turns them on)   // always the same object, so ui().x = !ui().x works
 /* Look & layout: applied as attributes on <html>, so the CSS does the rest */
 function applyUI(){ const u = ui(), d = document.documentElement;
   d.dataset.theme = u.theme; d.dataset.font = u.font || 'classic'; fontLoad(u.font); d.dataset.size = u.size; d.dataset.acc = u.acc; d.dataset.hand = u.leftHand ? 'left' : 'right'; d.dataset.hide = (u.hide||[]).join(' '); d.dataset.simple = u.simple ? '1' : ''; d.lang = u.lang==='es' ? 'es' : 'en'; if(typeof langWatch==='function') langWatch();
@@ -623,7 +638,7 @@ function keepBefore(){ try{ localStorage.setItem(KEY+'.before', JSON.stringify(S
 function badSheet(){ openSheet(`<h3>Saved data could not be read</h3><p style="margin:0">The app opened empty so you can keep working, but your old data is <b>kept</b> and nothing is written over it.</p>
     <button class="btn pri" data-act="restoreSheet">Restore from a backup</button><button class="btn" data-act="badCopy">Copy the damaged data (to send for repair)</button>
     <button class="btn danger" data-act="badFresh">Start fresh (a copy stays on the phone)</button><button class="btn" data-act="closeSheet">Close</button>`); }
-function touchMeta(){ S.metaUpdated = Date.now(); saveLocal(); markDirty('meta'); }
+function touchMeta(){ undoStale(); S.metaUpdated = Date.now(); saveLocal(); markDirty('meta'); }
 function touchGame(g){ if(g && g.preview) return; g.updatedAt = Date.now(); saveLocal(); markDirty('g_'+g.id); liveTouch(g); }
 
 /* ================= Helpers ================= */
@@ -1385,7 +1400,8 @@ window.addEventListener('popstate', ()=>{
   if(!barItems().includes(view) && view!==startTab()){ navPop = true; go(startTab()); navPop = false; return navArm(); }
   if(now - navExit > 2500){ navExit = now; toast('Press back again to close the app'); setTimeout(()=>{ if(history.state && history.state.rml==='base') navArm(); }, 2600); return; }
 });
-function go(v, arg){ if(v==='fines') v = 'susp'; zoomLock(v==='live');   // v55: fines removed (cards and suspensions only)
+var pick = null;   // games picked in a list (Pick), or null
+function go(v, arg){ if(v!==view) pick = null;  if(v==='fines') v = 'susp'; zoomLock(v==='live');   // v55: fines removed (cards and suspensions only)
   if(v!=='live' && (editScr || previewG)){ editScr = false; previewG = null; }
   if(!navPop && view && (v!==view || (arg ?? null)!==viewArg)){ navStack.push({v:view, a:viewArg}); if(navStack.length>40) navStack.shift(); }
   view = v; viewArg = arg ?? null; if(START_V.includes(v)) lsSet('rml.tab', v);
@@ -1396,7 +1412,7 @@ function go(v, arg){ if(v==='fines') v = 'susp'; zoomLock(v==='live');   // v55:
 }
 function rerender(){
   ({home:renderHome, setup:renderSetup, live:renderLive, report:renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague, matchups:renderMatchups, lteams:renderLTeams, more:renderMore, scorers:renderScorers, refstats:renderRefStats})[view]();
-  renderBnav();
+  renderBnav(); pickBar();
 }
 function liveGame(){ if(previewG) return previewG; const g = S.liveId && gameById(S.liveId); return g && g.status==='live' ? g : null; }
 
@@ -1409,30 +1425,46 @@ function gameRow(g){
     <span class="sw" style="background:${A.color}"></span><span class="gm"><b>${esc(A.name)}</b> vs <b>${esc(B.name)}</b><br><span class="mute" style="font-size:13px">${fmtDate(g.date)} · ${g.kickoff?fmtTOD(g.kickoff):fmt12(g.sched)}</span></span>
     <span class="sw" style="background:${B.color}"></span><span class="gs">${sc}</span><span class="tag ${g.status}">${g.status==='live'?'Live':'Final'}</span></button>`;
 }
+/* ================= Today: like the fans' Home. Every part can be moved or hidden (Customize) ================= */
+const SECS = {next:'Next game', games:"Today's games", tiles:'Quick buttons', susp:"Can't play today", table:'Standings, top 4', scorer:'Top scorers', report:"Today's report", fans:'Live view for fans'};
+const SEC_DEF = ['next','games','tiles','susp','table','scorer','report','fans'];
+const TOUR = 'https://rodrigocardenas-bit.github.io/penalty-tournament/#play';
+/* key: icon, label, action, view, group in More */
+const TILES = {newGame:['➕','New game','newGame','','Ref'], pens:['🥅','Penalties','pensHome','','Ref'], tour:['🏆','Tournament','','','Ref'], live:['📺','Live','liveTile','','Fans'],
+  leagues:['🏟','Leagues','go','leagues','League'], quick:['✏️','Quick scores','quickGo','','League'], sched:['🗓','Paste schedule','go','sched','League'], players:['⚽','Players','ltGo','players','League'], cmp:['⚖️','Compare','ltGo','cmp','League'], rosters:['👕','Rosters','go','teams','League'], adv:['📈','Advanced','advGo','','League'],
+  history:['📁','Old games','go','history','Records'], refstats:['📋','Ref stats','go','refstats','Records'], susp:['⛔','Suspended','ltGo','susp','Records'],
+  fans:['👀',"Fans' view",'fansView','','Fans'], ann:['📢','Announcements','annGo','','Fans'],
+  settings:['⚙️','Settings','go','settings','App'], custom:['🎨','Customize','custom','','App'], backup:['💾','Copy backup','copyBackup','','App']};
+const TILE_DEF = ['newGame','pens','tour','live'], MORE_DEF = ['leagues','quick','sched','history','refstats','susp','fans','ann','settings','custom','backup'], MORE_G = ['Ref','League','Records','Fans','App'];
+const TINFO = {form:'Last 3 results', rec:'Points and W-D-L', next:'Next game', goals:'Goals for and against', cards:'Cards', players:'Number of players'}, TINFO_DEF = ['form','rec','next'];
+const tileHTML = k => { const t = TILES[k]; if(!t) return ''; return k==='tour' ? `<a class="tile" href="${TOUR}" target="_blank" rel="noopener"><i aria-hidden="true">${t[0]}</i>${t[1]}</a>` : `<button class="tile" data-act="${t[2]}"${t[3] ? ` data-v="${t[3]}"` : ''}><i aria-hidden="true">${t[0]}</i>${esc(t[1])}</button>`; };
+const nxIn = f => { if(!f.time) return ''; const m = Math.round((Date.parse(f.date+'T'+f.time) - Date.now())/60000); return m>=60 ? `in ${Math.floor(m/60)} h ${m%60} min` : m>0 ? `in ${m} min` : m>-5 ? 'now' : `${-m} min late`; };
+setInterval(()=>{ const e = $('#nxIn'), f = e && (S.schedule||[]).find(x=>x.id===e.dataset.id); if(f) e.textContent = nxIn(f); }, 20000);
+function secHTML(k, L, today, items){
+  if(k==='next'){ const lg = liveGame(), f = !lg && nextFixtureToday(today); if(lg) return '';
+    if(!f) return `<button class="btn big pri hero" data-act="newGame">▶ Start a game<small>Pick the teams and go</small></button>`;
+    const it = itGet(itOfSched(f)) || {}, bx = (n, c) => `<div style="background:${c};color:${textOn(c)}">${esc(n)}</div>`;
+    return `<section class="card nxh"><div class="r1"><h2>Next game</h2><b id="nxIn" data-id="${esc(f.id)}">${nxIn(f)}</b></div><div class="nxt2">${bx(f.A, it.cA||'#2563eb')}<span class="mute">vs</span>${bx(f.B, it.cB||'#f5f5f5')}</div>
+      <div class="center mute">${[f.time ? fmt12(f.time) : '', it.f].filter(Boolean).map(esc).join(' · ')}</div><button class="btn big pri" data-act="schedStart" data-id="${esc(f.id)}">▶ Start</button></section>`; }
+  if(k==='games'){ let d = today, list = items; if(!list.length){ d = (S.schedule||[]).filter(f=>f.date>today && !f.gameId).map(f=>f.date).sort()[0]; list = d ? dayItems(d) : []; }
+    if(!list.length) return '';
+    return `<section class="card"><div class="ch"><h2>${d===today ? "Today's games" : 'Next · ' + esc(mdy(dateObj(d), {weekday:'long', month:'short', day:'numeric'}))}</h2>${pickBtn()}</div><div>${list.map(x=>itRow(x)).join('')}</div></section>`; }
+  if(k==='tiles') return tilesNow().length ? `<div class="tiles t4">${tilesNow().map(tileHTML).join('')}</div>` : '';
+  if(k==='susp'){ const tk = new Set(items.flatMap(x=>[lgKey(x.A), lgKey(x.B)])), bans = allBans().filter(b=>b.left && tk.has(teamKey(b.g, b.e.side)));
+    return bans.length ? `<section class="card"><h2>⛔ Can't play today</h2>${bans.map(b=>{ const t = teamOf(b.g, b.e.side), nm = playerName(b.g, b.e.side, b.num); return `<div><span class="sw" style="background:${t.color}"></span> <b>${esc(t.name)} ${esc(numLabel(b.num))}${nm ? ' '+esc(nm) : ''}</b> <span class="mute">· ${b.left} game${b.left>1?'s':''}</span></div>`; }).join('')}</section>` : ''; }
+  if(k==='table'){ if(!L) return ''; const rows = lgTable(L).filter(r=>!lgLeft(r.name)).slice(0, 4); return rows.length ? `<section class="card"><h2>Standings</h2><div>${rows.map((r,i)=>`<button class="tdr" data-act="lgTeam" data-k="${esc(r.k)}"><span class="rk">${i+1}</span><span class="sw" style="background:${r.color}"></span><span>${esc(r.name)}</span><span class="mute" style="font-size:13px">${r.W}-${r.D}-${r.L}</span><span class="p">${r.Pts}</span></button>`).join('')}</div><button class="btn sm" data-act="go" data-v="standings">Full table ›</button></section>` : ''; }
+  if(k==='scorer'){ if(!L) return ''; const top = Object.values(plStats(L)).filter(x=>x.g).sort((a,b)=>b.g-a.g).slice(0, 3); return top.length ? `<section class="card"><h2>⚽ Top scorers</h2><div>${top.map((x,i)=>`<button class="tdr" data-act="plOpen" data-tk="${esc(x.tk)}" data-n="${esc(x.num)}"><span class="rk">${i+1}</span><span class="sw" style="background:${plTeamColor(L, x.tk)}"></span><span>${esc(plName(x.tk, x.num) || numLabel(x.num))}<br><span class="mute" style="font-size:12px">${esc(x.team)}</span></span><span></span><span class="p">${x.g}</span></button>`).join('')}</div><button class="btn sm" data-act="ltGo" data-v="players">All players ›</button></section>` : ''; }
+  if(k==='report') return items.some(x=>x.kd==='g') ? `<div class="row2"><button class="btn" data-act="sendDay" data-date="${today}">Send today's report</button><button class="btn" data-act="copyDay" data-date="${today}">Copy it</button></div>` : '';
+  if(k==='fans') return liveCardHTML();
+  return ''; }
 function renderHome(){
-  const lg = liveGame(); const today = todayStr();
-  const todays = S.games.filter(g=>g.date===today && g.status!=='setup').sort((a,b)=>kickTime(a)-kickTime(b));
-  let resume = '';
-  if(lg){ const [a,b] = score(lg); const i = info(lg); resume = `<button class="btn resume" data-act="openLive"><span>Game in progress · ${i?esc(i.seg.k==='break'?i.seg.label.toLowerCase():(i.half===1?'1st half':'2nd half')):''}</span><b>${esc(teamOf(lg,'A').name)} ${a} – ${b} ${esc(teamOf(lg,'B').name)}</b><span>Tap to return to the clock</span></button>`; }
-  const nf = !lg && (S.schedule||[]).filter(f=>f.date===today && !f.gameId).sort((a,b)=>(a.time||'').localeCompare(b.time||''))[0];
-  const simple = ui().simple;
-  const tile = (ic, t, act, v) => `<button class="tile" data-act="${act}"${v?` data-v="${v}"`:''}><i aria-hidden="true">${ic}</i>${t}</button>`;
-  $('#v-home').innerHTML = `
-    <header class="hdr"><div><h2>${esc(fmtDateLong(today))}</h2><h1>Ref Match Log <span class="tag" style="vertical-align:middle">v59</span></h1></div></header><div class="warnbox" data-syncwarn hidden></div>
-    ${resume}
-    ${nf ? `<button class="btn big pri hero" data-act="schedStart" data-id="${nf.id}">▶ Start next game<small>${nf.time?esc(fmt12(nf.time))+' · ':''}${esc(nf.A)} vs ${esc(nf.B)}</small></button>${lgCantHTML([nf.A, nf.B], Date.parse(nf.date+'T'+(nf.time||'12:00')))}
-      <button class="btn" data-act="newGame">Start a different game</button>`
-      : `<button class="btn big ${lg?'':'pri'} hero" data-act="newGame">▶ ${lg?'Start another game':'Start a game'}<small>Pick the teams and go</small></button>`}
-    ${simple ? '' : `<div class="tiles t2">${tile('🏆','Leagues','go','leagues')}${tile('📅','Schedule','go','sched')}${tile('📊','Standings','go','standings')}${tile('👕','Teams &amp; players','go','teams')}</div>
-    <div class="tiles" style="grid-template-columns:repeat(4,minmax(0,1fr))">${tile('📺','Live', liveCfg() && liveCfg().on ? 'liveQR' : 'liveOn')}${tile('🥅','Penalties','pensHome')}${tile('📋','All games','go','history')}${tile('⚙️','Settings','go','settings')}</div>`}
-    ${todaySchedHTML()}
-    ${todays.length ? `<section class="card"><h2>Today's games</h2>
-      ${todays.map(gameRow).join('')}
-      ${todays.length ? `<div class="row2"><button class="btn pri" data-act="sendDay" data-date="${today}">Send today's report</button><button class="btn" data-act="copyDay" data-date="${today}">Copy today's report</button></div>` : ''}
-    </section>` : ''}
-    ${liveCardHTML()}
-    <button class="btn sm" data-act="homeSimple">${simple ? '⊞ Show everything' : '◻︎ Simple mode · just start games'}</button>
-    <p class="sync" data-sync></p>`;
+  const L = lgById(curLgId()), today = todayStr(), items = dayItems(today), lg = liveGame(); let live = '';
+  if(lg){ const [a,b] = score(lg), i = info(lg); live = `<button class="hlv" data-act="openLive"><span class="r1"><span>● Live</span><span>${i ? esc(i.seg.k==='break' ? i.seg.label : i.half===1 ? '1st half' : '2nd half') : ''}</span></span><span class="r2"><span>${esc(teamOf(lg,'A').name)}</span><b>${a}–${b}</b><span style="text-align:right">${esc(teamOf(lg,'B').name)}</span></span></button>`; }
+  const secs = ui().simple ? ['next','games'] : arrGet('today');
+  $('#v-home').innerHTML = `${lgHead(L, 'Today · ' + mdy(new Date(), {weekday:'short', month:'short', day:'numeric'}))}<div class="warnbox" data-syncwarn hidden></div>
+    ${live}${secs.map(k=>secHTML(k, L, today, items)).join('')}
+    <button class="btn sm" data-act="custom">🎨 Customize</button>
+    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v60</span></p>`;
   renderSync();
 }
 
@@ -2464,12 +2496,6 @@ function comingUpHTML(){
   }
   return h;
 }
-function todaySchedHTML(){
-  const today = todayStr(); const fx = (S.schedule||[]).filter(f=>f.date===today && !f.gameId).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
-  if(!fx.length) return '';
-  return `<section class="card"><h2>Scheduled today · tap to start</h2>${fx.map(f=>{ const cA = colorFor(f.A)||'#2563eb', cB = colorFor(f.B)||'#f5f5f5';
-    return `<button class="grow" data-act="schedStart" data-id="${f.id}"><span class="sw" style="background:${cA}"></span><span class="gm"><b>${f.time?fmt12(f.time):''}</b> ${esc(f.A)} vs ${esc(f.B)}</span><span class="sw" style="background:${cB}"></span><span class="mute">Start ›</span></button>`; }).join('')}</section>`;
-}
 function fillFromFixture(f){
   if(!draft) newDraft();
   draft.fixtureId = f.id; draft.date = f.date; if(f.time) draft.sched = f.time;
@@ -2487,7 +2513,7 @@ function renderSched(){
   const list = (S.schedule||[]).filter(f=>f.date>=today).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
   const byDate = {}; for(const f of list) (byDate[f.date] = byDate[f.date] || []).push(f);
   $('#v-sched').innerHTML = `
-    <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button></div>
+    <div class="bar"><button class="btn sm" data-act="navBack">← Back</button></div>
     <h1>Schedule</h1>
     
     <section class="card"><h2>Add games</h2>
@@ -2496,7 +2522,7 @@ function renderSched(){
       <div class="row2"><button class="btn" data-act="schedCopyLast">Copy last game day</button><button class="btn pri" data-act="schedAdd">Add games</button></div>
       <p class="mute" style="margin:0;font-size:12px">A line like "12/7" changes the date for the lines after it. Times without am/pm from 1 to 8 are read as afternoon.</p></section>
     ${Object.keys(byDate).length ? Object.entries(byDate).map(([d,fs])=>`<section class="card"><h2>${esc(fmtDateLong(d))}</h2>${fs.map(f=>{ const cA = colorFor(f.A)||'#2563eb', cB = colorFor(f.B)||'#f5f5f5';
-      return `<div class="grow"><span class="sw" style="background:${cA}"></span><span class="gm"><b>${f.time?fmt12(f.time):'—'}</b> ${esc(f.A)} vs ${esc(f.B)}${f.gameId?' <span class="tag final">played</span>':''}</span><span class="sw" style="background:${cB}"></span><button class="btn sm" data-act="schedDel" data-id="${f.id}" aria-label="Remove">✕</button></div>`; }).join('')}</section>`).join('') : '<p class="mute">No upcoming games yet.</p>'}`;
+      return `<div class="grow"><span class="sw" style="background:${cA}"></span><span class="gm"><b>${f.time?fmt12(f.time):'—'}</b> ${esc(f.A)} vs ${esc(f.B)}${f.gameId?' <span class="tag final">played</span>':''}</span><span class="sw" style="background:${cB}"></span><button class="btn sm" data-act="itDel" data-k="${esc(itOfSched(f))}" aria-label="Remove">✕</button><button class="btn sm" data-act="itMenu" data-k="${esc(itOfSched(f))}" aria-label="Move or edit">⋯</button></div>`; }).join('')}</section>`).join('') : '<p class="mute">No upcoming games yet.</p>'}`;
 }
 
 /* ================= Penalty shootout ================= */
@@ -2560,7 +2586,7 @@ function renderPens(){
   }
   if(P.kicks.length) h += `<div class="row2"><button class="btn" data-act="penSend">Send result</button><button class="btn" data-act="penCopy">Copy result</button></div>`;
   if(!P.kicks.length) h += `<p class="center" style="margin:0"><b>1st:</b> ${nm(P.first)} · <b>2nd:</b> ${nm(other(P.first))}</p><button class="btn sm" data-act="penFirstReset">Change who kicks first</button>`;
-  h += penInfoBtn(g);
+  h += penInfoBtn(g); if(g.pensOnly) h += `<button class="btn sm danger" data-act="itDel" data-k="g|${g.id}">🗑 Delete these penalties</button>`;
   $('#v-pens').innerHTML = h;
 }
 /* Penalties on their own: day, time, field and league are all optional */
@@ -2842,14 +2868,12 @@ function standingsText(){
 
 /* ================= Suspensions ================= */
 const discTabs = k => '' && `<div class="pill">${[['susp','Suspensions'],['fines','Fines']].map(([v,n])=>`<button class="${k===v?'on':''}" data-act="discTab" data-k="${v}">${n}</button>`).join('')}</div>`;
-function renderSusp(){
+function suspHTML(){
   const bans = allBans().filter(b=>spIn(teamKey(b.g, b.e.side))).sort((a,b)=>b.left-a.left || kickTime(b.g)-kickTime(a.g));
   const yl = S.settings.yellowLimit; const watch = []; const keys = {};
   for(const g of S.games) if(g.status!=='setup') for(const s of ['A','B']) keys[teamKey(g,s)] = teamOf(g,s);
   for(const [key,t] of Object.entries(keys)) if(spIn(key)) for(const [num,c] of Object.entries(seasonYellows(key))) if(yl>0 && c>=yl-1) watch.push({t,num,c,nm:nameIn(key,num)});
-  $('#v-susp').innerHTML = `
-    <div class="bar"><button class="btn sm" data-act="go" data-v="standings">← Standings</button></div>
-    <h1>⛔ Suspended</h1>${spPills()}
+  return `
     ${(()=>{ const now = bans.filter(b=>b.left); return `<section class="card"><h2>Can't play next game</h2>${now.length ? now.map(b=>{ const t = teamOf(b.g, b.e.side), nm = playerName(b.g, b.e.side, b.num);
       return `<div class="grow" style="cursor:default"><span class="sw" style="background:${t.color};width:22px;height:22px"></span><span class="gm"><b>${esc(t.name)} ${esc(numLabel(b.num))}${nm?' '+esc(nm):''}</b><br><span class="mute" style="font-size:12px">Red ${esc(fmtDate(b.g.date))}${b.e.reason?' · '+esc(b.e.reason):''}</span></span><b style="color:#ff9b9b;white-space:nowrap">${b.left} game${b.left>1?'s':''}</b></div>`; }).join('') : '<p style="margin:0">✓ Nobody is suspended.</p>'}</section>`; })()}
     <details class="card"><summary><b>All red cards · change a ban</b></summary>
@@ -2863,6 +2887,7 @@ function renderSusp(){
       ${watch.length ? watch.map(w=>`<div><span class="sw" style="background:${w.t.color}"></span> ${esc(w.t.name)} ${esc(numLabel(w.num))} ${esc(w.nm)} · <b>${w.c}</b> yellow${w.c>1?'s':''}</div>`).join('') : '<p class="mute" style="margin:0">Nobody close to the limit.</p>'}
       </section>`;
 }
+function renderSusp(){ $('#v-susp').innerHTML = `<div class="bar"><button class="btn sm" data-act="navBack">← Back</button></div><h1>⛔ Suspended</h1>${spPills()}${suspHTML()}`; }
 
 /* ================= Fines ================= */
 /* One line per card. A second yellow in one game counts as one red (the yellow that went with it is not charged).
@@ -2930,7 +2955,7 @@ function finesText(){
 /* ================= Teams ================= */
 function renderTeams(){
   $('#v-teams').innerHTML = `
-    <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button><button class="btn sm" data-act="addTeam">+ Add team</button></div>
+    <div class="bar"><button class="btn sm" data-act="navBack">← Back</button><button class="btn sm" data-act="addTeam">+ Add team</button></div>
     <h1>Teams &amp; players</h1>
     
     ${(()=>{ const miss = []; for(const L of (S.leagues||[])) for(const t of L.teams) if(!savedTeam(t.name.trim().toLowerCase()) && !miss.some(m=>m.name===t.name)) miss.push(t);
@@ -2958,20 +2983,22 @@ function saveTeam(){
 }
 
 /* ================= History ================= */
+let histF = 'all';
 function renderHistory(){
-  const gs = S.games.filter(g=>g.status!=='setup').sort((a,b)=>kickTime(b)-kickTime(a));
+  const gs = S.games.filter(g=>g.status!=='setup' && (histF==='all' || (histF==='pens') === !!g.pensOnly)).sort((a,b)=>kickTime(b)-kickTime(a));
   const byDate = {}; for(const g of gs) (byDate[g.date] = byDate[g.date] || []).push(g);
   $('#v-history').innerHTML = `
-    <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button></div>
-    <h1>All games</h1>
-    ${Object.keys(byDate).length ? Object.entries(byDate).map(([d,list])=>`<section class="card"><div class="bar" style="align-items:center"><h2>${esc(fmtDateLong(d))}</h2><button class="btn sm" data-act="copyDay" data-date="${d}">Copy day</button></div>${list.reverse().map(gameRow).join('')}</section>`).join('') : '<p class="mute">No games yet.</p>'}`;
+    <div class="bar"><button class="btn sm" data-act="navBack">← Back</button>${pickBtn()}</div>
+    <h1>Old games</h1>
+    <div class="pill">${[['all','All'],['games','Games'],['pens','Penalties']].map(([k,n])=>`<button class="${histF===k?'on':''}" data-act="histF" data-k="${k}">${n}</button>`).join('')}</div>
+    ${Object.keys(byDate).length ? Object.entries(byDate).map(([d,list])=>`<section class="card"><div class="ch"><h2>${esc(fmtDateLong(d))}</h2><button class="btn sm" data-act="copyDay" data-date="${d}">Copy day</button></div><div>${list.reverse().map(g=>itRow(itGet('g|'+g.id))).join('')}</div></section>`).join('') : '<p class="mute">No games yet.</p>'}`;
 }
 
 /* ================= Settings ================= */
 function renderSettings(){
   const s = S.settings; layDraft = null;
   $('#v-settings').innerHTML = `
-    <div class="bar"><button class="btn sm" data-act="go" data-v="home">← Home</button></div>
+    <div class="bar"><button class="btn sm" data-act="navBack">← Back</button></div>
     <h1>Settings</h1>
 <p class="sync" id="setSaved" style="text-align:left;margin:0">Changes save by themselves ✓</p>
     <section class="card"><h2>⏱ Game times (min)</h2>
@@ -3310,7 +3337,7 @@ function lgSetup(){
   if(BG && !BG.res1213){ BG.res1213 = 1; for(const [id,a,b] of [['bg-1213a',1,4],['bg-1213b',2,7],['bg-1213c',0,17]]){ const fx = BG.fx.find(f=>f.id===id); if(fx && fx.sa==null){ fx.sa = a; fx.sb = b; } } touchMeta(); }
 }
 const lgById = id => (S.leagues||[]).find(L=>L.id===id);
-const curLg = () => lgById(view==='league' ? viewArg : ['standings','matchups','lteams','scorers','more'].includes(view) ? curLgId() : viewArg) || null;
+const curLg = () => lgById(view==='league' ? viewArg : ['home','standings','matchups','lteams','scorers','more'].includes(view) ? curLgId() : viewArg) || null;
 const lgKey = s => (s||'').trim().toLowerCase();
 const lgLeft = nm => /\(left\)/i.test(nm||'');
 const lgRound = (L, fx) => fx.r ? 'Round ' + fx.r : (fx.d ? fmtDate(fx.d) : 'No date');
@@ -3759,7 +3786,7 @@ const LG_ACT = {
     if(nw!==t.name){ const st0 = savedTeam(lgKey(t.name)); if(st0) st0.name = nw; for(const f of L.fx){ if(f.A===t.name) f.A = nw; if(f.B===t.name) f.B = nw; } t.name = nw; lgSync(L); }
     { const cn = ($('#teCo').value||'').trim().slice(0,40); if(cn || savedTeam(lgKey(nw))){ const st = plEnsureTeam(nw, t.color); st.coach = cn ? {name:cn} : null; } }
     touchMeta(); closeSheet(); rerender(); },
-  lgTeamDel: el => { const L = curLg(); L.teams.splice(+el.dataset.i, 1); touchMeta(); closeSheet(); rerender(); },
+  lgTeamDel: el => { const L = curLg(), t = L.teams[+el.dataset.i]; if(t) teamRemove(L, lgKey(t.name)); },
   lgAddTeams: () => { const L = curLg(); for(const n of ($('#lgAddT').value||'').split('\n').map(s=>s.trim()).filter(Boolean)) if(!L.teams.some(t=>lgKey(t.name)===lgKey(n))) L.teams.push({name:n.slice(0,40), color:colorFor(n)||'#2563eb'}); touchMeta(); rerender(); },
   lgFxEdit: el => { const L = curLg(); if(L.teams.length<2){ toast('Add teams first'); return; } lgFxSheet(L, el.dataset.id ? L.fx.find(f=>f.id===el.dataset.id) : null); if(!el.dataset.id && el.dataset.d && $('#fxD')) $('#fxD').value = el.dataset.d; },
   lgFxSave: el => { const L = curLg(); let fx = L.fx.find(f=>f.id===el.dataset.id);
@@ -3771,7 +3798,7 @@ const LG_ACT = {
     if(moved && el.dataset.n){ fx.chg = Date.now(); chgNotify(fx.A, fx.B, fx.d, fx.t, fx.f); }
     if($('#fxSa')){ const a = $('#fxSa').value, b = $('#fxSb').value; fx.sa = a===''?null:+a; fx.sb = b===''?null:+b; fx.pw = $('#fxPw') ? $('#fxPw').value : ''; }
     lgSync(L); closeSheet(); rerender(); liveIdle(true); },
-  lgFxDel: el => { const L = curLg(); L.fx = L.fx.filter(f=>f.id!==el.dataset.id); lgSync(L); closeSheet(); rerender(); },
+  lgFxDel: el => { const L = curLg(); itDelete(['f|'+L.id+'|'+el.dataset.id]); },
   lgFxRef: el => { const L = curLg(), fx = L.fx.find(f=>f.id===el.dataset.id); lgSync(L); const f = S.schedule.find(x=>x.id===fx.sid); if(!f) return; closeSheet(); draft = null; newDraft(); fillFromFixture(f); draft.league = L.id; go('setup'); },
   lgPlan: () => { const L = curLg(); if(L.teams.length<2){ toast('Add teams first'); return; } lgPlan = lgPlanMake(L); rerender(); setTimeout(()=>{ const s = $('#lgStart'); if(s) s.scrollIntoView({block:'center'}); }, 50); },
   lgPlanUse: () => { const L = curLg(), P = lgPlan; if(!P) return; const start = $('#lgStart').value || nextGameDay(); L.c.start = start;
@@ -3993,7 +4020,7 @@ const PL_ACT = {
     touchMeta(); plTmpPhoto = null;
     { const k = plNorm(name); if(k.split(' ').length>1) for(const L of (S.leagues||[]).filter(x=>!x.arch && x.teams.some(t=>lgKey(t.name)===tk))) for(const xs of plDupes(L)) if(plNorm(xs[0].name)===k){ const o = xs.find(x=>lgKey(x.team)!==tk); if(o){ toast(`⚠ ${name} is also on ${o.team} ${numLabel(o.num)}`); break; } } }
     plRoster(tk); },
-  plDel: el => { const st = savedTeam(el.dataset.tk); if(!st) return; delete st.players[el.dataset.n]; phSet('p:'+el.dataset.tk+':'+el.dataset.n, null); touchMeta(); plRoster(el.dataset.tk); },
+  plDel: el => { const st = savedTeam(el.dataset.tk); if(!st) return; const pk = 'p:'+el.dataset.tk+':'+el.dataset.n, ph = phAll()[pk], pl = st.players[el.dataset.n]; undoable(`${numLabel(el.dataset.n)} ${pl.name||''} removed`, [], ()=>{ delete st.players[el.dataset.n]; phSet(pk, null); touchMeta(); }, {after:()=>{ if(ph) phSet(pk, ph); }}); plRoster(el.dataset.tk); },
   plLogoDel: el => { phSet('logo:'+el.dataset.tk, null); rerender(); plRoster(el.dataset.tk); },
   plCoach: el => { const st = savedTeam(el.dataset.tk), c = st.coach || {};
     openSheet(`<h3>Coach · ${esc(st.name)}</h3><label class="f">Name<input id="coN" value="${esc(c.name||'')}" maxlength="40"></label>
@@ -4232,7 +4259,7 @@ const ACT = {
   previewReport: () => { closeSheet(); go('report', S.liveId); },
   goHomeLive: () => { closeSheet(); go('home'); },
   cancelGame: () => confirmSheet('Delete this game and everything logged in it?', 'Delete game', () => { const g = liveGame(); S.games = S.games.filter(x=>x!==g); S.deleted.push(g.id); S.liveId = null; touchMeta(); markDirty('g_'+g.id); go('home'); }),
-  deleteGame: () => confirmSheet('Delete this game and everything logged in it?', 'Delete game', () => { const g = gameById(viewArg); S.games = S.games.filter(x=>x!==g); S.deleted.push(g.id); if(S.liveId===g.id) S.liveId = null; touchMeta(); markDirty('g_'+g.id); go('home'); }),
+  deleteGame: () => itDelete(['g|'+viewArg]),
   reopen: () => { const g = gameById(viewArg); const c = g.clock; if(c){ const last = g.segs.length-1, sg = g.segs[last], played = (sg && sg.actual) || 0; c.i = last; c.add = c.prev ? c.prev.add : (c.add||0); c.start = Date.now() - played*1000; c.paused = 0; c.pauseAt = null; if(sg) delete sg.actual; } g.status = 'live'; S.liveId = g.id; touchMeta(); touchGame(g); go('live'); },
   setBan: el => { const g = gameById(viewArg); const e = g.events.find(x=>x.id===el.dataset.id); e.ban = Number(el.dataset.n); touchGame(g); rerender(); },
   setBanS: el => { const g = gameById(el.dataset.gid); const e = g.events.find(x=>x.id===el.dataset.id); e.ban = Number(el.dataset.n); touchGame(g); rerender(); },
@@ -4253,7 +4280,7 @@ const ACT = {
   rowAdd: () => { const d = document.createElement('div'); d.className = 'rrow'; d.innerHTML = '<input type="text" class="rn" inputmode="numeric" placeholder="#"><input type="text" class="rm" placeholder="Name"><button class="btn sm" data-act="rowDel" aria-label="Remove">✕</button>'; $('#roster').appendChild(d); d.querySelector('.rn').focus(); },
   rowDel: el => el.closest('.rrow').remove(),
   saveTeam: saveTeam,
-  delTeam: () => { const id = sheetCtx.id; confirmSheet('Delete this team? Past games keep its name.', 'Delete team', () => { S.teams = S.teams.filter(t=>t.id!==id); touchMeta(); rerender(); }); },
+  delTeam: () => { const id = sheetCtx.id, t = teamById(id); closeSheet(); undoable(`${t.name} deleted`, [], ()=>{ S.teams = S.teams.filter(t=>t.id!==id); touchMeta(); }); rerender(); },
   saveSettings: saveSettings,
   fbStart: async () => { await fbInit(); if(fb.st==='ready' && !fb.user) fbSignIn(); },
   fbRetry: () => { fb.st = 'off'; fbInit(); },
@@ -4372,8 +4399,8 @@ setInterval(()=>{
    One league at a time (the one you picked with "Change league"). The bar can be rearranged in More → Arrange the bar.
    The app opens on the last tab you used on this phone (or the one you pick). */
 const BAR_ITEMS = {standings:['📊','Standings'], matchups:['📅','Matchups'], lteams:['👕','Teams'], more:['☰','More'], home:['🏠','Today'], po:['🏆','Knockout'],
-  scorers:['⚽','Players'], advs:['📈','Advanced'], susp:['⛔','Suspended'], leagues:['🏟','Leagues'], sched:['🗓','Schedule'], history:['📋','All games'], settings:['⚙️','Settings']};
-const BAR_DEF = ['standings','matchups','lteams','more'], START_V = ['standings','matchups','lteams','home'];
+  scorers:['⚽','Players'], advs:['📈','Advanced'], susp:['⛔','Suspended'], leagues:['🏟','Leagues'], sched:['🗓','Schedule'], history:['📁','Old games'], settings:['⚙️','Settings']};
+const BAR_DEF = ['home','matchups','standings','lteams','more'], START_V = ['standings','matchups','lteams','home'];
 function barItems(){ let b = [...new Set((ui().bar||BAR_DEF).filter(k=>BAR_ITEMS[k]))]; if(!b.includes('more')) b.push('more'); return b.slice(0,5); }
 /* Swipe left / right on a bar page to go to the next / previous bar page (never on the game screen) */
 (()=>{ let sx = 0, sy = 0, st = 0, ok = false;
@@ -4392,7 +4419,7 @@ function barOn(k){ const b = barItems();
   return view===k; }
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
-function startTab(){ const o = lsGet('rml.open') || 'last', v = o==='last' ? (lsGet('rml.tab') || 'standings') : o; return START_V.includes(v) ? v : 'standings'; }
+function startTab(){ const o = lsGet('rml.open') || 'last', v = o==='last' ? (lsGet('rml.tab') || 'home') : o; return START_V.includes(v) ? v : 'home'; }
 /* The league you're working on (also the one spectators see first). */
 function curLgId(){ const Ls = S.leagues||[], id = S.settings.lastLeague; if(id && Ls.some(L=>L.id===id)) return id; const a = Ls.find(L=>!L.arch); return a ? a.id : (Ls[0] ? Ls[0].id : ''); }
 function lgHead(L, what){
@@ -4419,10 +4446,11 @@ function mxRow(L, x, withDate){
   const A = x.fx ? {n:x.fx.A} : {n:x.m.a.name, lab:x.m.a.lab}, B = x.fx ? {n:x.fx.B} : {n:x.m.b.name, lab:x.m.b.lab};
   const wn = x.m && x.m.w ? x.m.w.toLowerCase() : r && !r.live ? (r.a>r.b ? 'a' : r.b>r.a ? 'b' : r.pw ? r.pw.toLowerCase() : '') : '';
   const canRef = st==='up' && A.n && B.n && !(x.d && x.d < todayStr());
-  return `<div class="mxw"><button class="mxr mx-${st}" data-act="mxOpen" data-id="${esc(id)}" data-po="${x.m ? 1 : ''}">
+  const ik = (x.fx ? 'f|' : 'p|') + L.id + '|' + id, mv = view==='matchups';
+  return `<div class="mxw"><div class="itw" style="margin-top:0">${mv ? pickChk(ik) : ''}<button class="mxr mx-${st}" data-act="${mv && pick ? 'itPick' : 'mxOpen'}" ${mv ? 'data-pk' : ''} data-k="${esc(ik)}" data-id="${esc(id)}" data-po="${x.m ? 1 : ''}">
     <span class="mxt">${withDate && x.d ? `<small>${esc(mdy(dateObj(x.d), {weekday:'short', month:'numeric', day:'numeric'}))}</small>` : ''}${x.t ? esc(fmt12(x.t)) : (withDate && x.d) ? '' : '<span class="mute">Day TBD</span>'}${x.f ? `<small>${esc(x.f)}</small>` : ''}
       ${x.rn ? `<span class="tag po">${esc(x.rn)}</span>` : ''}${!r && chgOn(x.fx ? x.fx.chg : ((L.c.po.when||{})[x.m.id]||{}).chg) ? '<span class="tag chg">Changed</span>' : ''}${st==='live' ? '<span class="tag live">Live</span>' : st==='final' ? `<span class="tag final">${r && r.a===r.b && r.pw ? 'Pens' : 'Final'}</span>` : ''}</span>
-    <span class="mxs"><span class="mxl ${wn==='a'?'w':''}">${sd(A)}${r ? `<b class="mxg">${r.a}</b>` : ''}</span><span class="mxl ${wn==='b'?'w':''}">${sd(B)}${r ? `<b class="mxg">${r.b}</b>` : ''}</span>${x.fx && (x.fx.ref || x.fx.note) ? `<span class="mxx">${x.fx.ref ? '🧑‍⚖️ '+esc(x.fx.ref) : ''}${x.fx.ref && x.fx.note ? ' · ' : ''}${x.fx.note ? '📝 '+esc(x.fx.note) : ''}</span>` : ''}</span></button>${canRef ? `<button class="mxref" data-act="mxRef" data-id="${esc(id)}" data-po="${x.m ? 1 : ''}">▶ Ref this match</button>` : ''}</div>`;
+    <span class="mxs"><span class="mxl ${wn==='a'?'w':''}">${sd(A)}${r ? `<b class="mxg">${r.a}</b>` : ''}</span><span class="mxl ${wn==='b'?'w':''}">${sd(B)}${r ? `<b class="mxg">${r.b}</b>` : ''}</span>${x.fx && (x.fx.ref || x.fx.note) ? `<span class="mxx">${x.fx.ref ? '🧑‍⚖️ '+esc(x.fx.ref) : ''}${x.fx.ref && x.fx.note ? ' · ' : ''}${x.fx.note ? '📝 '+esc(x.fx.note) : ''}</span>` : ''}</span></button>${mv ? dotsBtn(ik) : ''}</div>${canRef && !(mv && pick) ? `<button class="mxref" data-act="mxRef" data-id="${esc(id)}" data-po="${x.m ? 1 : ''}">▶ Ref this match</button>` : ''}</div>`;
 }
 function mxKoHTML(L){
   const p = L.c.po;
@@ -4504,6 +4532,7 @@ function renderMatchups(){
     <div class="pill mxp">${[['wk', mxGW(L)==='day' ? 'Match day' : 'Week'],['ko','Knockout'],['team','Team']].map(([k,n])=>`<button class="${mxMode===k?'on':''}" data-act="mxMode" data-k="${k}">${n}</button>`).join('')}</div>
     ${body}
     <div class="row2"><button class="btn" data-act="lgFxEdit" data-d="${mxMode!=='ko' && mxWeek && mxWeek!=='none' && mxGW(L)==='day' ? esc(mxWeek) : ''}">+ Add match${mxMode!=='ko' && mxGW(L)==='day' && mxWeek && mxWeek!=='none' ? ' this day' : ''}</button><button class="btn" data-act="lgOpenTab" data-k="sched" data-by="quick">✏️ Quick scores</button></div>
+    ${L.fx.length || mxMode==='ko' ? pickBtn('☑ Pick many to move or delete') : ''}
     ${mxMode!=='ko' && mxGW(L)==='day' && mxWeek && mxWeek!=='none' ? `<button class="btn" data-act="annDay" data-d="${esc(mxWeek)}">📢 Announce for this day (cancelled, moved…)</button>` : ''}
     <button class="btn sm" data-act="lgOpenTab" data-k="sched">🧠 Smart schedule · all matches</button>
     <p class="mute" style="margin:0;font-size:12px">Tap a game to ref it, edit it or watch it live.</p>`;
@@ -4535,38 +4564,163 @@ function mxSheet(L, id, po){
 }
 
 /* ---------- Teams (of the league) ---------- */
+let ltTab = null, cmpA = '', cmpB = '';
 function renderLTeams(){
-  const L = lgById(curLgId());
+  const L = lgById(curLgId()); ltTab = ltTab || lsGet('rml.lt') || 'teams';
   if(!L){ $('#v-lteams').innerHTML = `${lgHead(null,'Teams')}<p class="mute">No league yet.</p><button class="btn" data-act="go" data-v="teams">👕 Teams &amp; players</button>`; return; }
-  const items = mxItems(L), today = todayStr(), rows = lgTable(L);
+  const items = mxItems(L), today = todayStr(), rows = lgTable(L).filter(r=>!lgLeft(r.name)), inf = arrGet('tinfo');
   const form = k => items.filter(x=>x.fx && mxHas(x, k)).map(x=>({x, r:mxRes(x)})).filter(o=>o.r && !o.r.live).slice(-3)
     .map(({x, r})=>{ const home = lgKey(x.fx.A)===k, my = home ? r.a : r.b, op = home ? r.b : r.a; const res = my>op ? 'W' : my<op ? 'L' : lgPenRes(L, r, home?'A':'B'); return `<span class="fm ${res}">${res}</span>`; }).join('');
-  const nextOf = k => items.find(x=>x.d>=today && mxHas(x, k) && !mxRes(x));
-  $('#v-lteams').innerHTML = `${lgHead(L,'Teams')}
-    <section class="card">${rows.filter(r=>!lgLeft(r.name)).map((r,i)=>{ const nx = nextOf(r.k), opp = nx && (nx.fx ? (lgKey(nx.fx.A)===r.k ? nx.fx.B : nx.fx.A) : (lgKey(nx.m.a.name)===r.k ? nx.m.b.name || nx.m.b.lab : nx.m.a.name || nx.m.a.lab));
-      return `<button class="grow lteam" data-act="lgTeam" data-k="${esc(r.k)}"><span class="rk">${i+1}</span>${badge(r.name, r.color, 30)}<span class="gm"><b>${esc(r.name)}</b> <span class="frm">${form(r.k)}</span><br>
-        <span class="mute" style="font-size:12px">${r.Pts} pts · ${r.W}-${r.D}-${r.L}${nx ? ` · next ${esc(mdy(dateObj(nx.d), {weekday:'short', month:'numeric', day:'numeric'}))}${nx.t ? ' '+esc(fmt12(nx.t)) : ''} vs ${esc(opp||'TBD')}` : ''}</span></span><span class="mute">›</span></button>`; }).join('') || '<p class="mute" style="margin:0">No teams yet.</p>'}</section>
-    <div class="row2"><button class="btn" data-act="lgOpenTab" data-k="teams">+ Add or edit teams</button><button class="btn" data-act="go" data-v="teams">👕 Rosters · all teams</button></div>
-    `;
+  const nextOf = r => { const nx = items.find(x=>x.d>=today && mxHas(x, r.k) && !mxRes(x)); if(!nx) return ''; const opp = nx.fx ? (lgKey(nx.fx.A)===r.k ? nx.fx.B : nx.fx.A) : (lgKey(nx.m.a.name)===r.k ? nx.m.b.name || nx.m.b.lab : nx.m.a.name || nx.m.a.lab);
+    return `next ${mdy(dateObj(nx.d), {weekday:'short', month:'numeric', day:'numeric'})}${nx.t ? ' '+fmt12(nx.t) : ''} vs ${opp||'TBD'}`; };
+  const np = k => { const t = savedTeam(k); return t ? Object.keys(t.players||{}).length : 0; };
+  const line = r => inf.map(i=>i==='rec' ? `${r.Pts} pts · ${r.W}-${r.D}-${r.L}` : i==='next' ? nextOf(r) : i==='goals' ? `goals ${r.GF}–${r.GA}` : i==='cards' ? `${r.Y} yellow · ${r.R} red` : i==='players' ? `${np(r.k)} player${np(r.k)===1?'':'s'}` : '').filter(Boolean).map(esc).join(' · ');
+  let body = '';
+  if(ltTab==='players') body = plLeadersHTML(L);
+  else if(ltTab==='susp'){ spLg = L.id; body = suspHTML(); }
+  else if(ltTab==='cmp') body = cmpHTML(L, rows, items, form);
+  else body = `<section class="card">${rows.map((r,i)=>`<div class="itw"><button class="grow lteam" data-act="lgTeam" data-k="${esc(r.k)}"><span class="rk">${i+1}</span>${badge(r.name, r.color, 30)}<span class="gm"><b>${esc(r.name)}</b> ${inf.includes('form') ? `<span class="frm">${form(r.k)}</span>` : ''}<br><span class="mute" style="font-size:12px">${line(r)}</span></span></button><button class="dots" data-act="tmMenu" data-k="${esc(r.k)}" aria-label="${esc(r.name)}: edit, players, remove">⋯</button></div>`).join('') || '<p class="mute" style="margin:0">No teams yet.</p>'}
+      <div class="row2" style="grid-template-columns:1fr auto;margin-top:8px"><input type="text" id="ltNew" placeholder="New team" aria-label="New team name" autocomplete="off"><button class="btn pri" data-act="ltAdd">+ Add</button></div></section>
+    <div class="row2"><button class="btn" data-act="go" data-v="teams">👕 All rosters</button><button class="btn" data-act="arr" data-k="tinfo">🎨 What to show</button></div>`;
+  $('#v-lteams').innerHTML = `${lgHead(L,'Teams')}<div class="pill p4">${[['teams','Teams'],['players','Players'],['susp','Suspended'],['cmp','Compare']].map(([k,n])=>`<button class="${ltTab===k?'on':''}" data-act="ltTab" data-k="${k}">${n}</button>`).join('')}</div>${body}`;
 }
+/* Two teams side by side, and the games between them */
+function cmpHTML(L, rows, items, form){
+  if(rows.length<2) return '<p class="mute">Add two teams first.</p>';
+  if(!rows.some(r=>r.k===cmpA)) cmpA = rows[0].k; if(!rows.some(r=>r.k===cmpB) || cmpB===cmpA) cmpB = rows.find(r=>r.k!==cmpA).k;
+  const a = rows.find(r=>r.k===cmpA), b = rows.find(r=>r.k===cmpB), pos = r => rows.indexOf(r)+1;
+  const sel = (id, v) => `<select id="${id}" data-cmp aria-label="Team">${rows.map(r=>`<option value="${esc(r.k)}" ${r.k===v?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
+  const row = (n, x, y, up, f) => `<div class="cmpr"><b class="${x!==y && (x>y)===up ? 'hi' : ''}">${f ? f(x) : x}</b><span>${n}</span><b class="${x!==y && (y>x)===up ? 'hi' : ''}">${f ? f(y) : y}</b></div>`, per = (v, r) => r.P ? +(v/r.P).toFixed(1) : 0;
+  const h = items.filter(x=>mxHas(x, a.k) && mxHas(x, b.k));
+  return `<section class="card"><div class="row2">${sel('cmpA', cmpA)}${sel('cmpB', cmpB)}</div><div>${row('Position', pos(a), pos(b), false, lgOrd)}${row('Points', a.Pts, b.Pts, true)}${row('Wins', a.W, b.W, true)}${row('Goal difference', a.GF-a.GA, b.GF-b.GA, true, v=>(v>0?'+':'')+v)}${row('Goals per game', per(a.GF,a), per(b.GF,b), true)}${row('Conceded per game', per(a.GA,a), per(b.GA,b), false)}${row('Clean sheets', a.CS, b.CS, true)}${row('Yellow cards', a.Y, b.Y, false)}${row('Red cards', a.R, b.R, false)}
+    <div class="cmpr"><span>${form(a.k)||'–'}</span><span>Last 3</span><span>${form(b.k)||'–'}</span></div></div></section>
+    <section class="card"><h2>Head-to-head</h2>${h.map(x=>mxRow(L, x, true)).join('') || '<p class="mute" style="margin:0">No games between them.</p>'}</section>`; }
 
 /* ---------- Top scorers ---------- */
 function renderScorers(){ const L = lgById(curLgId()); $('#v-scorers').innerHTML = `${lgHead(L,'Players')}${L ? plLeadersHTML(L) : '<p class="mute">No league yet.</p>'}`; }
 
 /* ---------- More ---------- */
-function renderMore(){
-  const lv = liveCfg() && liveCfg().on, t = (ic, n, act, v, sub) => `<button class="tile" data-act="${act}"${v ? ` data-v="${v}"` : ''}><i aria-hidden="true">${ic}</i>${n}${sub ? `<small>${sub}</small>` : ''}</button>`;
-  $('#v-more').innerHTML = `<h1>More</h1>
-    <section class="card refsec"><h2>🧑‍⚖️ Ref only <span class="mute" style="text-transform:none;letter-spacing:0;font-weight:600">· fans don't see this</span></h2><div class="tiles">${t('▶','Ref a game','newGame')}${t('📅',"Today's games",'go','home')}${t('🕒','Match times','go','matchups')}${t('🥅','Penalties','pensHome')}<a class="tile" href="https://rodrigocardenas-bit.github.io/penalty-tournament/#play" target="_blank" rel="noopener"><i aria-hidden="true">🏆</i>Penalty tournament<small>opens app</small></a>${t('📺', lv ? 'Live link' : 'Live', lv ? 'liveQR' : 'liveOn')}${t('📋','Ref stats','go','refstats')}${t('📁','All games','go','history')}</div></section>
-    <section class="card"><h2>League</h2><div class="tiles">${t('⚽','Players','go','scorers')}${t('🏟','Leagues','go','leagues')}</div></section>
-    <section class="card"><h2>Fans</h2><div class="tiles t2">${t('👀',"Fans' view",'fansView')}${t('📢','Announcements','annGo')}</div></section>
-    <section class="card"><h2>App</h2><div class="tiles t2">${t('⚙️','Settings','go','settings')}${t('🧩','Bottom bar','barEdit')}</div></section>`;
-}
+function renderMore(){ const on = arrGet('more');
+  $('#v-more').innerHTML = `<h1>More</h1>${MORE_G.map(g=>{ const ks = on.filter(k=>TILES[k][4]===g); return ks.length ? `<section class="card"><h2>${g}</h2><div class="tiles" style="grid-template-columns:repeat(${Math.min(3, Math.max(2, ks.length))},minmax(0,1fr))">${ks.map(tileHTML).join('')}</div></section>` : ''; }).join('')}
+    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v60</span></p>`; }
+/* ================= Customize: one list editor for every page ================= */
+const ARR = {today:['Today page', ()=>SECS, SEC_DEF], tiles:['Quick buttons', ()=>TILES, TILE_DEF], more:['More page', ()=>TILES, MORE_DEF], tinfo:['Team rows', ()=>TINFO, TINFO_DEF]};
+const arrGet = k => { const all = ARR[k][1](), v = (ui()['a_'+k] || ARR[k][2]).filter(x=>all[x]); return k==='more' && !v.includes('custom') ? [...v, 'custom'] : v; };
+const tilesNow = () => arrGet('tiles');
+const arrSet = (k, v) => { ui()['a_'+k] = v; touchMeta(); rerender(); arrSheet(k); };
+const arrName = (k, x) => { const v = ARR[k][1]()[x]; return Array.isArray(v) ? v[0]+' '+v[1] : v; };
+function arrSheet(k){ const on = arrGet(k), off = Object.keys(ARR[k][1]()).filter(x=>!on.includes(x));
+  openSheet(`<h3>${ARR[k][0]}</h3>${on.map((x,i)=>`<div class="grow"><span class="gm">${esc(arrName(k, x))}</span><button class="btn sm" data-act="arrMv" data-k="${k}" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Up">▲</button><button class="btn sm" data-act="arrMv" data-k="${k}" data-i="${i}" data-d="1" ${i<on.length-1 ? '' : 'disabled'} aria-label="Down">▼</button><button class="btn sm" data-act="arrOff" data-k="${k}" data-i="${i}" aria-label="Hide">✕</button></div>`).join('') || '<p class="mute" style="margin:0">Nothing shown.</p>'}
+    ${off.length ? `<h2>Add</h2><div class="pill">${off.map(x=>`<button data-act="arrOn" data-k="${k}" data-x="${x}">+ ${esc(arrName(k, x))}</button>`).join('')}</div>` : ''}
+    <div class="row2"><button class="btn" data-act="arrDef" data-k="${k}">Reset</button><button class="btn pri" data-act="closeSheet">Done</button></div>`); }
+function customSheet(){ const b = (act, k, n) => `<button class="grow" data-act="${act}" data-k="${k}"><span class="gm"><b>${n}</b></span><span class="mute">›</span></button>`;
+  openSheet(`<h3>🎨 Customize</h3>${b('arr','today','1 · Today page')}${b('arr','tiles','2 · Quick buttons on Today')}${b('arr','more','3 · More page')}${b('arr','tinfo','4 · Team rows')}${b('barEdit','','5 · Bottom bar')}${b('setGo','phone','6 · Colors, font, text size')}${b('setGo','screen','7 · Ref screen')}${b('setGo','fans','8 · Fans page')}
+    <button class="btn" data-act="homeSimple">${ui().simple ? '⊞ Simple mode is on · show everything' : '◻︎ Simple mode · only games on Today'}</button><button class="btn" data-act="closeSheet">Close</button>`); }
+/* ================= One game anywhere: tap it, ⋯ to move, edit or delete, Pick for many, Undo after =================
+   Keys: g|game · s|schedule entry · f|league|match · p|league|playoff game */
+const hmOf = ms => { const x = new Date(ms); return pad(x.getHours())+':'+pad(x.getMinutes()); };
+const addDay = (ds, n) => { const d = dateObj(ds); d.setDate(d.getDate()+n); return todayStr(d); };
+function itOfSched(f){ if(!f.lg) return 's|'+f.id; const pre = 'po-'+f.lg+'-', L = lgById(f.lg); if(!L) return 's|'+f.id; if(f.id.startsWith(pre)) return 'p|'+f.lg+'|'+f.id.slice(pre.length); const fx = L.fx.find(x=>x.sid===f.id); return fx ? 'f|'+f.lg+'|'+fx.id : 's|'+f.id; }
+function itGet(k){ const [kd, a, b] = String(k).split('|');
+  if(kd==='g'){ const g = gameById(a); if(!g) return null; const ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null, sc = g.pensOnly ? (ps ? [ps.goals.A, ps.goals.B] : ['–','–']) : score(g), w = ps && ps.winner ? ps.winner : sc[0]>sc[1] ? 'A' : sc[1]>sc[0] ? 'B' : '';
+    return {k, kd, g, A:teamOf(g,'A').name, B:teamOf(g,'B').name, cA:teamOf(g,'A').color, cB:teamOf(g,'B').color, d:g.date, t:g.kickoff ? hmOf(g.kickoff) : g.sched||'', st:g.status==='live' ? 'live' : 'final', a:sc[0], b:sc[1], w, tag:g.pensOnly ? 'Penalties' : ps ? `Pens ${ps.goals.A}–${ps.goals.B}` : '', f:(g.penInfo||{}).place||''}; }
+  if(kd==='s'){ const f = (S.schedule||[]).find(x=>x.id===a); return f ? {k, kd, s:f, A:f.A, B:f.B, cA:colorFor(f.A)||'#2563eb', cB:colorFor(f.B)||'#f5f5f5', d:f.date, t:f.time||'', st:'up'} : null; }
+  const L = lgById(a); if(!L) return null; let m = null, fx;
+  if(kd==='p'){ m = lgPoRounds(L).flat().find(x=>x.id===b); if(!m) return null; fx = lgPoFx(L, m); } else fx = L.fx.find(x=>x.id===b); if(!fx) return null;
+  const r = m ? (m.a.name && m.b.name ? m.r : null) : lgResult(fx), A = m ? m.a.name || m.a.lab || 'TBD' : fx.A, B = m ? m.b.name || m.b.lab || 'TBD' : fx.B;
+  return {k, kd, L, fx, m, r, A, B, cA:lgCol(L, A)||'#666', cB:lgCol(L, B)||'#666', d:fx.d||'', t:fx.t||'', f:fx.f||'', st:r ? (r.live ? 'live' : 'final') : 'up', a:r ? r.a : '', b:r ? r.b : '', w:m && m.w ? m.w : r ? (r.a>r.b ? 'A' : r.b>r.a ? 'B' : r.pw||'') : '', tag:m ? 'Knockout' : ''}; }
+function dayItems(d){ const gs = S.games.filter(g=>g.date===d && g.status!=='setup'), ids = new Set(gs.map(g=>g.id)), out = gs.map(g=>itGet('g|'+g.id));
+  for(const f of S.schedule||[]) if(f.date===d && !(f.gameId && gameById(f.gameId))){ const x = itGet(itOfSched(f)); if(x && !(x.r && x.r.g && ids.has(x.r.g.id))) out.push(x); }
+  return out.filter(Boolean).sort((x,y)=>(x.t||'99').localeCompare(y.t||'99')); }
+const pickChk = k => pick ? `<button class="chkb ${pick.has(k)?'on':''}" data-act="itPick" data-k="${esc(k)}" aria-label="Pick">${pick.has(k)?'✓':''}</button>` : '';
+const dotsBtn = k => pick ? '' : `<button class="dots" data-act="itMenu" data-k="${esc(k)}" aria-label="Move, edit or delete">⋯</button>`;
+const pickBtn = lab => `<button class="btn sm ${pick?'pri':''}" data-act="pickMode">${pick ? 'Done' : lab || '☑ Pick'}</button>`;
+function itRow(it, date){ if(!it) return ''; const up = it.st==='up', sd = (n, c, v, k) => `<span class="mxl ${it.w===k?'w':''}"><span class="mxn"><span class="sw" style="background:${c}"></span><b>${esc(n)}</b></span>${up ? '' : `<b class="mxg">${v}</b>`}</span>`;
+  return `<div class="itw">${pickChk(it.k)}<button class="mxr it3 mx-${it.st}" data-act="${pick?'itPick':'itTap'}" data-pk data-k="${esc(it.k)}"><span class="mxt">${it.t ? esc(fmt12(it.t)) : '<span class="mute">No time</span>'}${it.f ? `<small>${esc(it.f)}</small>` : ''}${it.tag ? `<small>${esc(it.tag)}</small>` : ''}${it.st==='live' ? '<span class="tag live">Live</span>' : ''}</span><span class="mxs">${sd(it.A, it.cA, it.a, 'A')}${sd(it.B, it.cB, it.b, 'B')}</span>${up && !pick ? '<span class="itgo">▶ Ref</span>' : '<span></span>'}</button>${dotsBtn(it.k)}</div>`; }
+function itRef(it){ if(it.kd==='g') return ACT.openGame({dataset:{id:it.g.id}});
+  if(it.L){ if(!it.d){ it = {...it}; } S.settings.lastLeague = it.L.id; lgSync(it.L); ACT.mxRef({dataset:{id:it.m ? it.m.id : it.fx.id, po:it.m ? '1' : ''}}); return; }
+  ACT.schedStart({dataset:{id:it.s.id}}); }
+/* Move one: new day and/or time. The league match, the schedule and the game you reffed stay together. */
+function itMove(it, d, t){ d = d || it.d || todayStr(); if(t==null || t==='') t = it.t;
+  const link = f => { if(!f) return; f.date = d; f.time = t; const L = f.lg && lgById(f.lg); if(L){ const fx = L.fx.find(x=>x.sid===f.id), pre = 'po-'+L.id+'-'; if(fx){ fx.d = d; fx.t = t; } else if(f.id.startsWith(pre)) poWhen(L, f.id.slice(pre.length), d, t); } };
+  if(it.kd==='g'){ const g = it.g, at = Date.parse(d+'T'+(t||'12:00')), dl = at - (g.kickoff||at); g.date = d; if(!g.pensOnly) g.sched = t; if(g.kickoff){ g.kickoff = at; if(g.endedAt) g.endedAt += dl; for(const e of g.events||[]) if(e.at) e.at += dl; for(const h in g.halfStart||{}) if(g.halfStart[h] > 1e11) g.halfStart[h] += dl; if(g.clock && g.clock.start > 1e11) g.clock.start += dl; }
+    link((S.schedule||[]).find(x=>x.gameId===g.id)); touchGame(g); touchMeta(); return; }
+  if(it.kd==='s'){ it.s.date = d; it.s.time = t; touchMeta(); return; }
+  if(it.r && it.r.g) itMove(itGet('g|'+it.r.g.id), d, t);
+  if(it.m) poWhen(it.L, it.m.id, d, t); else { it.fx.d = d; it.fx.t = t; } lgSync(it.L); }
+function poWhen(L, id, d, t){ const w = L.c.po.when = L.c.po.when || {}; w[id] = {...(w[id]||{}), d, t}; }
+function itDelete(ks){ const its = ks.map(itGet).filter(Boolean); if(!its.length) return; closeSheet();
+  undoable(its.length===1 ? (its[0].kd==='p' ? 'Knockout game cleared' : `${its[0].A} vs ${its[0].B} deleted`) : `${its.length} deleted`, its.filter(x=>x.kd==='g').map(x=>x.g.id), ()=>{
+    for(const it of its){
+      if(it.kd==='g'){ const g = it.g; S.games = S.games.filter(x=>x!==g); S.deleted.push(g.id); if(S.liveId===g.id) S.liveId = null; for(const f of S.schedule||[]) if(f.gameId===g.id) f.gameId = null; markDirty('g_'+g.id); }
+      else if(it.kd==='s'){ S.schedule = S.schedule.filter(f=>f!==it.s); if(it.s.id.startsWith('hs-')) (S.schedDeleted = S.schedDeleted||[]).push(it.s.id); }
+      else if(it.kd==='f'){ it.L.fx = it.L.fx.filter(f=>f.id!==it.fx.id); lgSync(it.L); }
+      else { const p = it.L.c.po; if(p.when) delete p.when[it.m.id]; if(p.res) delete p.res[it.m.id]; lgSync(it.L); } }
+    touchMeta(); });
+  if(['report','pens','live'].includes(view) && its.some(x=>x.kd==='g' && x.g.id===(viewArg||x.g.id))) go('home'); else { pick = pick ? new Set() : null; rerender(); } liveIdle(true); }
+function teamRemove(L, k){ const t = L.teams.find(x=>lgKey(x.name)===k); if(!t) return; closeSheet();
+  const up = L.fx.filter(f=>(lgKey(f.A)===k || lgKey(f.B)===k) && lgStatus(f)==='up').length;
+  undoable(`${t.name} removed${up ? ` with ${up} game${up===1?'':'s'} to play` : ''}`, [], ()=>{ L.teams = L.teams.filter(x=>x!==t); L.fx = L.fx.filter(f=>!((lgKey(f.A)===k || lgKey(f.B)===k) && lgStatus(f)==='up')); lgSync(L); }); rerender(); liveIdle(true); }
+/* Do it now, offer Undo for 10 seconds. ids = the games it touches. */
+function undoable(label, ids, fn, o={}){ const m = JSON.stringify({teams:S.teams, leagues:S.leagues||[], schedule:S.schedule||[], schedDeleted:S.schedDeleted||[], deleted:S.deleted||[], liveId:S.liveId||null}), gs = ids.map(id=>[id, JSON.stringify(gameById(id)||null)]);
+  undoBar.busy = 1; fn(); undoBar.busy = 0;
+  undoBar(label, ()=>{ Object.assign(S, JSON.parse(m)); for(const [id, j] of gs){ const g = JSON.parse(j); S.games = S.games.filter(x=>x.id!==id); if(g){ S.games.push(g); touchGame(g); } } touchMeta(); if(o.after) o.after(); if(pick) pick = new Set(); rerender(); liveIdle(true); toast('Back like before ✓'); }, o.tell); }
+/* Anything changed after it? Then Undo goes away, so it can never erase newer work. */
+function undoStale(){ if(undoBar.fn && !undoBar.busy){ undoBar.fn = null; const n = $('#undobar'); if(n) n.hidden = true; } }
+function undoBar(label, fn, tell){ let n = $('#undobar'); if(!n){ n = document.createElement('div'); n.id = 'undobar'; n.className = 'fbar'; document.body.appendChild(n); } undoBar.fn = fn; undoBar.tell = tell;
+  n.innerHTML = `<span>${esc(label)}</span>${tell && liveCfg() && liveCfg().on ? '<button class="lt" data-act="undoTell">Tell fans</button>' : ''}<button data-act="undoDo">UNDO</button>`; n.hidden = false; clearTimeout(undoBar.t); undoBar.t = setTimeout(()=>{ n.hidden = true; undoBar.fn = null; }, 10000); }
+function pickBar(){ let n = $('#pickbar'); if(!n){ if(!pick) return; n = document.createElement('div'); n.id = 'pickbar'; n.className = 'fbar'; document.body.appendChild(n); } n.hidden = !pick; if(!pick) return; const c = pick.size;
+  n.innerHTML = `<button class="btn" data-act="pickAll">All</button><button class="btn pri" data-act="pickMove" ${c?'':'disabled'}>Move ${c||''}</button><button class="btn danger" data-act="pickDel" ${c?'':'disabled'}>Delete ${c||''}</button><button class="btn" data-act="pickMode">Done</button>`; }
+function itSheet(ks){ const its = ks.map(itGet).filter(Boolean); if(!its.length) return; const o = its.length===1 ? its[0] : null, live = its.some(x=>x.st==='live'), up = its.every(x=>x.st==='up');
+  const base = [todayStr(), ...its.map(x=>x.d)].sort().pop(), days = (its[0].L && its[0].L.c.days && its[0].L.c.days.length) ? its[0].L.c.days : [0]; let nx = addDay(base, 1); while(!days.includes(dateObj(nx).getDay())) nx = addDay(nx, 1);
+  const mv = (m, l) => `<button class="btn" data-act="itMv" data-m="${m}">${l}</button>`;
+  openSheet(`<h3>${o ? `${o.t ? esc(fmt12(o.t))+' · ' : ''}${esc(o.A)} vs ${esc(o.B)}` : `${its.length} games`}</h3>
+    ${o && up ? `<button class="btn big pri" data-act="itGoRef">▶ Ref this game</button>` : ''}
+    ${live ? '<div class="warnbox y">A live game can move after it ends.</div>' : `<h2>Move</h2>${up ? `<div class="row2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${mv('m-15','−15 min')}${mv('m15','+15 min')}${mv('m30','+30 min')}${mv('m60','+1 hour')}${mv('d'+addDay(todayStr(),1),'Tomorrow')}${mv('d'+nx, esc(mdy(dateObj(nx), {weekday:'short', month:'numeric', day:'numeric'})))}</div>` : ''}
+    <div class="row2" style="grid-template-columns:1.3fr 1fr auto;align-items:end"><label class="f">Day<input type="date" id="itD" value="${o ? esc(o.d) : ''}"></label><label class="f">Time<input type="time" id="itT" value="${o ? esc(o.t) : ''}"></label><button class="btn" data-act="itMv" data-m="in">Move</button></div>`}
+    ${o ? `<div class="flx">${o.kd==='g' ? `<button class="btn" data-act="itEdit">✏️ Open and edit</button>` : `<button class="btn" data-act="itEdit">✏️ Edit</button>${o.L && !(o.r && o.r.g) ? '<button class="btn" data-act="itScore">Type the score</button>' : ''}`}${up && (o.kd==='f' || o.kd==='s') ? '<button class="btn" data-act="itSwap">⇄ Swap sides</button>' : ''}</div>` : ''}
+    <button class="btn danger big" data-act="itDelS">🗑 ${o ? (o.kd==='p' ? 'Clear day and score' : 'Delete') : `Delete ${its.length}`}</button><button class="btn" data-act="closeSheet">Close</button>`); sheetCtx = {ks}; }
+function moveDone(its, was){ const ids = its.filter(x=>x.kd==='g' || (x.r && x.r.g)).map(x=>x.kd==='g' ? x.g.id : x.r.g.id); return ids; }
+Object.assign(ACT, {
+  navBack: () => history.back(),
+  histF: el => { histF = el.dataset.k; pick = pick ? new Set() : null; rerender(); },
+  itTap: el => { const it = itGet(el.dataset.k); if(!it) return; if(it.kd==='g') return itRef(it); if(it.st==='up' && !(it.m && !(it.m.a.name && it.m.b.name))) return itRef(it); if(it.r && it.r.g) return ACT.openGame({dataset:{id:it.r.g.id}}); if(it.L){ S.settings.lastLeague = it.L.id; mxSheet(it.L, it.m ? it.m.id : it.fx.id, !!it.m); } },
+  itMenu: el => itSheet([el.dataset.k]),
+  itDel: el => itDelete([el.dataset.k]), itDelS: () => itDelete(sheetCtx.ks),
+  itGoRef: () => { const it = itGet(sheetCtx.ks[0]); closeSheet(); itRef(it); },
+  itEdit: () => { const it = itGet(sheetCtx.ks[0]); closeSheet(); if(it.kd==='g') return itRef(it); if(it.L){ S.settings.lastLeague = it.L.id; if(!['home','matchups'].includes(view)) go('matchups'); return it.m ? ACT.lgPoWhen({dataset:{id:it.m.id}}) : lgFxSheet(it.L, it.fx); }
+    openSheet(`<h3>Edit game</h3><div class="row2"><label class="f">Team 1<input type="text" id="ieA" value="${esc(it.A)}"></label><label class="f">Team 2<input type="text" id="ieB" value="${esc(it.B)}"></label></div><div class="row2"><label class="f">Day<input type="date" id="ieD" value="${esc(it.d)}"></label><label class="f">Time<input type="time" id="ieT" value="${esc(it.t)}"></label></div><div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="itSave">Save</button></div>`); sheetCtx = {ks:[it.k]}; },
+  itSave: () => { const f = itGet(sheetCtx.ks[0]).s; f.A = $('#ieA').value.trim() || f.A; f.B = $('#ieB').value.trim() || f.B; f.date = $('#ieD').value || f.date; f.time = $('#ieT').value; touchMeta(); closeSheet(); rerender(); },
+  itScore: () => { const it = itGet(sheetCtx.ks[0]); S.settings.lastLeague = it.L.id; mxSheet(it.L, it.m ? it.m.id : it.fx.id, !!it.m); const i = $('#mxA'); if(i) i.focus(); },
+  itSwap: () => { const it = itGet(sheetCtx.ks[0]); closeSheet(); undoable('Sides swapped', [], ()=>{ const f = it.s || it.fx; [f.A, f.B] = [f.B, f.A]; if(it.fx){ [f.sa, f.sb] = [f.sb, f.sa]; if(f.pw) f.pw = f.pw==='A' ? 'B' : 'A'; lgSync(it.L); } touchMeta(); }); rerender(); },
+  itMv: el => { const ks = sheetCtx.ks, its = ks.map(itGet).filter(Boolean), m = el.dataset.m, d0 = m==='in' ? $('#itD').value : m[0]==='d' ? m.slice(1) : '', t0 = m==='in' ? $('#itT').value : '', add = m[0]==='m' ? +m.slice(1) : 0; closeSheet();
+    const to = it => { let d = d0, t = t0; if(add){ const x = new Date(Date.parse((it.d||todayStr())+'T'+(it.t||'12:00')) + add*60000); d = todayStr(x); t = pad(x.getHours())+':'+pad(x.getMinutes()); } return [d, t]; };
+    const [d1, t1] = to(its[0]), lab = [d1 && d1!==its[0].d ? mdy(dateObj(d1), {weekday:'short', month:'numeric', day:'numeric'}) : '', t1 || (its.length===1 ? its[0].t : '') ? (add || t1 || its.length===1 ? fmt12(t1 || its[0].t) : '') : ''].filter(Boolean).join(' · ');
+    undoable(its.length===1 ? `Moved to ${lab || 'the same time'}` : `${its.length} moved${add ? ` ${add>0?'+':'−'}${Math.abs(add)} min` : lab ? ' to '+lab : ''}`, moveDone(its), ()=>its.forEach(it=>itMove(it, ...to(it))), {tell:ks}); if(pick) pick = new Set(); rerender(); liveIdle(true); },
+  pickMode: () => { pick = pick ? null : new Set(); rerender(); }, itPick: el => { const k = el.dataset.k; pick.has(k) ? pick.delete(k) : pick.add(k); rerender(); },
+  pickAll: () => { const all = [...document.querySelectorAll('.view.on [data-pk]')].map(e=>e.dataset.k); pick = pick.size===all.length ? new Set() : new Set(all); rerender(); },
+  pickMove: () => itSheet([...pick]), pickDel: () => itDelete([...pick]),
+  undoDo: () => { const f = undoBar.fn; $('#undobar').hidden = true; undoBar.fn = null; if(f) f(); },
+  undoTell: () => { const ks = undoBar.tell||[]; $('#undobar').hidden = true; let one = null, n = 0; for(const k of ks){ const it = itGet(k); if(!it) continue; n++; one = it; if(it.m) it.L.c.po.when[it.m.id].chg = Date.now(); else if(it.fx) it.fx.chg = Date.now(); }
+    if(n===1) chgNotify(one.A, one.B, one.d, one.t, one.f); else { const C = liveCfg(); C.msg = {x:`📅 ${n} games changed. See Matchups.`, k:'', at:Date.now()}; liveIdle(true); toast('Saved · fans notified'); } touchMeta(); rerender(); },
+  liveTile: () => (liveCfg() && liveCfg().on ? ACT.liveQR : ACT.liveOn)({dataset:{}}),
+  quickGo: () => { if(!curLgId()){ toast('Make a league first'); return go('leagues'); } lgTab = 'sched'; lgSchedBy = 'quick'; go('league', curLgId()); },
+  ltGo: el => { ltTab = el.dataset.v; lsSet('rml.lt', ltTab); go('lteams'); }, ltTab: el => { ltTab = el.dataset.k; lsSet('rml.lt', ltTab); rerender(); },
+  ltAdd: () => { const L = curLg(), n = ($('#ltNew').value||'').trim().slice(0,40); if(!n) return $('#ltNew').focus(); if(L.teams.some(t=>lgKey(t.name)===lgKey(n))){ toast('That team is already there'); return; } const used = new Set(L.teams.map(t=>t.color)); L.teams.push({name:n, color:colorFor(n) || (COLORS.find(c=>!used.has(c[1]))||COLORS[0])[1]}); touchMeta(); rerender(); $('#ltNew').focus(); toast(n + ' added'); },
+  tmMenu: el => { const L = curLg(), k = el.dataset.k, i = L.teams.findIndex(t=>lgKey(t.name)===k), n = i>=0 ? L.teams[i].name : k; openSheet(`<h3>${esc(n)}</h3><div class="row2">${i>=0 ? `<button class="btn" data-act="lgTeamEdit" data-i="${i}">✏️ Name, color</button>` : ''}<button class="btn" data-act="plRoster" data-tk="${esc(k)}">👕 Players</button></div><div class="row2"><button class="btn" data-act="tmCmp" data-k="${esc(k)}">⚖️ Compare</button><button class="btn" data-act="coachSheet" data-k="${esc(k)}">🔗 Coach link</button></div>${i>=0 ? `<button class="btn danger big" data-act="tmDel" data-k="${esc(k)}">🗑 Remove</button>` : ''}<button class="btn" data-act="closeSheet">Close</button>`); },
+  tmDel: el => teamRemove(curLg(), el.dataset.k), tmCmp: el => { closeSheet(); cmpA = el.dataset.k; ltTab = 'cmp'; rerender(); window.scrollTo(0,0); },
+  custom: () => customSheet(), arr: el => arrSheet(el.dataset.k), setGo: el => { closeSheet(); setTab = el.dataset.k; lsSet('rml.stab', setTab); go('settings'); },
+  arrMv: el => { const k = el.dataset.k, v = [...arrGet(k)], i = +el.dataset.i, j = i + +el.dataset.d; if(j<0 || j>=v.length) return; [v[i], v[j]] = [v[j], v[i]]; arrSet(k, v); },
+  arrOff: el => { const k = el.dataset.k, v = [...arrGet(k)]; v.splice(+el.dataset.i, 1); arrSet(k, v); }, arrOn: el => arrSet(el.dataset.k, [...arrGet(el.dataset.k), el.dataset.x]), arrDef: el => arrSet(el.dataset.k, [...ARR[el.dataset.k][2]]),
+});
+document.addEventListener('change', e=>{ if(e.target.matches && e.target.matches('[data-cmp]')){ if(e.target.id==='cmpA') cmpA = e.target.value; else cmpB = e.target.value; rerender(); } });
+document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.id==='ltNew'){ e.preventDefault(); ACT.ltAdd(); } });
+Object.assign(ES, {'Next game':'Próximo partido','Top scorers':'Goleadores','⚽ Top scorers':'⚽ Goleadores','Full table ›':'Tabla completa ›','All players ›':'Todos los jugadores ›',"⛔ Can't play today":'⛔ No pueden jugar hoy','🎨 Customize':'🎨 Personalizar','Customize':'Personalizar','☑ Pick':'☑ Elegir','Done':'Listo','Compare':'Comparar','Suspended':'Suspendidos','Old games':'Partidos anteriores','Records':'Registros','Quick scores':'Marcadores rápidos','Paste schedule':'Pegar calendario','Tournament':'Torneo','New game':'Nuevo partido','Move':'Mover','Tomorrow':'Mañana','🗑 Delete':'🗑 Borrar','🗑 Remove':'🗑 Quitar','⇄ Swap sides':'⇄ Cambiar lados','▶ Ref this game':'▶ Arbitrar este partido','▶ Ref':'▶ Arbitrar','UNDO':'DESHACER','Tell fans':'Avisar','Head-to-head':'Entre ellos','Position':'Puesto','Wins':'Ganados','Clean sheets':'Vallas invictas','← Back':'← Atrás','+ Add':'+ Añadir','👕 All rosters':'👕 Todas las plantillas','🎨 What to show':'🎨 Qué mostrar','✏️ Edit':'✏️ Editar','Type the score':'Escribir marcador'});
 function barEditHTML(){ const b = barItems(), open = lsGet('rml.open') || 'last';
   return `<h3>Arrange the bar</h3>
     ${b.map((k,i)=>`<div class="grow"><span class="gm">${BAR_ITEMS[k][0]} ${BAR_ITEMS[k][1]}</span><button class="btn sm" data-act="barMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Move left">▲</button><button class="btn sm" data-act="barMove" data-i="${i}" data-d="1" ${i===b.length-1?'disabled':''} aria-label="Move right">▼</button>${k==='more' ? '<span class="btn sm" style="visibility:hidden">✕</span>' : `<button class="btn sm" data-act="barDel" data-i="${i}" aria-label="Remove">✕</button>`}</div>`).join('')}
     ${b.length<5 ? `<div class="mute" style="font-size:13px">Add a button</div><div class="pill">${Object.keys(BAR_ITEMS).filter(k=>!b.includes(k)).map(k=>`<button data-act="barAdd" data-k="${k}">+ ${BAR_ITEMS[k][0]} ${BAR_ITEMS[k][1]}</button>`).join('')}</div>` : '<p class="mute" style="margin:0;font-size:12px">The bar is full. Remove one (✕) to add another.</p>'}
-    <label class="f">Open the app on<select id="openOn">${[['last','The last screen I used'],['standings','Standings'],['matchups','Matchups'],['lteams','Teams'],['home','Today']].map(([k,n])=>`<option value="${k}" ${open===k?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label class="f">Open the app on<select id="openOn">${[['last','The last screen I used'],['home','Today'],['matchups','Matchups'],['standings','Standings'],['lteams','Teams']].map(([k,n])=>`<option value="${k}" ${open===k?'selected':''}>${n}</option>`).join('')}</select></label>
     <div class="row2"><button class="btn" data-act="barReset">Reset</button><button class="btn pri" data-act="barDone">Done</button></div>`; }
 const barSet = b => { ui().bar = b; touchMeta(); renderBnav(); openSheet(barEditHTML()); };
 function lgPickSheet(){ const Ls = S.leagues||[], cur = curLgId();
