@@ -509,6 +509,11 @@ body.has-bnav .pill button,body.has-bnav .btn.sm,#sheet .pill button,#sheet .btn
 .modes{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}.smt{font-size:18px}.smt td{height:52px}.big3{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:6px;font-weight:800;font-size:18px}.big3 strong{font:800 60px/1 var(--f-num)}.chkr{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);min-height:46px}.chkr:first-of-type{border-top:0}.chkr span{flex:1}.chkr small{display:block;color:var(--mute)}.hubr{display:flex;gap:4px;align-items:center}.hubr .grow{flex:1}a.grow{text-decoration:none;color:inherit}
 body.smode :is(.dots,[data-act=pickMode],[data-act=annDay],#v-matchups [data-act=lgOpenTab][data-k=sched]:not([data-by]),#v-lteams [data-act=arr],#v-lteams [data-act=go][data-v=teams],#v-team [data-act=tmMenu],#v-team label.ph,.coh,#v-standings [data-act=secHide],#v-settings [data-act=setTab][data-k=screen],#v-home [data-act=custom]){display:none!important}
 .hi{font-size:26px}.nti{align-self:flex-start}body:not(.notes) #v-standings[data-adv="1"] section p.mute{display:none}
+#askbar{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:8px;align-items:center;background:#facc15;color:#111;border-radius:16px;padding:8px 8px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.5);font-size:16px;max-width:560px;margin:0 auto}#askbar span{flex:1;min-width:0;overflow-wrap:anywhere}#askbar button{min-height:46px;min-width:56px;border:0;border-radius:12px;font:800 16px var(--f-ui);background:rgba(0,0,0,.14);color:#111}#askbar button.y{background:#111;color:#fff}
+.hlps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.hlps span{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding-left:14px;font-weight:700}.hlps button{border:0;background:none;color:var(--mute);min-width:44px;min-height:44px;font-size:16px}
+.tile{position:relative}.ondot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--goal)}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.jr{display:grid;grid-template-columns:70px 1fr;gap:8px;margin-bottom:8px}.jr .jn{text-align:center;font-weight:800}#v-home .jr input,#jC,#jTel{min-height:48px;font-size:17px;width:100%;min-width:0}.help #v-home>p.center{display:none}#hst{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;pointer-events:none;background:rgba(0,0,0,.75);color:#fff;border-radius:999px;padding:7px 14px;font:700 14px var(--f-ui);white-space:nowrap}#hst.off,#hst.wait{background:#facc15;color:#111}.join .bnav{display:none}
+#app{overflow-x:clip}.cldc{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.cldc span{flex:1;min-width:0}.cldc small{display:block;color:var(--mute)}.mol{position:fixed;pointer-events:none;z-index:70}
+:is(button,.btn,.tile,.grow,summary,a.tile){-webkit-tap-highlight-color:transparent}:root[data-mo] :is(button,.btn,.tile,.grow,a.tile){transition:transform .26s cubic-bezier(.3,1.7,.5,1),filter .2s,background-color .18s,border-color .18s,color .18s}:root[data-mo] .dn{transform:scale(.94);filter:brightness(1.15);transition-duration:.06s}:root[data-mo] :is(.grow,.mxr,summary).dn{transform:scale(.975)}:root[data-mo] .bnav .dn{transform:none}
 input[type=url]{background:var(--panel-solid);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--fg);width:100%;min-width:0;font-size:16px}
 .edr{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:6px}.edr:first-of-type{border-top:0}.edr select,.edr input,.tme input,.ple input,.ple select{padding:8px 6px;min-height:44px;font-size:16px}
 .et{display:grid;grid-template-columns:12px minmax(0,1fr) 40px 12px minmax(0,1fr);gap:6px;align-items:center}.et .sw{width:12px;height:28px;border-radius:4px}.et select{font-weight:800}.ex{background:none;border:0;color:var(--mute);min-width:40px;min-height:44px;font-size:18px}
@@ -628,7 +633,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 'use strict';
 /* ================= Data ================= */
 const FANC = (location.hash.match(/^#fan=([a-z0-9]{8,40})/)||[])[1] || '';   // opened from the fans link: view only, and never touches the ref's own data
-const KEY = FANC ? 'rml-fan-' + FANC : 'refMatchLog.v1';
+const HELPC = (location.hash.match(/^#help=([a-z0-9]{8,40})/)||[])[1] || '', JOINC = (location.hash.match(/^#join=([a-z0-9]{8,40})/)||[])[1] || '';   // Score by QR (a helper's phone) and the team sign-up page
+const GUEST = FANC || HELPC || JOINC;
+const KEY = FANC ? 'rml-fan-' + FANC : HELPC ? 'rml-help-' + HELPC : JOINC ? 'rml-join' : 'refMatchLog.v1';
 const COLORS = [
   ['Blue','#2563eb'],['White','#f5f5f5'],['Red','#dc2626'],['Black','#111827'],['Yellow','#facc15'],['Green','#16a34a'],['Orange','#f97316'],
   ['Purple','#7c3aed'],['Sky','#38bdf8'],['Maroon','#7f1d1d'],['Gray','#9ca3af'],['Pink','#ec4899'],['Navy','#1e3a8a'],['Teal','#0d9488']];
@@ -644,11 +651,11 @@ function fontLoad(k){ const f = FONTS.find(x=>x[0]===k); if(!f || !f[2] || docum
 function ui(){ const u = S.settings.ui || (S.settings.ui = {}); for(const k in UI_DEF) if(!(k in u)) u[k] = Array.isArray(UI_DEF[k]) ? [...UI_DEF[k]] : UI_DEF[k]; if(!u.v55){ u.v55 = 1; u.hide = [...new Set([...(u.hide||[]), 'note', 'voice'])]; } if(!u.v56){ u.v56 = 1; if(u.hold==1) u.hold = 0.5; } if(!u.v60){ u.v60 = 1; if(u.bar && !u.bar.includes('home')){ const b = ['home', ...u.bar]; while(b.length>5){ const i = b.map(x=>x!=='more' && x!=='home').lastIndexOf(true); b.splice(i, 1); } u.bar = b; } } return u; }   // v55: Note and Voice start hidden (Settings turns them on)   // always the same object, so ui().x = !ui().x works
 /* Look & layout: applied as attributes on <html>, so the CSS does the rest */
 function applyUI(){ const u = ui(), d = document.documentElement;
-  d.dataset.theme = u.theme; d.dataset.font = u.font || 'classic'; fontLoad(u.font); d.dataset.size = u.size; d.dataset.acc = u.acc; d.dataset.hand = u.leftHand ? 'left' : 'right'; d.dataset.hide = (u.hide||[]).join(' '); d.dataset.simple = u.simple ? '1' : ''; d.lang = u.lang==='es' ? 'es' : 'en'; if(typeof langWatch==='function') langWatch();
+  d.dataset.theme = u.theme; d.dataset.font = u.font || 'classic'; fontLoad(u.font); d.dataset.size = u.size; d.dataset.acc = u.acc; d.dataset.hand = u.leftHand ? 'left' : 'right'; d.dataset.hide = (u.hide||[]).join(' '); d.dataset.simple = u.simple ? '1' : ''; if((u.motion||'')==='off' || (!u.motion && matchMedia('(prefers-reduced-motion:reduce)').matches)) delete d.dataset.mo; else d.dataset.mo = u.motion||'full'; d.lang = u.lang==='es' ? 'es' : 'en'; if(typeof langWatch==='function') langWatch();
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = u.theme==='light' || u.theme==='sun' ? '#ffffff' : u.theme==='night' ? '#000000' : '#0d1311'; }
-function defaultState(){
+function defaultState(o){
   return {v:1, settings:{...DEF}, teams:Array.from({length:9},(_,i)=>({id:'t'+(i+1), name:'Team '+(i+1), color:COLORS[i][1], players:{}})),
-    games:[], deleted:[], liveId:null, metaUpdated:0, schedule:[]};
+    games:[], deleted:[], liveId:null, metaUpdated:0, schedule:[], ...(o ? {fresh:1} : {})};
 }
 /* A save that can't be read is kept (KEY.bad) and nothing is written over it until you choose what to do. */
 let loadBad = null, saveFail = false;
@@ -657,7 +664,7 @@ function load(){
   if(raw){ try{ const s = JSON.parse(raw); if(!s || typeof s!=='object' || (s.games && !Array.isArray(s.games))) throw new Error('bad');
       s.settings = {...DEF, ...(s.settings||{})}; s.games = s.games||[]; s.deleted = s.deleted||[]; s.teams = s.teams||[]; s.schedule = s.schedule||[]; return s; }
     catch(e){ loadBad = raw; try{ if(!localStorage.getItem(KEY+'.bad')) localStorage.setItem(KEY+'.bad', raw); }catch(e2){} } }
-  return defaultState();
+  return defaultState(!GUEST && !raw);
 }
 let S = load();
 function saveLocal(){ if(loadBad) return; if(typeof fanSoon==='function' && window.__fanRdy) fanSoon(); try{ localStorage.setItem(KEY, JSON.stringify(S)); if(saveFail){ saveFail = false; saveWarn(); } }catch(e){ if(!saveFail){ saveFail = true; saveWarn(); } } }
@@ -676,7 +683,7 @@ function badSheet(){ openSheet(`<h3>Saved data could not be read</h3><p style="m
     <button class="btn pri" data-act="restoreSheet">Restore from a backup</button><button class="btn" data-act="badCopy">Copy the damaged data (to send for repair)</button>
     <button class="btn danger" data-act="badFresh">Start fresh (a copy stays on the phone)</button><button class="btn" data-act="closeSheet">Close</button>`); }
 function touchMeta(){ undoStale(); S.metaUpdated = Date.now(); saveLocal(); markDirty('meta'); }
-function touchGame(g){ if(g && g.preview) return; g.updatedAt = Date.now(); saveLocal(); markDirty('g_'+g.id); liveTouch(g); }
+function touchGame(g){ if(g && g.preview) return; if(g.by && !GUEST) g.own = 1; g.updatedAt = Date.now(); saveLocal(); markDirty('g_'+g.id); liveTouch(g); }
 
 /* ================= Helpers ================= */
 const $ = s => document.querySelector(s);
@@ -837,7 +844,7 @@ function rememberNick(g, side, num, nick){ const nm = (teamOf(g, side).name||'')
 function who(g, side, num, withTeam=true){ const nm = playerName(g, side, num); return (withTeam ? teamOf(g,side).name+' ' : '') + numLabel(num) + (nm && isNum(num) ? ' '+nm : ''); }
 function buzz(p){ if(!S.settings.vibrate) return; try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
 function ordinal(n){ const s = ['th','st','nd','rd'], v = n%100; return n + (s[(v-20)%10] || s[v] || s[0]); }
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(()=>t.hidden=true, 1800); }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; if(typeof mo==='function') mo(t, [{transform:'translate(-50%,-26px) scale(.9)', opacity:0}, {transform:'translate(-50%,0) scale(1)', opacity:1}], 260); clearTimeout(toast.t); toast.t = setTimeout(()=>t.hidden=true, 1800); }
 
 /* ================= Scores & stats ================= */
 function score(g, upToHalf){
@@ -993,7 +1000,7 @@ function endPeriod(g, opts={}){
   const ps = c.start; c.i++; c.start = now; c.paused = 0; c.al = {}; enterSeg(g, now, ps); markHalfStart(g, now);
   if(c.i >= g.segs.length){ g.status = 'final'; g.endedAt = now; if(S.liveId===g.id) S.liveId = null; touchMeta(); touchGame(g); keepAwake(awakeAlways());
     if(!opts.noCopy) autoCopyFinal(g);
-    if(!opts.noGo){ go('report', g.id); endReminder(g); } return; }
+    if(!opts.noGo){ go('report', g.id); endReminder(g); if(typeof moFinal==='function') moFinal(g); } return; }
   touchGame(g); renderLive();
 }
 /* Pauses: each one is saved in the match log (not in the report) when play restarts */
@@ -1262,7 +1269,7 @@ function presWatch(reset){
       if(m && typeof m.w==='string' && m.w.length<40){ const at = Math.min(Date.now(), (j.time||0)*1000); presSeen.set(m.w, Math.max(presSeen.get(m.w)||0, at)); } }catch(err){} };
   }catch(e){}
 }
-function liveCardHTML(){ return fanCardHTML() + liveCardHTML0(); }
+function liveCardHTML(){ return shareCard() + liveCardHTML0(); }
 const fanCardHTML = () => { const on = fanCfg() && fanCfg().on; return `<section class="card"><div class="ch"><h2>👀 Fans page</h2><button class="btn sm ${on ? '' : 'pri'}" data-act="fanOpen">${on ? 'QR and link' : 'Turn on'}</button></div>${on ? `<p class="sync" data-fst style="margin:0">${esc(fanStTx())}</p>` : ''}</section>`; };
 function liveCardHTML0(){
   const L = liveCfg();
@@ -1287,9 +1294,9 @@ function liveQRSheet(){
 
 /* ================= Cloud backup (db) ================= */
 const cloud = {col:null, st:'connecting', last:0, dirty:new Set(), busy:false, timer:null};
-function markDirty(k){ cloud.dirty.add(k); clearTimeout(cloud.timer); cloud.timer = setTimeout(flush, 2500); }
+function markDirty(k){ cloud.dirty.add(k); clearTimeout(cloud.timer); cloud.timer = setTimeout(flush, cloud.kind==='fb' ? 900 : 2500); }
 function metaBody(){ return {teams:S.teams, settings:S.settings, deleted:S.deleted, leagues:S.leagues||[], schedule:S.schedule||[], schedDeleted:S.schedDeleted||[], liveId:S.liveId, updatedAt:S.metaUpdated||0}; }
-async function flush(){
+async function flush(){ if(cloud.kind==='fb') return syFlush();
   if(!cloud.col || cloud.busy || !cloud.dirty.size) return;
   cloud.busy = true;
   try{
@@ -1348,11 +1355,11 @@ async function cloudMerge(){
 }
 /* ===== Automatic cloud save on the live app (GitHub Pages): your Firebase account (Settings → Account → Sign in with Google).
    Saves a few seconds after every change, and checks again every 10 minutes. If it can't save, you see a warning, and it retries when the signal is back. */
-async function fbCloudStart(){ if(FANC) return; fanSoon(); if(cloud.kind==='claude' || !fb.user || !fb.db) return; if(cloud.kind==='fb' && cloud.uid===fb.user.uid) return;
+async function fbCloudStart(){ if(GUEST) return; inboxStart(); fanSoon(); if(cloud.kind==='claude' || !fb.user || !fb.db) return; if(cloud.kind==='fb' && cloud.uid===fb.user.uid) return;
   cloud.kind = 'fb'; cloud.uid = fb.user.uid; cloud.col = fb.db.collection('users').doc(fb.user.uid).collection('backup'); cloud.st = 'connecting'; renderSync();
-  try{ await cloudMerge(); }catch(e){ cloud.st = (e && e.code==='permission-denied') ? 'denied' : 'retry'; cloud.errAt = cloud.errAt || Date.now(); renderSync(); } }
-setInterval(()=>{ if(!cloud.col) return; if(cloud.kind==='fb' && cloud.st!=='ok' && !cloud.busy){ cloud.uid = null; fbCloudStart(); return; } cloud.dirty.add('meta'); flush(); }, 10*60*1000);
-window.addEventListener('online', ()=>{ if(cloud.col){ if(cloud.st!=='ok' && cloud.kind==='fb'){ cloud.uid = null; fbCloudStart(); } else flush(); } });
+  try{ await syStart(); }catch(e){ syErr(e); } }
+setInterval(()=>{ if(!cloud.col) return; if(cloud.kind==='fb' && !['ok','choose'].includes(cloud.st) && !cloud.busy){ cloud.uid = null; fbCloudStart(); return; } cloud.dirty.add('meta'); flush(); }, 10*60*1000);
+window.addEventListener('online', ()=>{ if(cloud.col){ if(!['ok','choose'].includes(cloud.st) && cloud.kind==='fb'){ cloud.uid = null; fbCloudStart(); } else flush(); } });
 /* ===== Accounts (Firebase): people sign in with Google, the owner approves them ===== */
 const FB_CFG = {apiKey:'AIzaSyDr_5gasO6rcDXkDh1mTfI2I4yqqE3s0eg', authDomain:'ref-match-log-9f130.firebaseapp.com', projectId:'ref-match-log-9f130', storageBucket:'ref-match-log-9f130.firebasestorage.app', messagingSenderId:'753989009991', appId:'1:753989009991:web:fad8e12ae46ccdac0fa762'};
 const FB_OWNER = 'rodrigocardenas9042@gmail.com', FBV = '10.14.1';
@@ -1360,14 +1367,14 @@ const ROLES = {ref:'Ref · runs games and enters scores', scores:'Scores · ente
 const fb = {st:'off', auth:null, db:null, user:null, me:null, ppl:null, log:null, err:''};
 const fbOwner = () => !!(fb.user && fb.user.email && fb.user.email.toLowerCase()===FB_OWNER);
 function fbScript(src){ return new Promise((ok, no)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
-async function fbInit(){ if(FANC) return;
+async function fbInit(){ if(GUEST) return;
   if(fb.st==='ready' || fb.st==='loading') return; fb.st = 'loading'; acctRender();
   try{ const b = `https://www.gstatic.com/firebasejs/${FBV}/`;
     if(!window.firebase) await fbScript(b+'firebase-app-compat.js');
     await Promise.all([fbScript(b+'firebase-auth-compat.js'), fbScript(b+'firebase-firestore-compat.js')]);
     if(!firebase.apps.length) firebase.initializeApp(FB_CFG);
     fb.auth = firebase.auth(); fb.db = firebase.firestore(); fb.st = 'ready'; try{ localStorage.setItem('rml-fb', '1'); }catch(e){}
-    fb.auth.onAuthStateChanged(async u => { fb.user = u; fb.me = null; fb.ppl = null; if(u){ try{ await fbMe(); if(fbOwner()){ await fbPeople(); coachSync(true); } }catch(e){ fb.err = e.message; } fbCloudStart(); } acctRender(); });
+    fb.auth.onAuthStateChanged(async u => { fb.user = u; fb.me = null; fb.ppl = null; if(u){ try{ await fbMe(); if(fbOwner()){ await fbPeople(); coachSync(true); } }catch(e){ fb.err = e.message; } fbCloudStart(); } else if(cloud.kind==='fb'){ syStop(); cloud.kind = ''; cloud.col = null; cloud.uid = null; cloud.st = 'off'; renderSync(); } acctRender(); if(!GUEST && view==='home') rerender(); });
   }catch(e){ fb.st = 'err'; fb.err = 'No internet or blocked'; }
   acctRender();
 }
@@ -1403,13 +1410,13 @@ function acctHTML(){
     <button class="btn sm" data-act="fbRefresh">↻ Refresh</button>`;
 }
 function acctRender(){ const el = $('#acctBox'); if(el) el.innerHTML = acctHTML(); }
-function renderSync(){
+function renderSync(){ if(HELPC){ document.querySelectorAll('[data-sync]').forEach(e=>{ e.textContent = ''; e.hidden = true; }); helpChip(); return; }
   const els = document.querySelectorAll('[data-sync]'); if(!els.length) return;
   const m = {ok:'☁️ Saved online'+(cloud.last?' · '+fmtTOD(cloud.last):''), retry:'⚠️ Not saved online yet · will retry when there is signal',
-    off:'⚠️ Only on this phone · Settings → Account', connecting:'Connecting online save…', full:'⚠️ Online save is full', denied:'⚠️ Online save blocked by Firebase rules · see Settings → Account'};
-  const tx = (cloud.st==='ok' && cloud.dirty.size) ? 'Saved on this phone · Backing up…' : m[cloud.st];
+    off:'⚠️ Only on this phone · Settings → Account', connecting:'Connecting online save…', full:'⚠️ Online save is full', denied:'⚠️ Online save blocked by Firebase rules · see Settings → Account', big:'⚠️ Too much to save online', choose:'☁️ Choose which copy to keep'};
+  const tx = cloud.st==='ok' && (cloud.dirty.size || cloud.busy) ? navigator.onLine===false ? '📵 No signal · saved on this phone, goes online later' : '☁️ Saving online…' : m[cloud.st];
   els.forEach(el=>el.textContent = tx);
-  const bad = cloud.col && ['retry','full','denied'].includes(cloud.st) && cloud.errAt && Date.now()-cloud.errAt > 10*60*1000;
+  const bad = cloud.col && ['retry','full','denied','big'].includes(cloud.st) && cloud.errAt && Date.now()-cloud.errAt > 10*60*1000;
   document.querySelectorAll('[data-syncwarn]').forEach(el=>{ el.hidden = !bad; el.textContent = bad ? tx + ' · last online save ' + (cloud.last ? fmtTOD(cloud.last) : 'never') : ''; });
 }
 
@@ -1428,7 +1435,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 /* ================= Navigation ================= */
 let view = 'home', viewArg = null;
 /* Quick bar: Home · Schedule · Standings · Leagues · the live game (or Start), one tap from any screen */
-function renderBnav(){ const n = $('#bnav'); if(!n) return; if(FANC){ n.hidden = !(S.leagues||[]).length; document.body.classList.toggle('has-bnav', !n.hidden); n.innerHTML = [['home','🏠','Today'],['matchups','📅','Matchups'],['standings','📊','Standings'],['lteams','👕','Teams'],['more','☰','More']].map(([v,i,t])=>`<button class="${view===v || (v==='lteams' && view==='team') || (v==='more' && view==='history') ? 'on' : ''}" data-act="go" data-v="${v}"><i>${i}</i>${t}</button>`).join(''); return; } const off = ['live','setup','pens'].includes(view);
+function renderBnav(){ const n = $('#bnav'); if(!n) return; if(GUEST){ n.hidden = !(S.leagues||[]).length || (HELPC && ['live','setup','pens'].includes(view)); document.body.classList.toggle('has-bnav', !n.hidden); n.innerHTML = [['home','🏠','Today'],['matchups','📅','Matchups'],['standings','📊','Standings'],['lteams','👕','Teams'],['more','☰','More']].map(([v,i,t])=>`<button class="${view===v || (v==='lteams' && view==='team') || (v==='more' && view==='history') ? 'on' : ''}" data-act="go" data-v="${v}"><i>${i}</i>${t}</button>`).join(''); return; } const off = ['live','setup','pens'].includes(view);
   n.hidden = off; document.body.classList.toggle('has-bnav', !off); if(off) return;
   const g = liveGame(), it = barItems();
   n.style.gridTemplateColumns = `repeat(${it.length+1},minmax(0,1fr))`;
@@ -1459,11 +1466,11 @@ function go(v, arg){ if(v!==view){ pick = null; if(typeof showAll!=='undefined')
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x.id==='v-'+v));
   if(v!=='live'){ document.documentElement.removeAttribute('data-st'); keepAwake(v==='pens' || awakeAlways()); }
   else keepAwake(true);
-  rerender(); window.scrollTo(0,0);
+  rerender(); window.scrollTo(0,0); if(typeof moView==='function') moView(v);
 }
 function rerender(){
-  ({home:renderHome, setup:renderSetup, live:renderLive, report:FANC ? renderFanGame : renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague, matchups:renderMatchups, lteams:renderLTeams, more:FANC ? renderFanMore : renderMore, scorers:renderScorers, refstats:renderRefStats, team:renderTeam})[view]();
-  if(typeof modeAfter==='function') modeAfter(); renderBnav(); pickBar();
+  ({home:renderHome, setup:renderSetup, live:renderLive, report:FANC || theirs(gameById(viewArg)) ? renderFanGame : renderReport, standings:renderStandings, teams:renderTeams, susp:renderSusp, history:renderHistory, settings:renderSettings, pens:renderPens, sched:renderSched, fines:renderFines, leagues:renderLeagues, league:renderLeague, matchups:renderMatchups, lteams:renderLTeams, more:GUEST ? renderFanMore : renderMore, scorers:renderScorers, refstats:renderRefStats, team:renderTeam})[view]();
+  if(typeof modeAfter==='function'){ modeAfter(); if(!GUEST) askBar(); if(HELPC) renderSync(); } renderBnav(); pickBar();
 }
 function liveGame(){ if(previewG) return previewG; const g = S.liveId && gameById(S.liveId); return g && g.status==='live' ? g : null; }
 
@@ -1484,9 +1491,9 @@ const TOUR = 'https://rodrigocardenas-bit.github.io/penalty-tournament/#play';
 const TILES = {newGame:['➕','New game','newGame','','Ref'], pens:['🥅','Penalties','pensHome','','Ref'], tour:['🏆','Tournament','','','Ref'], live:['📺','Live','liveTile','','Fans'],
   leagues:['🏟','Leagues','go','leagues','League'], quick:['✏️','Quick scores','quickGo','','League'], sched:['⬆','Import','imp','','League'], players:['⚽','Players','ltGo','players','League'], cmp:['⚖️','Compare','ltGo','cmp','League'], rosters:['👕','Rosters','go','teams','League'], adv:['📈','Advanced','advGo','','League'],
   history:['📁','Old games','go','history','Records'], refstats:['📋','Ref stats','go','refstats','Records'], susp:['⛔','Suspended','ltGo','susp','Records'],
-  fans:['👀',"Fans' view",'fansView','','Fans'], ann:['📢','Announcements','annGo','','Fans'],
+  fans:['👀',"Fans' view",'fansView','','Fans'], qr:['📱','QR codes','qrOpen','','Fans'], ann:['📢','Announcements','annGo','','Fans'],
   settings:['⚙️','Settings','go','settings','App'], custom:['🎨','Customize','custom','','App'], backup:['💾','Copy backup','copyBackup','','App']};
-const TILE_DEF = ['newGame','pens','tour','live'], MORE_DEF = ['leagues','quick','sched','history','refstats','susp','fans','ann','settings','custom','backup'], MORE_G = ['Ref','League','Records','Fans','App'];
+const TILE_DEF = ['newGame','pens','tour','live'], MORE_DEF = ['leagues','quick','sched','history','refstats','susp','qr','fans','ann','settings','custom','backup'], MORE_G = ['Ref','League','Records','Fans','App'];
 const TINFO = {form:'Last 3 results', rec:'Points and W-D-L', next:'Next game', goals:'Goals for and against', cards:'Cards', players:'Number of players'}, TINFO_DEF = ['form','rec','next'];
 const tileHTML = k => { const t = TILES[k]; if(!t) return ''; return k==='tour' ? `<a class="tile" href="${TOUR}" target="_blank" rel="noopener"><i aria-hidden="true">${t[0]}</i>${t[1]}</a>` : `<button class="tile" data-act="${t[2]}"${t[3] ? ` data-v="${t[3]}"` : ''}><i aria-hidden="true">${t[0]}</i>${esc(t[1])}</button>`; };
 const nxIn = f => { if(!f.time) return ''; const m = Math.round((Date.parse(f.date+'T'+f.time) - Date.now())/60000); return m>=60 ? `in ${Math.floor(m/60)} h ${m%60} min` : m>0 ? `in ${m} min` : m>-5 ? 'now' : `${-m} min late`; };
@@ -1506,17 +1513,17 @@ function secHTML(k, L, today, items){
     return bans.length ? `<section class="card"><h2>⛔ Can't play today</h2>${bans.map(b=>{ const t = teamOf(b.g, b.e.side), nm = playerName(b.g, b.e.side, b.num); return `<div><span class="sw" style="background:${t.color}"></span> <b>${esc(t.name)} ${esc(numLabel(b.num))}${nm ? ' '+esc(nm) : ''}</b> <span class="mute">· ${b.left} game${b.left>1?'s':''}</span></div>`; }).join('')}</section>` : ''; }
   if(k==='table'){ if(!L) return ''; const rows = lgTable(L).filter(r=>!lgLeft(r.name)).slice(0, 4); return rows.length ? `<section class="card"><h2>Standings</h2><div>${rows.map((r,i)=>`<button class="tdr" data-act="lgTeam" data-k="${esc(r.k)}"><span class="rk">${i+1}</span><span class="sw" style="background:${r.color}"></span><span>${esc(r.name)}</span><span class="mute" style="font-size:13px">${r.W}-${r.D}-${r.L}</span><span class="p">${r.Pts}</span></button>`).join('')}</div><button class="btn sm" data-act="go" data-v="standings">Full table ›</button></section>` : ''; }
   if(k==='scorer'){ if(!L) return ''; const top = Object.values(plStats(L)).filter(x=>x.g).sort((a,b)=>b.g-a.g).slice(0, 3); return top.length ? `<section class="card"><h2>⚽ Top scorers</h2><div>${top.map((x,i)=>`<button class="tdr" data-act="plOpen" data-tk="${esc(x.tk)}" data-n="${esc(x.num)}"><span class="rk">${i+1}</span><span class="sw" style="background:${plTeamColor(L, x.tk)}"></span><span>${esc(plName(x.tk, x.num) || numLabel(x.num))}<br><span class="mute" style="font-size:12px">${esc(x.team)}</span></span><span></span><span class="p">${x.g}</span></button>`).join('')}</div><button class="btn sm" data-act="ltGo" data-v="players">All players ›</button></section>` : ''; }
-  if(k==='report') return items.some(x=>x.kd==='g') ? `<div class="row2"><button class="btn" data-act="sendDay" data-date="${today}">Send report</button><button class="btn" data-act="copyDay" data-date="${today}">Copy</button></div>` : '';
+  if(k==='report') return items.some(x=>x.kd==='g') ? `<div class="row3"><button class="btn" data-act="sendDay" data-date="${today}">Send report</button><button class="btn" data-act="copyDay" data-date="${today}">Copy</button><button class="btn" data-act="picD" data-d="${today}">📸 Picture</button></div>` : '';
   if(k==='fans') return liveCardHTML();
   return ''; }
 function renderHome(){
   const L = lgById(curLgId()), today = todayStr(), items = dayItems(today), lg = liveGame(); let live = '';
   if(lg){ const [a,b] = score(lg), i = info(lg); live = `<button class="hlv" data-act="openLive"><span class="r1"><span>● Live</span><span>${i ? esc(i.seg.k==='break' ? i.seg.label : i.half===1 ? '1st half' : '2nd half') : ''}</span></span><span class="r2"><span>${esc(teamOf(lg,'A').name)}</span><b>${a}–${b}</b><span style="text-align:right">${esc(teamOf(lg,'B').name)}</span></span></button>`; }
-  const secs = FANC ? ['next','games','soon','table','scorer','susp'] : isS() ? SIMPLE_HOME : mode()==='auto' ? MOM[moment()] : arrGet('today');
-  $('#v-home').innerHTML = `${lgHead(L, 'Today · ' + mdy(new Date(), {weekday:'short', month:'short', day:'numeric'}))}<div class="warnbox" data-syncwarn hidden></div>
+  const secs = GUEST ? ['next','games','soon','table','scorer','susp'] : isS() ? SIMPLE_HOME : mode()==='auto' ? MOM[moment()] : arrGet('today');
+  $('#v-home').innerHTML = `${lgHead(L, 'Today · ' + mdy(new Date(), {weekday:'short', month:'short', day:'numeric'}))}<div class="warnbox" data-syncwarn hidden></div>${cloudCard()}
     ${live}${secs.map(k=>k==='after' || k==='check' ? momSec(k, L, today) : secHTML(k, L, today, items)).join('')}
-    ${FANC ? '' : modeSw()}<button class="btn sm" data-act="custom">🎨 Customize</button>
-    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v64</span></p>`;
+    ${GUEST ? '' : modeSw()}<button class="btn sm" data-act="custom">🎨 Customize</button>
+    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v66</span></p>`;
   renderSync();
 }
 
@@ -1548,7 +1555,7 @@ function schedPreview(){
 /* Scheduled start vs now: "Should have started at 3:00 PM · now 3:15 PM · 15 min late" */
 function lateHTML(){ if(!draft || !draft.sched || draft.date!==todayStr()) return ''; const [h,m] = draft.sched.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
   const late = Math.floor((Date.now() - d.getTime())/60000); if(late < 1) return '';
-  return `<div class="warnbox ${late>=10?'':'y'}" style="padding:8px 12px">⏰ Should have started at <b>${esc(fmt12(draft.sched))}</b> · now ${esc(fmtTOD(Date.now()))} · <b>${late} min late</b></div>`; }
+  return `<div class="warnbox ${late>=10?'':'y'}" style="padding:8px 12px"><span>⏰ Should have started at <b>${esc(fmt12(draft.sched))}</b> · now ${esc(fmtTOD(Date.now()))} · <b>${late} min late</b></span></div>`; }
 function draftName(side){ const t = draft.tm[side]; return t.name || colorName(t.color); }
 /* Live screen: who is suspended for this game (red-card bans still to serve). */
 /* Who can't play, the spectator message and the rules button: only at the start (first 3 minutes of the 1st half). Always in ☰. */
@@ -1645,7 +1652,7 @@ function ensureLeagues(){
 }
 function colorWord(w){ if(!w) return null; const k = w.trim().toLowerCase(); const hit = COLORS.find(([n])=>n.toLowerCase()===k); if(hit) return hit[1]; for(const x of k.split(/[^a-záéíóúñ]+/)) if(COLOR_WORDS[x]) return COLOR_WORDS[x]; return /^#[0-9a-f]{6}$/i.test(k) ? k : null; }
 function leagueCardHTML(){
-  const Ls = S.leagues||[]; if(!Ls.length) return '';
+  const Ls = S.leagues||[]; if(!Ls.length || HELPC) return '';
   if(draft.league===undefined) draft.league = Ls.some(L=>L.id===S.settings.lastLeague) ? S.settings.lastLeague : Ls[0].id;
   const L = Ls.find(x=>x.id===draft.league);
   const grid = sd => `<div class="lgTeams">${L.teams.map((t,i)=>{ const on = draft.tm[sd].name.trim().toLowerCase()===t.name.trim().toLowerCase(); const taken = draft.tm[other(sd)].name.trim().toLowerCase()===t.name.trim().toLowerCase();
@@ -1691,6 +1698,8 @@ function kickoff(mode){
   if(mode==='sched' && g.sched){ const [h,m] = g.sched.split(':').map(Number); const d = dateObj(g.date); d.setHours(h,m,0,0); if(d.getTime() < start) start = d.getTime(); }
   g.clock = {i:0, start, paused:0, pauseAt:null, add:0, al:{}};
   g.kickoff = start; g.status = 'live'; if(S.settings.crew && (S.settings.crew.ref || S.settings.crew.a1 || S.settings.crew.a2)) g.crew = {...S.settings.crew};
+  if(HELPC){ g.mine = 1; if(g.lgFix) g.hx = {lg:g.lgFix.lg, id:g.lgFix.id, po:g.lgFix.po ? 1 : 0}; }
+  if(!GUEST) g.dev = DEV;
   S.games.push(g); S.liveId = g.id;
   if(g.lgFix){ const L = lgById(g.lgFix.lg), q = g.lgFix; delete g.lgFix;
     if(L && q.undated){ if(q.po){ const p = L.c.po; p.when = p.when || {}; const w = p.when[q.id] = {...(p.when[q.id]||{})}; if(!w.d){ w.d = g.date; if(!w.t && g.sched) w.t = g.sched; } }
@@ -1715,6 +1724,7 @@ function forfeitGame(winner){
   let k = Date.now(); if(g.sched){ const [h,m] = g.sched.split(':').map(Number); const d = dateObj(g.date); d.setHours(h,m,0,0); k = d.getTime(); }
   g.kickoff = k; g.status = 'final'; g.endedAt = Date.now(); g.forfeit = {winner};
   g.events.push({id:uid(), type:'note', text:`No-show: ${teamOf(g,other(winner)).name} did not show. ${teamOf(g,winner).name} wins 3-0.`, half:1, min:"0'", n:0, at:k});
+  if(HELPC){ g.mine = 1; if(g.lgFix) g.hx = {lg:g.lgFix.lg, id:g.lgFix.id, po:g.lgFix.po ? 1 : 0}; }
   S.games.push(g);
   if(g.fixtureId){ const f = (S.schedule||[]).find(x=>x.id===g.fixtureId); if(f) f.gameId = g.id; }
   touchMeta(); touchGame(g); buzz([200]);
@@ -2145,8 +2155,9 @@ function doLog(type, side, num){
   reasonFor = cardEv ? {id:cardEv.id, until:now+3000} : null;
   flash = {html, kind, undo:true, ids:out.map(e=>e.id), until:now+(cardEv?8000:5000), nameFor: num && isNum(num) && !playerName(g, side, num) ? {side, num} : null};
   sel = null; armed = null; mods = {pk:false, og:false}; redoSt = [];
+  const mE = [out[out.length-1].type, side, !!out[0].og];
   touchGame(g);
-  renderLive();
+  renderLive(); if(typeof moEvent==='function') moEvent(...mE);
 }
 let redoSt = [];
 function redo(){
@@ -2177,7 +2188,7 @@ function undo(){
 }
 
 /* ================= Sheets ================= */
-function openSheet(html){ $('#sheet').classList.remove('top'); $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; }
+function openSheet(html){ const was = $('#sheet').hidden; $('#sheet').classList.remove('top'); $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; if(was && typeof moSheet==='function') requestAnimationFrame(moSheet); }
 function closeSheet(){ $('#sheet').classList.remove('top'); $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; sheetCtx = null; }
 let sheetCtx = null;
 function confirmSheet(msg, okLabel, fn){ sheetCtx = {confirm:fn}; openSheet(`<h3>${esc(msg)}</h3><div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn danger" data-act="confirmOk">${esc(okLabel)}</button></div>`); }
@@ -2815,7 +2826,7 @@ function renderReport(){
     ${g.forfeit ? '' : (()=>{ const ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
       return (ps ? `<p class="center" style="margin:0;font:800 22px var(--f-num)">Penalties ${ps.winner ? ps.goals[ps.winner]+'–'+ps.goals[other(ps.winner)] : ps.goals.A+'–'+ps.goals.B}${ps.winner?' · '+esc(teamOf(g,ps.winner).name)+' wins':' · not finished'}</p>` : '')
         + `<button class="btn ${a===b && !ps ? 'pri' : ''}" data-act="openPens">${g.pens && g.pens.first ? 'Open penalties' : 'Penalty shootout'}</button>`; })()}
-    <div class="row2"><button class="btn" data-act="matchSheet">🖨 Match sheet</button><button class="btn" data-act="crewSheet">👤 ${g.crew && crewText(g) ? 'Crew' : 'Add ref crew'}</button></div>
+    <button class="btn" data-act="picG">📸 Picture</button><div class="row2"><button class="btn" data-act="matchSheet">🖨 Match sheet</button><button class="btn" data-act="crewSheet">👤 ${g.crew && crewText(g) ? 'Crew' : 'Add ref crew'}</button></div>
     ${crewText(g) ? `<p class="mute center" style="margin:0;font-size:13px">${esc(crewText(g))}</p>` : ''}
     ${S.settings.sign || (g.sig && Object.keys(g.sig).length) ? sigHTML(g) : ''}
     ${banHTML}
@@ -2909,7 +2920,7 @@ function renderStandings(){
     <button class="btn" data-act="spGo" data-v="susp">⛔ Suspended</button>
     ${L.rules || L.rulesUrl ? `<button class="btn" data-act="rulesOpen" data-id="${L.id}">📜 League rules</button>` : ''}
     ${annCardHTML(L)}
-    <section class="card"><h2>📣 Send to the league</h2><div class="row2"><button class="btn pri" data-act="sendLeague">Send</button><button class="btn" data-act="copyLeague">Copy</button></div><button class="btn sm" data-act="copyStandings">Copy table</button></section>
+    <section class="card"><h2>📣 Send to the league</h2><div class="row2"><button class="btn pri" data-act="sendLeague">Send</button><button class="btn" data-act="copyLeague">Copy</button></div><div class="row2"><button class="btn sm" data-act="copyStandings">Copy table</button><button class="btn sm" data-act="picT">📸 Picture</button></div></section>
     <button class="btn sm" data-act="lgOpenTab" data-k="edit">⚙️ League settings</button>`;
 }
 function standingsText(){
@@ -3093,6 +3104,7 @@ function renderSettings(){
       <button class="btn pri" data-act="edStart">✏️ Edit the game screen</button></section>
     <section class="card"><h2>Most used buttons</h2>${tapsHTML()}<button class="btn sm" data-act="tapsReset">Reset count</button></section>
     <section class="card"><h2>📱 Phone</h2>
+      ${moPick()}
       <label class="f">Colors<select id="uTheme">${[['dark','Dark (default)'],['night','Night · pure black, saves battery'],['field','Field green'],['light','Light'],['sun','Bright sun · black on white, extra contrast']].map(([v,t])=>`<option value="${v}" ${ui().theme===v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="f">Buttons<select id="uAcc">${[['green','Green (default)'],['blue','Blue'],['teal','Teal'],['orange','Orange'],['purple','Purple'],['pink','Pink']].map(([v,t])=>`<option value="${v}" ${ui().acc===v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="f">Font<select id="uFont">${FONTS.map(([v,t])=>`<option value="${v}" ${ui().font===v?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -3953,7 +3965,7 @@ const LG_ACT = {
 
 /* ================= Players: photos, profiles, stats, coaches, leaders =================
    Photos and team logos are made small (192 px) and kept on this phone only (not in backups or the live link). */
-const PH_KEY = FANC ? 'rml-fan-photos' : 'rml-photos';
+const PH_KEY = GUEST ? 'rml-fan-photos' : 'rml-photos';
 let PH = null, plTmpPhoto = null;
 const PL_POS = [['Goalkeeper',['Goalkeeper (GK)']], ['Defense',['Defender','Center back (CB)','Left back (LB)','Right back (RB)','Wing back (WB)']],
   ['Midfield',['Midfielder','Defensive mid (CDM)','Central mid (CM)','Attacking mid (CAM)','Left mid (LM)','Right mid (RM)']], ['Attack',['Forward','Striker (ST)','Center forward (CF)','Left wing (LW)','Right wing (RW)']]];
@@ -4132,7 +4144,7 @@ const ACT = {
   go: el => go(el.dataset.v),
   newGame: () => { draft = null; go('setup'); },
   openLive: () => go('live'),
-  openGame: el => { const g = gameById(el.dataset.id); if(!g) return; if(g.pensOnly){ go('pens', g.id); return; } if(g.status==='live'){ S.liveId = g.id; go('live'); } else go('report', g.id); },
+  openGame: el => { const g = gameById(el.dataset.id); if(!g) return; if(g.pensOnly){ go('pens', g.id); return; } if(theirs(g)) return go('report', g.id); if(g.status==='live'){ S.liveId = g.id; go('live'); } else go('report', g.id); },
   kickoff: el => kickoff(el.dataset.mode),
   noShow: () => { readSetup(); openSheet(`<h3>Which team did NOT show?</h3><p class="mute" style="margin:0">The other team wins 3–0 and the game is saved as final.</p>
       ${['A','B'].map(s=>`<button class="btn big" data-act="noShowPick" data-side="${s}" style="background:${draft.tm[s].color};color:${textOn(draft.tm[s].color)}">${esc(draftName(s))} did not show</button>`).join('')}
@@ -4357,7 +4369,7 @@ const ACT = {
   goHomeLive: () => { closeSheet(); go('home'); },
   cancelGame: () => confirmSheet('Delete this game and everything logged in it?', 'Delete game', () => { const g = liveGame(); S.games = S.games.filter(x=>x!==g); S.deleted.push(g.id); S.liveId = null; touchMeta(); markDirty('g_'+g.id); go('home'); }),
   deleteGame: () => itDelete(['g|'+viewArg]),
-  reopen: () => { const g = gameById(viewArg); const c = g.clock; if(c){ const last = g.segs.length-1, sg = g.segs[last], played = (sg && sg.actual) || 0; c.i = last; c.add = c.prev ? c.prev.add : (c.add||0); c.start = Date.now() - played*1000; c.paused = 0; c.pauseAt = null; if(sg) delete sg.actual; } g.status = 'live'; S.liveId = g.id; touchMeta(); touchGame(g); go('live'); },
+  reopen: () => { const g = gameById(viewArg); const c = g.clock; if(c){ const last = g.segs.length-1, sg = g.segs[last], played = (sg && sg.actual) || 0; c.i = last; c.add = c.prev ? c.prev.add : (c.add||0); c.start = Date.now() - played*1000; c.paused = 0; c.pauseAt = null; if(sg) delete sg.actual; } g.status = 'live'; if(!GUEST) g.dev = DEV; S.liveId = g.id; touchMeta(); touchGame(g); go('live'); },
   setBan: el => { const g = gameById(viewArg); const e = g.events.find(x=>x.id===el.dataset.id); e.ban = Number(el.dataset.n); touchGame(g); rerender(); },
   setBanS: el => { const g = gameById(el.dataset.gid); const e = g.events.find(x=>x.id===el.dataset.id); e.ban = Number(el.dataset.n); touchGame(g); rerender(); },
   copyGame: () => copyText(gameText(gameById(viewArg))),
@@ -4405,7 +4417,7 @@ const ACT = {
   phClearAll: () => confirmSheet('Remove every player photo and team logo from this phone?', 'Remove photos', () => { PH = {}; try{ localStorage.removeItem(PH_KEY); }catch(e){} saveLocal(); toast(saveFail ? 'Still full · remove more' : 'Photos removed · saving works again'); closeSheet(); rerender(); }),
   undoRestore: () => { let raw = null; try{ raw = localStorage.getItem(KEY+'.before'); }catch(e){} if(!raw) return; confirmSheet('Put back the data you had before the last restore or erase?', 'Put it back', () => { try{ S = JSON.parse(raw); S.metaUpdated = Date.now(); loadBad = null; saveLocal(); localStorage.removeItem(KEY+'.before'); }catch(e){ toast('Could not put it back'); return; } toast('Data put back'); go('home'); }); },
   restoreSheet: () => openSheet(`<h3>Restore backup</h3><p class="mute" style="margin:0">Paste a backup you copied before. This replaces everything on this phone.</p><textarea id="rsTx" style="min-height:200px"></textarea><div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="restoreOk">Restore</button></div>`),
-  restoreOk: () => { keepBefore(); try{ const s = JSON.parse($('#rsTx').value); if(!s || !Array.isArray(s.teams) || !Array.isArray(s.games)) throw 0; s.settings = {...DEF, ...(s.settings||{})}; s.deleted = s.deleted||[]; { const my = S.settings.live, l = s.settings.live; if(l && !l.priv){ if(my && my.priv) s.settings.live = my; else delete s.settings.live; } } S = s; loadBad = null; saveWarn(); S.metaUpdated = Date.now(); for(const g of S.games){ g.updatedAt = Date.now(); markDirty('g_'+g.id); } touchMeta(); closeSheet(); toast('Backup restored'); go('home'); }catch(e){ toast('That text is not a valid backup'); } },
+  restoreOk: () => { keepBefore(); try{ const s = JSON.parse($('#rsTx').value); if(!s || !Array.isArray(s.teams) || !Array.isArray(s.games)) throw 0; s.settings = {...DEF, ...(s.settings||{})}; s.deleted = s.deleted||[]; { const my = S.settings.live, l = s.settings.live; if(l && !l.priv){ if(my && my.priv) s.settings.live = my; else delete s.settings.live; } } { const nw = new Set(s.games.map(g=>g.id)); s.deleted = [...new Set([...s.deleted.filter(i=>!nw.has(i)), ...S.games.map(g=>g.id).filter(i=>!nw.has(i))])]; } S = s; loadBad = null; saveWarn(); S.metaUpdated = Date.now(); for(const g of S.games){ g.updatedAt = Date.now(); markDirty('g_'+g.id); } touchMeta(); closeSheet(); toast('Backup restored'); go('home'); }catch(e){ toast('That text is not a valid backup'); } },
   eraseAll: () => confirmSheet('Erase all teams, games and settings on this phone and in the online backup?', 'Erase everything', () => { keepBefore(); const ids = S.games.map(g=>g.id); S = defaultState(); S.deleted = ids; S.metaUpdated = Date.now(); for(const id of ids) markDirty('g_'+id); touchMeta(); go('home'); }),
 };
 
@@ -4699,7 +4711,7 @@ function renderScorers(){ const L = lgById(curLgId()); $('#v-scorers').innerHTML
 /* ---------- More ---------- */
 function renderMore(){ if(isS()) return renderSimpleMore(); const on = arrGet('more');
   $('#v-more').innerHTML = `${findBtn()}<h1>More</h1>${MORE_G.map(g=>{ const ks = on.filter(k=>TILES[k][4]===g); return ks.length ? `<section class="card"><h2>${g}</h2><div class="tiles" style="grid-template-columns:repeat(${Math.min(3, Math.max(2, ks.length))},minmax(0,1fr))">${ks.map(tileHTML).join('')}</div></section>` : ''; }).join('')}
-    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v64</span></p>`; }
+    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v66</span></p>`; }
 /* ================= Customize: one list editor for every page ================= */
 const ARR = {today:['Today page', ()=>SECS, SEC_DEF], tiles:['Quick buttons', ()=>TILES, TILE_DEF], more:['More page', ()=>TILES, MORE_DEF], tinfo:['Team rows', ()=>TINFO, TINFO_DEF]};
 const arrGet = k => { const all = ARR[k][1](), v = (ui()['a_'+k] || ARR[k][2]).filter(x=>all[x]); return k==='more' && !v.includes('custom') ? [...v, 'custom'] : v; };
@@ -4760,8 +4772,8 @@ function teamRemove(L, k){ const t = L.teams.find(x=>lgKey(x.name)===k); if(!t) 
   undoable(`${t.name} removed${up ? ` with ${up} game${up===1?'':'s'} to play` : ''}`, [], ()=>{ L.teams = L.teams.filter(x=>x!==t); L.fx = L.fx.filter(f=>!((lgKey(f.A)===k || lgKey(f.B)===k) && lgStatus(f)==='up')); lgSync(L); }); if(view==='team') go('lteams'); else rerender(); liveIdle(true); }
 /* Do it now, offer Undo for 10 seconds. ids = the games it touches. */
 function undoable(label, ids, fn, o={}){ const m = JSON.stringify({teams:S.teams, leagues:S.leagues||[], schedule:S.schedule||[], schedDeleted:S.schedDeleted||[], deleted:S.deleted||[], liveId:S.liveId||null}), gs = ids.map(id=>[id, JSON.stringify(gameById(id)||null)]);
-  undoBar.busy = 1; fn(); undoBar.busy = 0;
-  undoBar(label, ()=>{ Object.assign(S, JSON.parse(m)); for(const [id, j] of gs){ const g = JSON.parse(j); S.games = S.games.filter(x=>x.id!==id); if(g){ S.games.push(g); touchGame(g); } } touchMeta(); if(o.after) o.after(); if(pick) pick = new Set(); rerender(); liveIdle(true); toast('Back like before ✓'); }, o.tell); }
+  undoBar.busy = 1; fn(); undoBar.busy = 0; const af = JSON.stringify({teams:S.teams, leagues:S.leagues||[], schedule:S.schedule||[], schedDeleted:S.schedDeleted||[], deleted:S.deleted||[], liveId:S.liveId||null});
+  undoBar(label, ()=>{ { const A = JSON.parse(af), B = JSON.parse(m), now = {}; for(const k in B) now[k] = k==='liveId' ? S[k]||null : S[k]||[]; Object.assign(S, eq3(A, now) ? B : JSON.parse(JSON.stringify(merge3(A, now, B, false)))); } for(const [id, j] of gs){ const g = JSON.parse(j); S.games = S.games.filter(x=>x.id!==id); if(g){ S.games.push(g); touchGame(g); } } touchMeta(); if(o.after) o.after(); if(pick) pick = new Set(); rerender(); liveIdle(true); toast('Back like before ✓'); }, o.tell); }
 /* Anything changed after it? Then Undo goes away, so it can never erase newer work. */
 function undoStale(){ if(undoBar.fn && !undoBar.busy){ undoBar.fn = null; const n = $('#undobar'); if(n) n.hidden = true; } }
 function undoBar(label, fn, tell){ let n = $('#undobar'); if(!n){ n = document.createElement('div'); n.id = 'undobar'; n.className = 'fbar'; document.body.appendChild(n); } undoBar.fn = fn; undoBar.tell = tell;
@@ -4973,7 +4985,7 @@ const pickK = (o, ks) => { const r = {}; for(const k of ks) if(o && o[k]!==undef
 function fanCopy(){
   const Ls = (S.leagues||[]).filter(L=>!L.arch), G = {}, ids = new Set(Ls.map(L=>L.id));
   const pl = ps => { const o = {}; for(const n in ps||{}) o[n] = pickK(ps[n], ['name','nick','pos','cap']); return o; };
-  const games = S.games.filter(g=>['final','live'].includes(g.status) && !g.pensOnly && g.live!==false && !g.preview).map(g=>{ G[g.id] = 1; const o = pickK(g, ['id','date','sched','kickoff','endedAt','status','halfStart','names','colors','ko','plus','fixtureId']);
+  const games = S.games.filter(g=>['final','live'].includes(g.status) && !g.pensOnly && g.live!==false && !g.preview).map(g=>{ G[g.id] = 1; const o = pickK(g, ['id','date','sched','kickoff','endedAt','status','halfStart','names','colors','ko','plus','fixtureId','own']);
     o.segs = (g.segs||[]).map(s=>pickK(s, ['k','half','len','endsHalf','ht','actual','label'])); o.clock = pickK(g.clock, ['i','start','paused','pauseAt','add']); o.cfg = pickK(g.cfg, ['halfLen','breakAt','breakLen','htLen']); o.hidden = {A:[], B:[]};
     if(g.tm) o.tm = {A:{...pickK(g.tm.A, ['name','color']), players:pl((g.tm.A||{}).players)}, B:{...pickK(g.tm.B, ['name','color']), players:pl((g.tm.B||{}).players)}};
     if(g.forfeit) o.forfeit = pickK(g.forfeit, ['winner']); if(g.pens) o.pens = {first:g.pens.first||null, kicks:(g.pens.kicks||[]).map(k=>pickK(k, ['side','scored','num']))};
@@ -4981,13 +4993,13 @@ function fanCopy(){
   const leagues = Ls.map(L=>{ const o = pickK(L, ['id','name','baseThru','gw','wkn','ann','rules','rulesUrl','cf']); o.teams = L.teams.map(t=>pickK(t, ['name','color'])); o.c = {...L.c}; delete o.c.prefs;
     o.fx = L.fx.map(f=>{ const x = pickK(f, ['id','sid','r','d','t','f','A','B','sa','sb','pw','note','chg','po']), sc = (S.schedule||[]).find(q=>q.id===f.sid); if(sc && sc.gameId && !G[sc.gameId]){ const r = lgResult(f); if(r && !r.live){ x.sa = r.a; x.sb = r.b; x.pw = r.pw||''; } } if(x.sa===undefined) x.sa = null; if(x.sb===undefined) x.sb = null; return x; }); return o; });
   const names = new Set(Ls.flatMap(L=>L.teams.map(t=>lgKey(t.name))));
-  return {v:1, liveId:S.liveId && G[S.liveId] ? S.liveId : null, lg:curLgId(), leagues, games,
+  return {v:1, liveId:(S.games.filter(g=>g.status==='live' && G[g.id]).sort((a,b)=>(a.kickoff||0)-(b.kickoff||0) || (a.id<b.id ? -1 : 1))[0]||{}).id || null, lg:curLgId(), leagues, games,
     schedule:(S.schedule||[]).filter(f=>f.lg && ids.has(f.lg)).map(f=>{ const o = pickK(f, ['id','lg','date','time','A','B','gameId']); if(o.gameId && !G[o.gameId]) delete o.gameId; return o; }),
     teams:S.teams.filter(t=>names.has(lgKey(t.name))).map(t=>({...pickK(t, ['id','name','color']), players:pl(t.players)})), set:pickK(S.settings, ['halfLen','breakAt','breakLen','htLen','win','draw','loss','yellowLimit','subLimit'])}; }
 const fanSt = {t:0, last:'', st:'', at:0, busy:false};
-function fanSoon(){ if(FANC || !fanCfg() || !fanCfg().on) return; clearTimeout(fanSt.t); fanSt.t = setTimeout(fanPush, liveGame() ? 1200 : 3000); }
-async function fanPush(){ const F = fanCfg(); if(FANC || !F || !F.on || !fb.db || !fbOwner()) return; if(fanSt.busy){ fanSt.again = 1; return; } fanSt.busy = true; fanSt.again = 0;
-  try{ const j = JSON.stringify(fanCopy()); if(j!==fanSt.last){ const z = await gzipB64(j); if(z.length>1000000) throw {code:'too-big'}; await fb.db.collection('pub').doc(F.code).set({v:1, at:Date.now(), z}); fanSt.last = j; fanSt.at = Date.now(); } fanSt.st = 'ok'; }
+function fanSoon(){ if(HELPC) return helpSoon(); if(GUEST || !pubOn().length) return; clearTimeout(fanSt.t); fanSt.t = setTimeout(fanPush, liveGame() ? 1200 : 3000); }
+async function fanPush(){ const F = pubOn(); if(GUEST || !F.length || !fb.db || !fbOwner()) return; if(fanSt.busy){ fanSt.again = 1; return; } fanSt.busy = true; fanSt.again = 0;
+  try{ const j = JSON.stringify(fanCopy()), sg = F.map(x=>x[0].code).join() + j; if(sg!==fanSt.last){ const z = await gzipB64(j); if(z.length>1000000) throw {code:'too-big'}; for(const [c, col] of F) await fb.db.collection(col).doc(c.code).set({v:1, at:Date.now(), z}); fanSt.last = sg; fanSt.at = Date.now(); } fanSt.st = 'ok'; }
   catch(e){ fanSt.st = e.code==='too-big' ? 'big' : e.code==='permission-denied' ? 'no' : 'wait'; clearTimeout(fanSt.t); fanSt.t = setTimeout(fanPush, 30000); }
   fanSt.busy = false; if(fanSt.again) fanSoon(); document.querySelectorAll('[data-fst]').forEach(e=>e.textContent = fanStTx()); }
 const fanStTx = () => ({ok:`Fans are up to date ✓${fanSt.at ? ' ' + fmtTOD(fanSt.at) : ''}`, wait:'Waiting for signal', no:'⚠ Sign in with the owner account', big:'⚠ Too much data for the fans page'})[fanSt.st] || (fb.user ? 'Getting ready…' : 'Sign in to turn it on');
@@ -5013,7 +5025,7 @@ function renderFanGame(){ const g = gameById(viewArg), v = $('#v-report'); if(!g
       <div class="center">${lv ? `<span class="tag live">Live</span> <b data-fck="${esc(g.id)}">${esc(fanClock(g))}</b> <span class="mute">${(info(g)||{}).half===2 ? '2nd half' : '1st half'}</span>` : `<b>${g.forfeit ? 'Forfeit' : 'Final'}</b>${ps ? ` · ${ps.goals.A}–${ps.goals.B} on penalties` : ''}`}</div>
       <div class="center mute" style="font-size:14px">${[mdy(dateObj(g.date), {weekday:'short', month:'short', day:'numeric'}), f && f.f].filter(Boolean).map(esc).join(' · ')}</div></section>
     ${ev.length ? `<section class="card"><h2>Goals and cards</h2><div>${ev.map(e=>{ const s = side(e), nm = e.num ? playerName(g, e.side, e.num) : ''; return `<div class="fge ${s}"><b>${esc(String(e.min||''))}</b><span>${e.type==='goal' ? '⚽' : e.type==='red' ? '🟥' : '🟨'} ${esc(e.num ? numLabel(e.num) : '')} ${esc(nm)}${e.og ? ' <small>own goal</small>' : ''}${e.pk ? ' <small>penalty</small>' : ''}</span></div>`; }).join('')}</div></section>` : `<p class="mute center">${lv ? 'No goals or cards yet.' : 'No goals or cards.'}</p>`}
-    <div class="row2"><button class="btn" data-act="lgTeam" data-k="${esc(teamKey(g,'A'))}">${esc(A.name)}</button><button class="btn" data-act="lgTeam" data-k="${esc(teamKey(g,'B'))}">${esc(B.name)}</button></div>`; }
+    <div class="row2"><button class="btn" data-act="lgTeam" data-k="${esc(teamKey(g,'A'))}">${esc(A.name)}</button><button class="btn" data-act="lgTeam" data-k="${esc(teamKey(g,'B'))}">${esc(B.name)}</button></div>${GUEST ? '' : `<p class="center" style="margin:0">${g.by ? '✍️ '+esc(g.by) : '📱 Other phone'}</p><div class="row2"><button class="btn" data-act="picG" data-id="${esc(g.id)}">📸 Picture</button><button class="btn" data-act="takeOver" data-id="${esc(g.id)}">✋ Take over</button></div>`}`; }
 function renderFanMore(){ const L = curLg(), t = (i, n, a, k='') => `<button class="tile" data-act="${a}" ${k}><i>${i}</i>${n}</button>`;
   $('#v-more').innerHTML = `${findBtn()}<h1>More</h1><section class="card"><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">${t('📁','Old games','go','data-v="history"')}${t('⚽','Players','ltGo','data-v="players"')}${t('⛔','Suspended','ltGo','data-v="susp"')}${t('⚖️','Compare','ltGo','data-v="cmp"')}${t('🏆','Change league','lgPick')}${L && (L.rules || L.rulesUrl) ? t('📜','Rules','rulesOpen',`data-id="${L.id}"`) : ''}</div></section>
     <section class="card"><h2>Look</h2><div class="row2"><button class="btn" data-act="fanLang">${ui().lang==='es' ? 'English' : 'Español'}</button><button class="btn" data-act="fanLook">${ui().theme==='light' ? '🌙 Dark' : '☀️ Light'}</button></div></section>`; }
@@ -5033,10 +5045,10 @@ async function fanStart(){ document.body.classList.add('fan'); document.title = 
 async function gunzipB64(z){ const b = Uint8Array.from(atob(z.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
 function fanApply(d){ if(!d || d.v!==1) return; const u = ui(), lg = S.settings.lastLeague, n = defaultState(), first = !(S.leagues||[]).length; S = {...n, teams:d.teams||[], games:d.games||[], schedule:d.schedule||[], leagues:d.leagues||[], liveId:d.liveId||null, settings:{...DEF, ...(d.set||{}), ui:u, lastLeague:(d.leagues||[]).some(L=>L.id===lg) ? lg : d.lg}};
   saveLocal(); gwMemo = null; if(first){ go('home'); return; } const y = window.scrollY; if($('#sheet').hidden){ rerender(); window.scrollTo(0, y); } }
-window.addEventListener('hashchange', ()=>{ if(((location.hash.match(/^#fan=([a-z0-9]{8,40})/)||[])[1]||'')!==FANC) location.reload(); });
+window.addEventListener('hashchange', ()=>{ if(((location.hash.match(/^#(?:fan|help|join)=([a-z0-9]{8,40})/)||[])[1]||'')!==GUEST) location.reload(); });
 
 /* ===== v64: Simple / Pro / By moment, search, ready-made setups ===== */
-const mode = () => FANC ? 'pro' : ui().mode || 'pro';
+const mode = () => GUEST ? 'pro' : ui().mode || 'pro';
 let showAll = false;   // "Show all" in Simple: only until you leave the page
 const isS = () => mode()==='simple' && !showAll;
 const modeSw = () => `<div class="pill modes" role="group" aria-label="View">${[['simple','Simple'],['pro','Pro'],['auto','By moment']].map(([k,n])=>`<button class="${mode()===k?'on':''}" data-act="modeSet" data-k="${k}">${n}</button>`).join('')}</div>`;
@@ -5053,7 +5065,7 @@ function moment(){ if(liveGame()) return 'during'; const t = todayStr(), g = S.g
 const MOM = {during:['games'], after:['after','next','games'], before:['next','check','games'], free:['games','table','scorer']};
 function momSec(k, L, today){
   if(k==='after'){ const g = S.games.filter(x=>x.date===today && x.status==='final' && !x.pensOnly).sort((a,b)=>(b.endedAt||0)-(a.endedAt||0))[0]; if(!g) return ''; const [a,b] = score(g), A = teamOf(g,'A'), B = teamOf(g,'B');
-    return `<section class="card"><h2>Final</h2><div class="big3"><span>${esc(A.name)}</span><strong>${a}–${b}</strong><span>${esc(B.name)}</span></div><button class="btn big pri" data-act="sendDay" data-date="${today}">Send report</button><div class="row2"><button class="btn" data-act="openGame" data-id="${g.id}">✏️ Fix</button><button class="btn" data-act="copyDay" data-date="${today}">Copy</button></div></section>`; }
+    return `<section class="card"><h2>Final</h2><div class="big3"><span>${esc(A.name)}</span><strong>${a}–${b}</strong><span>${esc(B.name)}</span></div><button class="btn big pri" data-act="sendDay" data-date="${today}">Send report</button><div class="row2"><button class="btn" data-act="openGame" data-id="${g.id}">✏️ Fix</button><button class="btn" data-act="picG" data-id="${g.id}">📸 Picture</button></div></section>`; }
   const f = nextFixtureToday(today); if(!f) return ''; const it = itGet(itOfSched(f)) || {}, out = [];
   for(const n of [f.A, f.B]){ const tk = lgKey(n); for(const b of activeBansFor(tk, Date.now()+1)) out.push(`<div class="chkr"><span>⛔ <b>${esc(n)} ${esc(numLabel(b.num))}</b> ${esc(playerName(b.g, b.e.side, b.num) || nameIn(tk, b.num) || '')}<small>Suspended</small></span></div>`);
     const c = Object.keys((savedTeam(tk)||{}).players||{}).length; if(!c && it.L) out.push(`<div class="chkr"><span>👕 <b>${esc(n)}</b><small>No players yet</small></span><button class="btn sm" data-act="edPl" data-k="${esc(tk)}">Add</button></div>`); }
@@ -5064,11 +5076,11 @@ let findR = [];
 const findBtn = () => ui().noFind ? '' : '<button class="fnd" data-act="find" aria-label="Search">🔎</button>';
 function findNum(k){ const L = lgById(curLgId()), lk = {ptW:'w', ptD:'d', ptL:'l'}[k]; if(lk) return L ? {get:()=>L.c[lk], set:v=>{ L.c[lk] = v; }} : null; const o = L && L.c.game && L.c.game[k]!=null ? L.c.game : S.settings; return {get:()=>o[k], set:v=>{ o[k] = v; }}; }
 const setAt = k => () => ACT.setGo({dataset:{k}}), lgSet = k => () => { lseO = k; lgTab = 'edit'; go('league', curLgId()); };
-const findTools = () => FANC ? [] : [
+const findTools = () => GUEST ? [] : [
   ['⏱','Half length','minutes duration mitad tiempo game','n:halfLen'],['⏱','Halftime','break descanso medio tiempo','n:htLen'],['💧','Water break at','minute agua hidratacion','n:breakAt'],['💧','Water break length','minutes agua','n:breakLen'],
   ['🏅','Points for a win','puntos ganar victoria','n:ptW'],['🏅','Points for a draw','puntos empate tie','n:ptD'],['🟨','Yellow limit','amarillas suspension cards','n:yellowLimit'],['🔄','Subs per team','cambios substitutions','n:subLimit'],
   ['✏️','Edit matches','partidos change time day week referee', ()=>{ go('matchups'); if(!mxEd) ACT.mxEdT(); }],['👕','Edit teams','equipos names colors players', ()=>{ ltTab = 'teams'; tmEd = true; go('lteams'); }],['⬆','Import','csv excel google sheets importar', ()=>ACT.imp()],
-  ['👀','Fans page','qr link publico share', ()=>ACT.fanOpen()],['👤','Sign in with Google','account cuenta online save cloud', setAt('account')],['💾','Copy backup','respaldo copia', ()=>ACT.copyBackup()],['↩','Restore backup','restaurar', ()=>ACT.restoreSheet()],
+  ['👀','Fans page','qr link publico share', ()=>ACT.fanOpen()],['✨','Motion','animation animacion movimiento vibration', ()=>openSheet(`<h3>Motion</h3>${moPick()}<button class="btn" data-act="closeSheet">Close</button>`)],['✍️','Score by QR','scan helper ayudante marcador', ()=>ACT.helpOpen()],['👕','Team sign-up','qr link register registro inscripcion', ()=>ACT.joinOpen()],['📸','Table picture','whatsapp imagen foto tabla', ()=>ACT.picT()],['👤','Sign in with Google','account cuenta online save cloud', setAt('account')],['💾','Copy backup','respaldo copia', ()=>ACT.copyBackup()],['↩','Restore backup','restaurar', ()=>ACT.restoreSheet()],
   ['⚖️','Same points','tiebreakers desempate fifa head to head', lgSet('tb')],['📊','Table columns','columnas standings', lgSet('cols')],['📅','Game days, times and fields','dias horas canchas', lgSet('days')],['🗂','League name, new season, delete league','temporada borrar', lgSet('season')],['🏆','Knockout','playoffs final bracket eliminatoria', ()=>{ mxMode = 'ko'; go('matchups'); }],
   ['🎨','Colors, font, text size, language','spanish espanol idioma theme letra', setAt('phone')],['🎮','Ref screen','botones layout buttons', setAt('screen')],['🟥','Red cards and bans','rojas suspension', setAt('game')],['📋','Ref stats','estadisticas', ()=>go('refstats')],['📁','Old games','historial pasados', ()=>go('history')],['➕','New league','nueva liga', ()=>ACT.lgNew()],['🥅','Penalties','penales', ()=>ACT.pensHome()],['📢','Announcements','anuncios cancel', ()=>ACT.annGo()],['🎨','Customize','personalizar', ()=>customSheet()]];
 function findRun(q){ const ws = impN(q).split(' ').filter(Boolean), out = {Teams:[], Players:[], Games:[], Leagues:[], 'Tools and settings':[]}; findR = []; if(!ws.length) return null; const hit = h => { const n = ' '+impN(h); return ws.every(w=>n.includes(' '+w)) ? 2 : ws.every(w=>n.includes(w)) ? 1 : 0; };
@@ -5110,7 +5122,7 @@ Object.assign(ACT, {
   notesT: () => { document.body.classList.toggle('notes'); },
   modeSet: el => { const m = el.dataset.k, u = ui(), was = mode(); u.mode = m; if(m==='simple') u.simple = true; else if(was==='simple') u.simple = false; showAll = false; applyUI(); touchMeta(); if(!$('#sheet').hidden) closeSheet(); rerender(); toast({simple:'Simple', pro:'Pro', auto:'By moment'}[m]); },
   showAllT: () => { const y = window.scrollY; showAll = !showAll; rerender(); window.scrollTo(0, y); },
-  find: () => { openSheet(`<div class="fnq"><input type="text" id="fndQ" data-find="q" placeholder="${FANC ? 'Team, player or game' : 'Team, player, game or setting'}" autocomplete="off" aria-label="Search"><button class="btn" data-act="closeSheet">✕</button></div><div id="fndR"></div>`); $('#sheet').classList.add('top'); $('#fndQ').focus(); },
+  find: () => { openSheet(`<div class="fnq"><input type="text" id="fndQ" data-find="q" placeholder="${GUEST ? 'Team, player or game' : 'Team, player, game or setting'}" autocomplete="off" aria-label="Search"><button class="btn" data-act="closeSheet">✕</button></div><div id="fndR"></div>`); $('#sheet').classList.add('top'); $('#fndQ').focus(); },
   findGo: el => { const f = findR[+el.dataset.i]; closeSheet(); if(f) f(); }, findT: () => { ui().noFind = !ui().noFind; touchMeta(); rerender(); customSheet(); },
   lgNew: () => newHub(), hubL: el => hubForm(el.dataset.k), hubDay: el => el.classList.toggle('on'),
   hubQ: () => openSheet(`<h3>⚡ Quick game</h3><div class="row2"><label class="f">Half<input type="number" inputmode="numeric" id="qkH" value="25"></label><label class="f">Water at<input type="number" inputmode="numeric" id="qkW" value="0"></label></div><button class="btn big pri" data-act="hubQGo">▶ Start now</button><button class="btn" data-act="lgNew">Back</button>`),
@@ -5126,10 +5138,271 @@ Object.assign(ACT, {
   copyBackup: () => { const c = JSON.parse(JSON.stringify(S)), l = c.settings.live; if(l) delete l.priv; copyText(JSON.stringify(c)); },   // the live-score password never leaves this phone
 });
 
+/* ===== v65: Score by QR for league games, team sign-up link, pictures to share =====
+   The owner makes a QR. A helper scans it and gets the same ref screen, only for this league's games. Helpers can only SEND a game to your inbox (help/CODE/in);
+   they can't read or change anything else. Your phone checks every field before it uses it, and asks you once per helper. */
+const helpCfg = () => S.settings.help || null, joins = () => S.settings.joins || (S.settings.joins = {}), joinCfg = lg => joins()[lg || curLgId()] || null;
+/* who is running a game: the ref on another phone (by) until you take it over (own) */
+const theirs = g => !!g && (HELPC ? !g.mine : (!!g.by && !g.own) || (!GUEST && g.status==='live' && !!g.dev && g.dev!==DEV));
+const guestLink = (k, c) => location.href.split('#')[0].split('?')[0] + `#${k}=${c}`;
+const ownerOn = () => !GUEST && !!fb.db && fbOwner();
+/* ---------- checking what comes in ---------- */
+const okId = v => typeof v==='string' && /^[\w-]{1,48}$/.test(v) ? v : '', okNum = (v, d=0, max=9e12) => Number.isFinite(+v) && v!==null && v!=='' ? Math.min(max, Math.max(-max, +v)) : d, okStr = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g,' ').slice(0, n), okHex = (v, d='#666666') => /^#[0-9a-f]{6}$/i.test(v) ? v : d, okSide = v => v==='B' ? 'B' : 'A', okDate = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '', okTime = v => /^\d\d:\d\d$/.test(v) ? v : '';
+const okPl = ps => { const o = {}; for(const n of Object.keys(ps||{}).slice(0, 60)) if(/^[\w ]{1,6}$/.test(n)) o[n] = {name:okStr((ps[n]||{}).name, 40), ...((ps[n]||{}).nick ? {nick:okStr(ps[n].nick, 20)} : {})}; return o; };
+const okHalf = o => { const r = {}; for(const k of [1,2]) if(o && o[k]!=null) r[k] = okNum(o[k]); return r; };
+function gameIn(o){ if(!o || !okId(o.id)) return null; const T = (t, i) => ({name:okStr((t||{}).name, 40) || 'Team', color:okHex((t||{}).color, i ? '#f5f5f5' : '#2563eb'), players:okPl((t||{}).players)}), tm = {A:T((o.tm||{}).A, 0), B:T((o.tm||{}).B, 1)}, c = o.clock||{}, f = o.cfg||{};
+  const g = {id:okId(o.id), date:okDate(o.date) || todayStr(), sched:okTime(o.sched), status:o.status==='final' ? 'final' : 'live', kickoff:okNum(o.kickoff, Date.now()), tm, names:{A:tm.A.name, B:tm.B.name}, colors:{A:tm.A.color, B:tm.B.color}, hidden:{A:[], B:[]}, capA:okStr(o.capA, 4), capB:okStr(o.capB, 4),
+    cfg:{halfLen:okNum(f.halfLen, 40, 90), breakAt:okNum(f.breakAt, 0, 90), breakLen:okNum(f.breakLen, 5, 60), htLen:okNum(f.htLen, 15, 60)}, clock:{i:okNum(c.i, 0, 20), start:okNum(c.start), paused:okNum(c.paused), pauseAt:c.pauseAt ? okNum(c.pauseAt) : null, add:okNum(c.add, 0, 36000), al:{}},
+    segs:(Array.isArray(o.segs) ? o.segs : []).slice(0, 12).map(s=>{ const x = {k:s.k==='break' ? 'break' : 'play', half:s.half===2 ? 2 : 1, len:okNum(s.len, 60, 36000)}; if(s.endsHalf) x.endsHalf = true; if(s.ht) x.ht = true; if(s.actual!=null) x.actual = okNum(s.actual, 0, 36000); if(s.label) x.label = okStr(s.label, 20); return x; }),
+    events:(Array.isArray(o.events) ? o.events : []).slice(0, 300).filter(e=>e && ['goal','yellow','red','sub','note','pause'].includes(e.type)).map(e=>{ const x = {id:okId(e.id) || uid(), type:e.type, side:e.side ? okSide(e.side) : '', num:okStr(e.num, 4).replace(/[^\w ]/g,''), min:okStr(e.min, 8).replace(/[^\d+' ]/g,''), n:okNum(e.n, 0, 200), half:e.half===2 ? 2 : 1, at:okNum(e.at, Date.now())}; for(const k of ['og','pk','paid']) if(e[k]) x[k] = true; if(e.grp) x.grp = okId(e.grp) || undefined; if(e.ban!=null) x.ban = okNum(e.ban, 1, 20); if(e.reason) x.reason = okStr(e.reason, 60); if(e.text) x.text = okStr(e.text, 140); return x; })};
+  if(o.endedAt) g.endedAt = okNum(o.endedAt); if(okId(o.fixtureId)) g.fixtureId = o.fixtureId; for(const k of ['halfStart','plus']) if(o[k]) g[k] = okHalf(o[k]); if(o.ko) g.ko = {1:okSide(o.ko[1]), 2:okSide(o.ko[2])}; if(o.forfeit) g.forfeit = {winner:okSide(o.forfeit.winner)};
+  if(o.pens) g.pens = {first:o.pens.first ? okSide(o.pens.first) : null, kicks:(Array.isArray(o.pens.kicks) ? o.pens.kicks : []).slice(0, 60).map(k=>({id:okId(k.id) || uid(), side:okSide(k.side), scored:!!k.scored, num:okStr(k.num, 4).replace(/[^\w ]/g,''), name:okStr(k.name, 40), at:okNum(k.at)}))}; return g; }
+/* ---------- your side: what the public copies hold ---------- */
+const pubOn = () => [[fanCfg(),'pub'],[helpCfg(),'help']].filter(([c])=>c && c.on);
+function guestCopy(){ return JSON.stringify(fanCopy()); }
+const inbox = {h:null, j:[], q:[], join:{}};
+const joinQ = () => Object.values(inbox.join).flat().sort((a,b)=>a.at-b.at);
+function inboxStart(){ if(!ownerOn()) return; const H = helpCfg(); wipeGo();
+  if(inbox.h){ inbox.h(); inbox.h = null; } inbox.j.forEach(f=>f()); inbox.j = []; inbox.q = []; inbox.join = {};
+  if(H && H.on) inbox.h = fb.db.collection('help').doc(H.code).collection('in').onSnapshot(s=>s.docChanges().forEach(c=>{ if(c.type!=='removed') helpGot(c.doc.id, c.doc.data()); }), ()=>{});
+  for(const lg in joins()){ const J = joins()[lg]; if(J.on && lgById(lg)) inbox.j.push(fb.db.collection('join').doc(J.code).collection('in').onSnapshot(s=>{ inbox.join[lg] = s.docs.map(d=>({id:d.id, lg, ...joinIn(d.data())})).filter(x=>x.team); askBar(); }, ()=>{})); } }
+function helpGot(id, d){ const H = helpCfg(); if(!H || !H.on || !d || typeof d.z!=='string' || d.z.length>90000 || !okId(d.h)) return; const seen = S.helpSeen || (S.helpSeen = {}); if((seen[id]||0) >= okNum(d.at) || (H.no||{})[d.h]) return;
+  if(H.ask!==0 && !(H.ok||{})[d.h]){ inbox.q = inbox.q.filter(x=>x.id!==id); inbox.q.push({id, d}); return askBar(); } helpUse(id, d); }
+async function helpUse(id, d){ let o; try{ o = JSON.parse(await gunzipB64(d.z)); }catch(e){ return; } S.helpSeen[id] = okNum(d.at); if(!o || typeof o!=='object') return; const ks = Object.keys(S.helpSeen); if(ks.length>300) ks.slice(0, 100).forEach(k=>delete S.helpSeen[k]); const by = okStr((helpCfg().ok||{})[d.h] || d.n, 24) || 'Helper';
+  if(o.del){ const g = gameById(okId(o.del)); if(g && g.byId===d.h && !g.own){ S.games = S.games.filter(x=>x!==g); S.deleted.push(g.id); for(const f of S.schedule||[]) if(f.gameId===g.id) f.gameId = null; markDirty('g_'+g.id); touchMeta(); toast(`${by} deleted a game`); inboxShow(); } return; }
+  if(o.s){ const q = o.s, L = lgById(okId(q.lg)), x = L && mxFind(L, String(q.id||''), !!q.po), fx = x && x.fx; if(!fx || !fx.A || !fx.B || lgGame(fx)) return; const n = v => v==null ? null : okNum(v, 0, 99), a = n(q.a), b2 = n(q.b), pw = ['A','B'].includes(q.pw) ? q.pw : '', P = L.c.po || {}, cur = q.po ? (P.res||{})[q.id] || {} : fx;
+    if(cur.sa!=null && cur.byS!==d.h){ if(cur.sa!==a || cur.sb!==b2) toast(`⚠ ${by} typed ${a ?? ''}–${b2 ?? ''} for ${fx.A} vs ${fx.B}. Yours was kept.`); return; }
+    if(q.po){ P.res = P.res || {}; if(a==null) delete P.res[q.id]; else P.res[q.id] = {...cur, sa:a, sb:b2, pw, byS:d.h}; } else { fx.sa = a; fx.sb = b2; fx.pw = pw; fx.byS = d.h; }
+    lgSync(L); toast(`${by}: ${fx.A} ${a ?? ''}–${b2 ?? ''} ${fx.B}`); return inboxShow(); }
+  const g = gameIn(o.g); if(!g) return; const old = gameById(g.id); let f = (S.schedule||[]).find(x=>x.id===g.fixtureId);
+  if(!f && o.x){ const L = lgById(okId(o.x.lg)), x = L && mxFind(L, String(o.x.id||''), !!o.x.po); if(x && x.fx && x.fx.A && x.fx.B){ if(!x.fx.d){ if(o.x.po){ const P = L.c.po; P.when = P.when || {}; P.when[o.x.id] = {...(P.when[o.x.id]||{}), d:g.date}; } else x.fx.d = g.date; } lgSync(L); f = (S.schedule||[]).find(y=>y.id===x.fx.sid); if(f) g.fixtureId = f.id; } }
+  if(!f || (old && (old.byId!==d.h || old.own)) || S.deleted.includes(g.id)) return;
+  const o1 = f.gameId && f.gameId!==g.id && gameById(f.gameId); if(o1){ if(!old) toast(`⚠ ${by} also scored ${f.A} vs ${f.B}. The first one was kept.`); return; }
+  g.by = by; g.byId = d.h; g.date = f.date; g.updatedAt = Date.now(); g.tm.A.name = g.names.A = lgKey(g.tm.A.name)===lgKey(f.B) ? f.B : f.A; g.tm.B.name = g.names.B = g.tm.A.name===f.B ? f.A : f.B;
+  const was = old ? score(old).join() : '', sc = score(g); if(old) S.games[S.games.indexOf(old)] = g; else S.games.push(g); f.gameId = g.id; saveLocal(); markDirty('g_'+g.id); markDirty('meta'); if(!old) toast(`${by}: ${f.A} vs ${f.B} started`); else if(sc.join()!==was) toast(`${g.names.A} ${sc.join('–')} ${g.names.B}`); else if(g.status==='final' && old.status!=='final') toast(`Final: ${g.names.A} ${sc.join('–')} ${g.names.B}`); inboxShow(); }
+function inboxShow(){ if(!['live','setup','pens'].includes(view) && $('#sheet').hidden && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){ const y = window.scrollY; rerender(); window.scrollTo(0, y); } }
+/* One small bar: who wants to help, or which team wants in */
+function askBar(){ let n = $('#askbar'); if(!n){ n = document.createElement('div'); n.id = 'askbar'; document.body.appendChild(n); } const h = inbox.q[0], j = joinQ()[0]; n.hidden = !(h || j) || ['live','pens','setup'].includes(view); if(n.hidden) return;
+  n.innerHTML = h ? `<span>✍️ <b>${esc(okStr(h.d.n, 24) || 'Someone')}</b> wants to score</span><button data-act="helpNo">No</button><button class="y" data-act="helpOk">OK</button>` : `<span>👕 New team: <b>${esc(j.team)}</b></span><button class="y" data-act="joinSee">See</button>`; }
+/* ---------- Share: the three QR codes in one place ---------- */
+const shareCard = () => { const b = (i, n, on, act) => `<button class="tile" data-act="${act}"><i>${i}</i>${n}${on ? '<span class="ondot"></span>' : ''}</button>`; return `<section class="card"><h2>📱 QR codes</h2><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">${b('👀','Fans', fanCfg() && fanCfg().on, 'fanOpen')}${b('✍️','Score', helpCfg() && helpCfg().on, 'helpOpen')}${b('👕','Sign-up', joinCfg() && joinCfg().on, 'joinOpen')}</div></section>`; };
+function qrSheet(t, link, sub, btns){ openSheet(`<h3>${t}</h3><div style="background:#fff;border-radius:14px;padding:10px;max-width:260px;width:100%;margin:0 auto">${qrOf(link)}</div>${sub}<button class="btn big pri" data-act="qrSend" data-u="${esc(link)}">Share link</button>${btns}<button class="btn" data-act="closeSheet">Close</button>`); }
+function helpSheet(){ const H = helpCfg(), ok = Object.entries(H.ok||{}); qrSheet('Score by QR', guestLink('help', H.code), ok.length ? `<div class="hlps">${ok.map(([k, n])=>`<span>${esc(n)}<button data-act="helpOut" data-k="${esc(k)}" aria-label="Remove ${esc(n)}">✕</button></span>`).join('')}</div>` : '', `<label class="chk"><input type="checkbox" id="hpAsk" ${H.ask!==0 ? 'checked' : ''}> Ask me before a new helper scores</label><button class="btn" data-act="helpNew">New QR · old one stops</button><button class="btn" data-act="helpOff">Turn off</button>`); }
+function joinSheet(){ const J = joinCfg(), L = lgById(curLgId()); qrSheet('Team sign-up', guestLink('join', J.code), `<p class="center" style="margin:0">${esc(L ? L.name : '')}</p>`, `<button class="btn" data-act="joinNew">New QR · old one stops</button><button class="btn" data-act="joinOff">Turn off</button>`); }
+document.addEventListener('change', e=>{ if(e.target.id==='hpAsk'){ helpCfg().ask = e.target.checked ? 1 : 0; touchMeta(); if(!e.target.checked){ const q = inbox.q; inbox.q = []; q.forEach(x=>helpUse(x.id, x.d)); askBar(); } } });
+const pubPut = async (col, code, v) => { try{ await fb.db.collection(col).doc(code).set({v:1, at:Date.now(), ...v}); return true; }catch(e){ toast(e.code==='permission-denied' ? '⚠ Not allowed yet in Firebase' : 'No internet · try again'); return false; } };
+/* turning a QR off deletes it online; without signal it waits and does it later */
+const wipe = (col, code) => { (S.wipeQ = S.wipeQ || []).push([col, code]); saveLocal(); wipeGo(); };
+async function wipeGo(){ if(!ownerOn()) return; for(const w of [...(S.wipeQ||[])]){ try{ const r = fb.db.collection(w[0]).doc(w[1]); await r.delete(); const s = await r.collection('in').get(); await Promise.all(s.docs.map(d=>r.collection('in').doc(d.id).delete())); S.wipeQ = S.wipeQ.filter(x=>x!==w); saveLocal(); }catch(e){} } }
+const joinDoc = lg => { const L = lgById(lg); return {n:okStr(L ? L.name : 'League', 60)}; };
+Object.assign(ACT, {
+  qrSend: el => { const u = el.dataset.u; if(navigator.share) navigator.share({url:u}).catch(()=>{}); else copyText(u); },
+  helpOpen: async () => { if(helpCfg() && helpCfg().on) return helpSheet(); if(!await coachReady()) return; const code = coachCode(); if(!await pubPut('help', code, {z:await gzipB64(guestCopy())})) return; S.settings.help = {on:1, ask:1, ok:{}, no:{}, code}; S.helpSeen = {}; touchMeta(); fanSt.last = ''; inboxStart(); rerender(); helpSheet(); },
+  helpNew: async () => { const old = helpCfg().code, code = coachCode(); if(!await coachReady() || !await pubPut('help', code, {z:await gzipB64(guestCopy())})) return; S.settings.help = {on:1, ask:helpCfg().ask, ok:{}, no:{}, code}; S.helpSeen = {}; touchMeta(); wipe('help', old); inboxStart(); helpSheet(); toast('New QR ✓ The old one stopped'); },
+  helpOff: async () => { const c = helpCfg().code; helpCfg().on = 0; touchMeta(); closeSheet(); inboxStart(); askBar(); rerender(); wipe('help', c); toast('Score by QR is off'); },
+  helpOk: () => { const x = inbox.q[0]; if(!x) return; (helpCfg().ok = helpCfg().ok || {})[x.d.h] = okStr(x.d.n, 24) || 'Helper'; touchMeta(); const mine = inbox.q.filter(q=>q.d.h===x.d.h); inbox.q = inbox.q.filter(q=>q.d.h!==x.d.h); askBar(); mine.forEach(q=>helpUse(q.id, q.d)); },
+  helpNo: () => { const x = inbox.q[0]; if(!x) return; (helpCfg().no = helpCfg().no || {})[x.d.h] = okStr(x.d.n, 24) || '1'; touchMeta(); inbox.q = inbox.q.filter(q=>q.d.h!==x.d.h); askBar(); },
+  helpOut: el => { const H = helpCfg(), k = el.dataset.k; (H.no = H.no || {})[k] = H.ok[k]; delete H.ok[k]; touchMeta(); helpSheet(); },
+  takeOver: el => { const g = gameById(el.dataset.id); if(!g) return; if(liveGame() && liveGame()!==g) return toast('Finish your game first'); if(g.by) g.own = 1; g.dev = DEV; S.liveId = g.id; touchGame(g); touchMeta(); go('live'); },
+  joinOpen: async () => { const L = lgById(curLgId()); if(!L) return toast('Make a league first'); if(joinCfg() && joinCfg().on) return joinSheet(); if(!await coachReady()) return; const code = coachCode(); if(!await pubPut('join', code, joinDoc(L.id))) return; joins()[L.id] = {on:1, code}; touchMeta(); inboxStart(); rerender(); joinSheet(); },
+  joinNew: async () => { const id = curLgId(), old = joinCfg().code, code = coachCode(); if(!await coachReady() || !await pubPut('join', code, joinDoc(id))) return; joins()[id] = {on:1, code}; touchMeta(); wipe('join', old); inboxStart(); joinSheet(); toast('New QR ✓ The old one stopped'); },
+  joinOff: () => { const c = joinCfg().code; joinCfg().on = 0; touchMeta(); closeSheet(); inboxStart(); askBar(); rerender(); wipe('join', c); toast('Sign-up is off'); },
+  joinSee: () => { const j = joinQ()[0]; if(!j) return; const L = lgById(j.lg), dup = L && L.teams.some(t=>lgKey(t.name)===lgKey(j.team)); openSheet(`<h3><span class="sw" style="background:${j.color};width:22px;height:22px"></span> ${esc(j.team)}</h3>${(S.leagues||[]).length>1 && L ? `<p class="mute" style="margin:0">${esc(L.name)}</p>` : ''}${j.co || j.tel ? `<p style="margin:0">👤 ${esc(j.co)} ${j.tel ? `<a href="tel:${esc(j.tel.replace(/[^\d+]/g,''))}" style="color:inherit">${esc(j.tel)}</a>` : ''}</p>` : ''}${dup ? '<div class="warnbox y">⚠ This team is already in. Adding updates its players.</div>' : ''}
+      <div class="impl">${j.p.map(([n, m])=>`<div class="impr"><span><b>${n ? '#'+esc(n) : ''}</b> ${esc(m)}</span></div>`).join('') || '<div class="impr"><span class="mute">No players</span></div>'}</div><div class="row2"><button class="btn danger" data-act="joinNo" data-i="${esc(j.id)}">No</button><button class="btn pri" data-act="joinAdd" data-i="${esc(j.id)}">Add team</button></div>`); },
+  joinNo: el => { closeSheet(); const id = el.dataset.i, j = joinQ().find(x=>x.id===id); if(!j) return; inbox.join[j.lg] = inbox.join[j.lg].filter(x=>x.id!==id); askBar(); fb.db.collection('join').doc(joins()[j.lg].code).collection('in').doc(id).delete().catch(()=>{}); },
+  joinAdd: el => { const j = joinQ().find(x=>x.id===el.dataset.i), L = j && lgById(j.lg); closeSheet(); if(!j || !L) return; undoable(`${j.team} added`, [], ()=>{ const n = edAddTeam(L, j.team, j.color), st = plEnsureTeam(n, j.color); st.players = st.players || {}; for(let [num, m] of j.p){ if(!num){ num = 1; while(st.players[num]) num++; } st.players[num] = {...(st.players[num]||{}), name:m}; } if(j.co || j.tel) st.coach = {...(st.coach||{}), name:j.co, ...(j.tel ? {tel:j.tel} : {})}; lgSync(L); }); S.settings.lastLeague = L.id; ACT.joinNo(el); if(view!=='lteams'){ ltTab = 'teams'; go('lteams'); } else rerender(); },
+});
+const joinIn = d => ({team:okStr(d.t, 40).trim(), color:okHex(d.c, '#2563eb'), co:okStr(d.co, 40), tel:okStr(d.tel, 24).replace(/[^\d+() .-]/g,''), at:okNum(d.at), p:(Array.isArray(d.p) ? d.p : []).slice(0, 40).map(x=>{ const m = String(x||'').match(/^(\d{0,3})\|(.*)$/); return m ? [m[1], okStr(m[2], 40).trim()] : null; }).filter(x=>x && x[1])});
+/* ---------- the helper's phone: the ref app, only for this league ---------- */
+const HP = {st:'', t:0, q:{}, db:null, busy:false};
+const hid = () => { let h = lsGet('rml.hid'); if(!h){ h = 'h' + coachCode(); lsSet('rml.hid', h); } return h; };
+const helpChip = () => { let n = $('#hst'); if(!n){ n = document.createElement('div'); n.id = 'hst'; document.body.appendChild(n); } const t = helpTx(); n.textContent = t; n.hidden = !t; n.className = HP.st; n.style.bottom = $('#bnav').hidden ? '' : 'calc(78px + env(safe-area-inset-bottom,0px))'; };
+const helpTx = () => ({ok:'☁️ Sent ✓', busy:'☁️ Sending…', wait:'☁️ Waiting for signal', off:'⚠ This QR is off. Ask for the new one.'})[HP.st] || '';
+function helpSoon(){ if(!HELPC || !window.__fanRdy || !(S.leagues||[]).length) return; const mine = S.mine || (S.mine = []); for(const g of S.games) if(g.mine && !mine.includes(g.id)) mine.push(g.id); for(const id of [...mine]){ const g = gameById(id); if(!g){ HP.q[id] = {del:id}; S.mine = S.mine.filter(x=>x!==id); } else if(g.status!=='setup' && (g.updatedAt||1)!==g.sentAt) HP.q[id] = {g}; } for(const k in S.mineS||{}) if(!S.mineS[k].ok) HP.q[k] = {s:S.mineS[k]}; clearTimeout(HP.t); HP.t = setTimeout(helpSend, 900); }
+async function helpSend(){ if(!HP.db || HP.busy) return; const ks = Object.keys(HP.q); if(!ks.length) return; HP.busy = true; HP.st = 'busy'; renderSync(); let again = 0;
+  for(const k of ks){ const x = HP.q[k], up = x.g ? x.g.updatedAt : 0; delete HP.q[k]; try{ let o = x; if(x.g){ o = {g:{...x.g}, x:x.g.hx}; for(const q of ['sig','crew','notes','mine','sentAt','updatedAt','hx']) delete o.g[q]; } const z = await gzipB64(JSON.stringify(o)); await Promise.race([HP.db.collection('help').doc(HELPC).collection('in').doc(hid()+'_'+k).set({h:hid(), n:okStr(lsGet('rml.hn'), 24) || 'Helper', z, at:Date.now()}), new Promise((_, no)=>setTimeout(()=>no({code:'slow'}), 12000))]); if(x.g) x.g.sentAt = up; if(x.s) x.s.ok = 1; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} HP.st = 'ok'; }
+    catch(e){ if(!HP.q[k]) HP.q[k] = x; HP.st = e.code==='permission-denied' ? 'off' : 'wait'; again = 1; } }
+  HP.busy = false; renderSync(); if(again || Object.keys(HP.q).length){ clearTimeout(HP.t); HP.t = setTimeout(helpSend, again ? 15000 : 900); } }
+function helpApply(d){ const took = new Set((d.games||[]).filter(g=>g.own).map(g=>g.id)), mine = (S.mine||[]).filter(id=>!took.has(id)), own = S.games.filter(g=>mine.includes(g.id)), typed = S.mineS || {}, keep = {liveId:S.liveId, mine, ui:ui(), lg:S.settings.lastLeague}, had = (S.leagues||[]).length, n = defaultState();
+  S = {...n, teams:d.teams||[], leagues:d.leagues||[], schedule:d.schedule||[], games:[...(d.games||[]).filter(g=>!mine.includes(g.id)), ...own], mine, mineS:typed, liveId:own.some(g=>g.id===keep.liveId) ? keep.liveId : null, settings:{...DEF, ...(d.set||{}), ui:keep.ui, lastLeague:(d.leagues||[]).some(L=>L.id===keep.lg) ? keep.lg : d.lg}};
+  for(const g of own){ let f = S.schedule.find(x=>x.id===g.fixtureId); if(!f && g.hx){ const L = lgById(g.hx.lg), x = L && mxFind(L, g.hx.id, g.hx.po); if(x && x.fx && x.fx.sid) S.schedule.push(f = {id:x.fx.sid, lg:L.id, date:g.date, time:x.fx.t||'', A:x.fx.A, B:x.fx.B}); } if(f) f.gameId = g.id; }
+  for(const k in typed){ const q = typed[k], L = lgById(q.lg), x = L && mxFind(L, q.id, q.po); if(!x) continue; const c = q.po ? ((L.c.po||{}).res||{})[q.id] || {} : x.fx; if(c.sa!=null && q.ok){ delete typed[k]; continue; } if(q.a==null) continue; if(q.po){ L.c.po.res = L.c.po.res || {}; L.c.po.res[q.id] = {sa:q.a, sb:q.b, pw:q.pw}; } else { x.fx.sa = q.a; x.fx.sb = q.b; x.fx.pw = q.pw; } } gwMemo = null; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} if(!had){ go(liveGame() ? 'live' : 'home'); if(!lsGet('rml.hn')) helpName(); } else inboxShow(); }
+function helpName(){ openSheet(`<h3>Your name</h3><input type="text" id="hnN" maxlength="24" autocomplete="name" value="${esc(lsGet('rml.hn')||'')}"><button class="btn big pri" data-act="hnGo">Start</button>`); $('#hnN').focus(); }
+async function guestDb(){ const b = `https://www.gstatic.com/firebasejs/${FBV}/`; if(!window.firebase) await fbScript(b+'firebase-app-compat.js'); await fbScript(b+'firebase-firestore-compat.js'); const app = firebase.apps.find(a=>a.name==='fan') || firebase.initializeApp(FB_CFG, 'fan'); return app.firestore(); }
+/* The pages look like the fans' pages, plus ▶ Ref. The ref screen is the real one. */
+const HELPOK = new Set([...FANOK, 'schedStart', 'mxRef', 'hnGo']), HELPVW = '#v-home,#v-matchups,#v-standings,#v-lteams,#v-team,#v-more,#v-history,#v-susp,#v-scorers';
+const HELPNO = ['mxWatch','lgPoWhen','lgFxEdit','lgOpenTab','newGame','crewSheet','sendToLeague','sendDay','copyDay','liveQR','liveOn','lgPoTied','modeSet','custom','setTab'];
+function helpClean(n){ if(!n || n.nodeType!==1 || !n.closest(HELPVW)) return; const bad = [...n.querySelectorAll('[data-act]')]; if(n.matches('[data-act]')) bad.push(n); for(const e of bad) if(!HELPOK.has(e.dataset.act) || (e.dataset.act==='go' && !FANV.has(e.dataset.v))) e.remove();
+  n.querySelectorAll('input:not([data-cmp]):not([data-find]),textarea,select:not([data-cmp]),label.ph,.coh,[data-syncwarn]').forEach(e=>e.remove()); n.querySelectorAll('.row2,.flx,.edwb,.bar').forEach(e=>{ if(!e.children.length) e.remove(); }); }
+async function helpStart(){ document.body.classList.add('help'); document.title = 'Score'; const ref0 = ACT.mxRef, sc = ACT.mxScore;
+  Object.assign(ACT, { hnGo:()=>{ const n = $('#hnN').value.trim(); if(!n) return $('#hnN').focus(); lsSet('rml.hn', n.slice(0, 24)); closeSheet(); toast('Pick a game · ▶ Ref'); },
+    itTap:el=>{ const it = itGet(el.dataset.k), ev = window.event; if(!it) return; if(it.kd==='g' || (it.r && it.r.g)) return ACT.openGame({dataset:{id:(it.g || it.r.g).id}}); if(!it.L) return; S.settings.lastLeague = it.L.id; const id = it.m ? it.m.id : it.fx.id, po = !!it.m;
+      if(it.st==='up' && ev && ev.target && ev.target.closest && ev.target.closest('.itgo')) return ref0({dataset:{id, po:po ? '1' : ''}}); if((S.mineS||{})['s_'+(po ? 'p' : 'f')+id] || it.st==='up') return mxSheet(it.L, id, po); fanMatch(it); },
+    mxOpen:el=>ACT.itTap({dataset:{k:el.dataset.k || `${el.dataset.po ? 'p' : 'f'}|${curLgId()}|${el.dataset.id}`}}),
+    mxScore:el=>{ const id = el.dataset.id, po = !!el.dataset.po, a = $('#mxA').value, b = $('#mxB').value, pw = $('#mxP') ? $('#mxP').value : '', n = v => v==='' ? null : Math.max(0, +v); if((a==='')===(b==='')) (S.mineS = S.mineS || {})['s_'+(po ? 'p' : 'f')+id] = {lg:curLgId(), id, po:po ? 1 : 0, a:n(a), b:n(b), pw}; sc(el); },
+    fanLang:()=>{ ui().lang = ui().lang==='es' ? 'en' : 'es'; saveLocal(); applyUI(); rerender(); }, fanLook:()=>{ ui().theme = ui().theme==='light' ? 'dark' : 'light'; saveLocal(); applyUI(); rerender(); } });
+  for(const k of HELPNO) delete ACT[k]; const st = document.createElement('style'); st.textContent = HELPNO.map(k=>`[data-act=${k}]`).join(',') + '{display:none!important}'; document.head.appendChild(st);
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(helpClean))).observe(document.body, {childList:true, subtree:true});
+  const none = tx => { if(!(S.leagues||[]).length) $('#v-home').innerHTML = `<div style="padding:60px 0;text-align:center"><div style="font-size:44px">✍️</div><h1>${tx}</h1></div>`; };
+  if((S.leagues||[]).length) go(liveGame() ? 'live' : 'home'); else none('Loading…');
+  try{ HP.db = await guestDb(); HP.db.collection('help').doc(HELPC).onSnapshot(async s=>{ if(!s.exists){ HP.st = 'off'; renderSync(); toast('⚠ This QR is off. Ask for the new one.'); return none('This QR is off'); } if(HP.st==='off') HP.st = ''; try{ helpApply(JSON.parse(await gunzipB64(s.data().z))); helpSoon(); }catch(e){ console.error(e); } }, ()=>none('No internet · it will try again')); window.addEventListener('online', helpSend); }
+  catch(e){ none('No internet · it will try again'); setTimeout(()=>location.reload(), 20000); } }
+/* ---------- the team's sign-up page ---------- */
+async function joinStart(){ document.body.classList.add('fan','join'); document.title = 'Team sign-up'; $('#bnav').hidden = true; document.body.classList.remove('has-bnav'); const v = $('#v-home'); document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x===v)); const es = /^es/i.test(navigator.language||''); ui().lang = lsGet('rml.jl') || (es ? 'es' : 'en'); applyUI();
+  const msg = (i, t) => { v.innerHTML = `<div style="padding:60px 0;text-align:center"><div style="font-size:44px">${i}</div><h1>${t}</h1></div>`; }; msg('⚽','Loading…'); let db, d; try{ db = await guestDb(); const s = await db.collection('join').doc(JOINC).get(); if(!s.exists) return msg('🔒','This link is off'); d = s.data(); }catch(e){ return msg('📵','No internet · try again'); }
+  let col = COLORS[Math.floor(Math.random()*COLORS.length)][1], sent = false; const row = (n='', m='') => `<div class="jr"><input class="jn" inputmode="numeric" maxlength="3" placeholder="#" aria-label="Number" value="${esc(n)}"><input class="jm" maxlength="40" placeholder="Name" aria-label="Player name" value="${esc(m)}"></div>`;
+  const form = () => { v.innerHTML = `<button class="fnd" data-act="jLang" aria-label="Language">${ui().lang==='es' ? 'EN' : 'ES'}</button><div class="lghd" style="pointer-events:none"><span class="lgw">Team sign-up</span><span class="lgn">${esc(okStr(d.n, 60))}</span></div>
+    <section class="card"><label class="f">Team<input type="text" id="jT" maxlength="40" autocomplete="off"></label><div class="f">Color<div class="colors">${COLORS.map(([n,c])=>`<button class="${c===col?'on':''}" style="background:${c}" data-act="jCol" data-c="${c}" aria-label="${n}"></button>`).join('')}</div></div></section>
+    <section class="card"><h2>Players</h2><div id="jP">${[1,2,3,4,5].map(()=>row()).join('')}</div><button class="btn" data-act="jAdd">+ Player</button></section>
+    <section class="card"><h2>Coach</h2><div class="row2"><input type="text" id="jC" maxlength="40" placeholder="Name" autocomplete="name"><input type="tel" id="jTel" maxlength="24" placeholder="Phone" autocomplete="tel"></div><span class="mute" style="font-size:13px">🔒 Only the organizer sees the phone.</span></section>
+    <button class="btn big pri" data-act="jSend">Send</button>`; };
+  for(const k in ACT) delete ACT[k]; Object.assign(ACT, { closeSheet, jCol:el=>{ col = el.dataset.c; v.querySelectorAll('.colors button').forEach(b=>b.classList.toggle('on', b===el)); }, jAdd:()=>{ $('#jP').insertAdjacentHTML('beforeend', row()); const r = v.querySelectorAll('.jn'); r[r.length-1].focus(); }, jMore:()=>{ sent = false; form(); }, jLang:()=>{ const t = $('#jT') ? $('#jT').value : ''; ui().lang = ui().lang==='es' ? 'en' : 'es'; lsSet('rml.jl', ui().lang); applyUI(); form(); $('#jT').value = t; },
+    jSend: async () => { if(sent) return; const t = $('#jT').value.trim(); if(!t){ toast('Type the team name'); return $('#jT').focus(); } sent = true; const p = [...v.querySelectorAll('.jr')].map(r=>[r.querySelector('.jn').value.replace(/\D/g,''), r.querySelector('.jm').value.trim()]).filter(x=>x[1]).slice(0, 40).map(x=>x.join('|').slice(0, 44));
+      try{ await Promise.race([db.collection('join').doc(JOINC).collection('in').add({t:t.slice(0,40), c:col, co:$('#jC').value.trim().slice(0,40), tel:$('#jTel').value.trim().slice(0,24), p, at:Date.now()}), new Promise((_, no)=>setTimeout(()=>no({code:'slow'}), 15000))]); v.innerHTML = `<div style="padding:60px 0;text-align:center"><div style="font-size:54px">✅</div><h1>${esc(t)}</h1><p>Sent. The organizer will add you.</p></div><button class="btn" data-act="jMore">Another team</button>`; }
+      catch(e){ sent = false; toast(e.code==='permission-denied' ? 'This link is off' : 'No internet · try again'); } } }); form(); }
+/* ---------- Pictures for WhatsApp ---------- */
+const PW = 1080;
+function picBase(h){ const c = document.createElement('canvas'); c.width = PW; c.height = h; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#16241d'); g.addColorStop(1, '#0a110e'); x.fillStyle = g; x.fillRect(0, 0, PW, h); x.textBaseline = 'middle'; return [c, x]; }
+const pF = (w, s) => `${w} ${s}px ${getComputedStyle(document.documentElement).getPropertyValue('--f-num') || 'sans-serif'}`;
+function pT(x, t, X, Y, o={}){ let s = o.s || 40; x.font = pF(o.w||800, s); while(o.max && x.measureText(t).width>o.max && s>16){ s -= 2; x.font = pF(o.w||800, s); } x.fillStyle = o.c || '#fff'; x.textAlign = o.a || 'center'; x.fillText(t, X, Y); }
+const pB = (x, X, Y, W, H, r, c) => { x.fillStyle = c; x.beginPath(); x.roundRect ? x.roundRect(X, Y, W, H, r) : x.rect(X, Y, W, H); x.fill(); };
+const es1 = (a, b) => ui().lang==='es' ? b : a;
+function picHead(x, L, sub){ pT(x, L ? L.name : 'Ref Match Log', PW/2, 84, {s:58, max:980}); pT(x, sub, PW/2, 146, {s:34, w:700, c:'#9fb3a8'}); }
+async function picSend(c, name){ const b = await new Promise(r=>c.toBlob(r, 'image/png')), f = new File([b], name.replace(/[^\w-]+/g,'-')+'.png', {type:'image/png'}); if(navigator.canShare && navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+  const u = URL.createObjectURL(b); openSheet(`<h3>Picture</h3><img src="${u}" alt="" style="border-radius:12px;width:100%"><a class="btn big pri" href="${u}" download="${f.name}" style="text-align:center;text-decoration:none">Save</a><button class="btn" data-act="closeSheet">Close</button>`); }
+function picGame(g){ const A = teamOf(g,'A'), B = teamOf(g,'B'), [a,b] = score(g), L = (S.leagues||[]).find(l=>l.fx.some(f=>f.sid===g.fixtureId || (f.d===g.date && lgKey(f.A)===lgKey(A.name) && lgKey(f.B)===lgKey(B.name)))), ps = g.pens && g.pens.first && g.pens.kicks.length ? penState(g) : null;
+  const ev = g.events.filter(e=>(e.type==='goal' || e.type==='red') && !foldY(g, e)).sort((p,q)=>(p.half-q.half)||(p.at-q.at)), S2 = {A:[], B:[]}; for(const e of ev){ const sd = e.type==='goal' && e.og ? other(e.side) : e.side; S2[sd].push(`${e.type==='red' ? '🟥' : '⚽'} ${(e.num && playerName(g, e.side, e.num)) || (e.num ? '#'+e.num : '')} ${e.min||''}${e.og ? ' (OG)' : e.pk ? ' (P)' : ''}`.replace(/\s+/g,' ')); }
+  const n = Math.min(12, Math.max(S2.A.length, S2.B.length)), H = Math.max(1080, 820 + n*58), [c, x] = picBase(H); picHead(x, L, mdy(dateObj(g.date), {weekday:'long', month:'long', day:'numeric'}));
+  pB(x, 50, 220, 470, 190, 28, A.color); pB(x, 560, 220, 470, 190, 28, B.color); pT(x, A.name, 285, 315, {s:66, max:420, c:textOn(A.color)}); pT(x, B.name, 795, 315, {s:66, max:420, c:textOn(B.color)});
+  pT(x, `${a} – ${b}`, PW/2, 555, {s:230}); pT(x, (g.status==='live' ? es1('LIVE','EN VIVO') : 'FINAL') + (ps ? ` · ${ps.goals.A}–${ps.goals.B} ${es1('pens','penales')}` : ''), PW/2, 700, {s:44, c:g.status==='live' ? '#ff6b6b' : '#4ade80'});
+  for(const [k, X] of [['A', 285], ['B', 795]]) S2[k].slice(0, 12).forEach((t, i)=>pT(x, t, X, 790+i*58, {s:36, w:700, max:460})); return c; }
+function picDay(d){ const L = lgById(curLgId()), xs = dayItems(d).slice(0, 12), H = Math.max(640, 250 + xs.length*150), [c, x] = picBase(H); picHead(x, L, mdy(dateObj(d), {weekday:'long', month:'long', day:'numeric'}));
+  const h = 130; xs.forEach((i, k)=>{ const Y = 215 + k*150; pB(x, 40, Y, 1000, h, 24, 'rgba(255,255,255,.07)'); pB(x, 40, Y, 16, h, 8, i.cA||'#666'); pB(x, 1024, Y, 16, h, 8, i.cB||'#666'); pT(x, i.A, 400, Y+h/2, {s:46, a:'right', max:320}); pT(x, i.B, 680, Y+h/2, {s:46, a:'left', max:320}); pT(x, i.st==='up' ? (i.t ? fmt12(i.t) : 'vs') : `${i.a}–${i.b}`, PW/2, Y+h/2, {s:i.st==='up' ? 40 : 72, c:i.st==='live' ? '#ff6b6b' : i.st==='up' ? '#9fb3a8' : '#fff', max:230}); }); return c; }
+function picTable(L){ const T = lgTable(L).filter(r=>!lgLeft(r.name)).slice(0, 20), H = Math.max(640, 310 + T.length*84), [c, x] = picBase(H); picHead(x, L, mdy(new Date(), {month:'long', day:'numeric'})); const C = [[600, es1('P','J')],[680, es1('W','G')],[760, es1('D','E')],[840, es1('L','P')],[925, es1('GD','DG')],[1010,'PTS']]; C.forEach(([X, t])=>pT(x, t, X, 226, {s:30, w:700, c:'#9fb3a8'}));
+  T.forEach((r, i)=>{ const Y = 296 + i*84, gd = r.GF-r.GA; if(i%2===0) pB(x, 30, Y-40, 1020, 80, 16, 'rgba(255,255,255,.05)'); pT(x, String(i+1), 68, Y, {s:36, c:'#9fb3a8'}); pB(x, 104, Y-20, 40, 40, 10, r.color); pT(x, r.name, 166, Y, {s:42, a:'left', max:390}); [r.P, r.W, r.D, r.L, (gd>0 ? '+' : '')+gd].forEach((v, k)=>pT(x, String(v), C[k][0], Y, {s:36, w:700})); pT(x, String(r.Pts), 1010, Y, {s:46, c:'#4ade80'}); }); return c; }
+Object.assign(ACT, { qrOpen: () => openSheet(shareCard() + '<button class="btn" data-act="closeSheet">Close</button>'), picG: el => { const g = gameById(el.dataset.id || viewArg); if(g) picSend(picGame(g), `${teamOf(g,'A').name}-${teamOf(g,'B').name}`); }, picD: el => picSend(picDay(el.dataset.d), 'games-'+el.dataset.d), picT: () => { const L = lgById(curLgId()); if(L) picSend(picTable(L), L.name); } });
+if(!FANC) setInterval(()=>document.querySelectorAll('[data-fck]').forEach(e=>{ const g = gameById(e.dataset.fck); if(g) e.textContent = fanClock(g); }), 1000);
+
+/* ===== v66: one account, many phones at once =====
+   Everything is saved online (users/you/backup): one packed file for teams, leagues, schedule and settings, and one per game.
+   Each phone listens, so a change on one shows on the others. Two people can change different things at the same time: changes are joined, not overwritten. */
+const DEV = (()=>{ let d = lsGet('rml.dev'); if(!d){ d = 'd' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); lsSet('rml.dev', d); } return d; })();
+const SY = {base:null, at:0, un:[], rv:{}, on:false, q:Promise.resolve(), ask:null};
+const syRun = fn => (SY.q = SY.q.then(fn).catch(e=>{ syErr(e); }));
+const eq3 = (a, b) => a===b || JSON.stringify(a)===JSON.stringify(b);
+const has3 = (o, k) => o && o[k]!==undefined;
+/* The part that all phones share. Look, open league and the old live link stay on each phone. */
+function syBody(){ const b = JSON.parse(JSON.stringify({teams:S.teams, settings:S.settings, deleted:S.deleted||[], leagues:S.leagues||[], schedule:S.schedule||[], schedDeleted:S.schedDeleted||[], coach:S.coach||{}, cstats:S.cstats||{}, renamed:S.renamed})); for(const k of ['ui','lastLeague','live']) delete b.settings[k]; return b; }
+/* a phone where nobody did anything yet: it can take the online copy without asking */
+const syHash = () => { const q = syBody(), t = JSON.stringify([q.teams, q.leagues, q.schedule, S.games.length]); let h = 7; for(let i=0;i<t.length;i++) h = (h*31 + t.charCodeAt(i))|0; return t.length + ':' + h; };
+const key3 = x => x===null || x===undefined ? null : typeof x!=='object' ? 'p:'+x : Array.isArray(x) ? null : x.id!=null ? 'i:'+x.id : x.name!=null ? 'n:'+lgKey(x.name) : null;
+function keys3(a){ if(!Array.isArray(a)) return null; const m = new Map(); for(const x of a){ const k = key3(x); if(k===null || m.has(k)) return null; m.set(k, x); } return m; }
+/* b = what both had before, l = this phone, r = the other. Only a real clash (both changed the same thing) needs a winner: mine if lw, else the other. */
+function merge3(b, l, r, lw){
+  if(eq3(l, r)) return l; if(b!==undefined){ if(eq3(l, b)) return r; if(eq3(r, b)) return l; }
+  if(l===undefined || l===null) return r===undefined ? l : (l===null && b!==undefined && lw) ? l : r; if(r===undefined || r===null) return (r===null && b!==undefined && !lw) ? r : l;
+  if(Array.isArray(l) && Array.isArray(r)){ const L = keys3(l), R = keys3(r), B = b===undefined ? new Map() : keys3(b) || new Map(); if(!L || !R) return lw ? l : r;
+    const seq = m => [...m.keys()].filter(k=>L.has(k) && R.has(k)).join('\n'), lead = B.size && seq(L)===seq(B) ? [R, L] : [L, R], out = [];
+    for(const k of new Set([...lead[0].keys(), ...lead[1].keys()])){ const v = L.has(k) && R.has(k) ? merge3(B.get(k), L.get(k), R.get(k), lw) : L.has(k) ? (B.has(k) && eq3(L.get(k), B.get(k)) ? undefined : L.get(k)) : (B.has(k) && eq3(R.get(k), B.get(k)) ? undefined : R.get(k)); if(v!==undefined) out.push(v); } return out; }
+  if(typeof l==='object' && typeof r==='object' && !Array.isArray(l) && !Array.isArray(r)){ const o = {}, B = b && typeof b==='object' && !Array.isArray(b) ? b : null;
+    for(const k of new Set([...Object.keys(l), ...Object.keys(r)])){ let v; if(has3(l, k) && has3(r, k)) v = merge3(B ? B[k] : undefined, l[k], r[k], lw); else if(has3(l, k)) v = has3(B, k) && eq3(l[k], B[k]) ? undefined : l[k]; else v = has3(B, k) && eq3(r[k], B[k]) ? undefined : r[k]; if(v!==undefined) o[k] = v; } return o; }
+  return lw ? l : r; }
+const syPack = async o => { const z = await gzipB64(JSON.stringify(o)); if(z.length>1000000) throw {code:'too-big'}; return z; };
+const syOpen = async x => { if(x.v===2) return JSON.parse(await gunzipB64(x.z)); const o = JSON.parse(JSON.stringify(x)); for(const k of ['updatedAt','liveId']) delete o[k]; if(o.settings) for(const k of ['ui','lastLeague','live']) delete o.settings[k]; return o; };
+const syU = x => +(x.v===2 ? x.u : x.updatedAt) || 0;
+async function syKeep(){ try{ localStorage.setItem(KEY+'.base', JSON.stringify({uid:cloud.uid, at:SY.at, z:await gzipB64(JSON.stringify(SY.base))})); }catch(e){} }
+/* the same team added on two phones becomes one */
+function syTeams(){ const m = new Map(); let ch = false; for(const t of S.teams){ const k = lgKey(t.name), o = m.get(k); if(!o){ m.set(k, t); continue; } ch = true; const [a, c] = Object.keys(t.players||{}).length > Object.keys(o.players||{}).length ? [t, o] : [o, t]; a.players = {...(c.players||{}), ...(a.players||{})}; if(!a.coach && c.coach) a.coach = c.coach; m.set(k, a); } if(ch) S.teams = [...m.values()]; return ch; }
+/* put the joined version on this phone; what you changed while it was arriving stays */
+function syApply(m, snap){ const now = syBody(), res = eq3(now, snap) ? m : merge3(snap, now, m, true), gone0 = new Set(S.deleted||[]), qr0 = JSON.stringify([S.settings.help, S.settings.joins]); if(eq3(res, now)) return false;
+  const c = JSON.parse(JSON.stringify(res)), keep = {ui:S.settings.ui, lastLeague:S.settings.lastLeague, live:S.settings.live}; S.settings = {...DEF, ...(c.settings||{})}; for(const k in keep) if(keep[k]!==undefined) S.settings[k] = keep[k];
+  S.teams = c.teams||[]; S.deleted = c.deleted||[]; S.leagues = c.leagues||[]; S.schedule = c.schedule||[]; S.schedDeleted = c.schedDeleted||[]; S.coach = c.coach||{}; S.cstats = c.cstats||{}; if(c.renamed!==undefined) S.renamed = c.renamed;
+  const gone = new Set(S.deleted); for(const g of S.games) if(gone.has(g.id)) markDirty('g_'+g.id); S.games = S.games.filter(g=>!gone.has(g.id)); if(S.liveId && gone.has(S.liveId)){ S.liveId = null; if(view==='live') go('home'); }
+  if(syTeams()) markDirty('meta'); gwMemo = null; S.metaUpdated = Date.now(); saveLocal(); if([...gone0].some(id=>!gone.has(id)) && SY.on) syGames();
+  if(qr0!==JSON.stringify([S.settings.help, S.settings.joins])) inboxStart(); syShow(); return true; }
+function syShow(){ clearTimeout(SY.sh); SY.sh = setTimeout(()=>{ if(!['live','setup'].includes(view)) inboxShow(); else if(view==='live' && !liveGame()) go('home'); renderSync(); }, 60); }
+function syErr(e){ console.warn('sync', e); cloud.st = e && e.code==='permission-denied' ? 'denied' : e && e.code==='too-big' ? 'big' : e && /resource-exhausted|quota/.test(e.code||'') ? 'full' : 'retry'; cloud.errAt = cloud.errAt || Date.now(); renderSync(); }
+function syStop(){ SY.un.forEach(f=>{ try{ f(); }catch(e){} }); SY.un = []; if(SY.gu){ try{ SY.gu(); }catch(e){} SY.gu = null; } SY.on = false; SY.ask = null; }
+/* ---------- start: join this phone with the online copy ---------- */
+async function syStart(){ syStop(); const col = cloud.col; SY.base = null; SY.at = 0; SY.rv = {};
+  try{ const b = JSON.parse(localStorage.getItem(KEY+'.base')||'null'); if(b && b.uid===cloud.uid){ SY.base = JSON.parse(await gunzipB64(b.z)); SY.at = b.at||0; } }catch(e){}
+  const d = await col.doc('meta').get(); if(cloud.col!==col) return; const x = d.exists ? d.data() : null;
+  if(!x){ SY.base = {}; SY.at = 0; markDirty('meta'); return syListen(); }
+  if(SY.base) return syListen();   // seen before: the listener joins it
+  const r = await syOpen(x), snap = syBody(), mine = {...snap, teams:snap.teams.filter(t=>!/^Team \d$/.test(t.name) || Object.keys(t.players||{}).length)}, first = () => { SY.base = r; SY.at = syU(x); };
+  const id = firebase.firestore.FieldPath.documentId(), docs = (await col.where(id,'>=','g_').where(id,'<','g`').get()).docs.filter(q=>q.id.startsWith('g_')), ids = new Set(docs.map(q=>q.id.slice(2))); const own = S.games.filter(g=>g.status!=='setup' && !ids.has(g.id));
+  const online = async () => { keepBefore(); first(); S.games = []; S.liveId = null; syApply(r, syBody()); for(const q of docs) await syGame({type:'added', doc:q}); try{ if(x.p && !S.games.length) S.settings.ui = {...JSON.parse(x.p), ...(ui().motion ? {motion:ui().motion} : {})}; }catch(e){} applyUI(); cloud.dirty.clear(); saveLocal(); syListen(); syShow(); };
+  if(!own.length && ((S.fresh && S.fresh===syHash()) || eq3(merge3(undefined, mine, r, false), r))) return online();
+  /* this phone has things that are not online: you choose */
+  const join = lw => { keepBefore(); first(); const m = merge3(undefined, mine, r, lw); syApply(m, snap); markDirty('meta'); syListen(); syShow(); };
+  cloud.st = 'choose'; renderSync(); const cnt = (t, g, L) => `${L} league${L===1?'':'s'} · ${t} team${t===1?'':'s'} · ${g} game${g===1?'':'s'}`, nT = Ls => new Set((Ls||[]).flatMap(L=>(L.teams||[]).map(t=>lgKey(t.name)))).size;
+  SY.ask = { html:`<h3>Two copies</h3><p style="margin:0">☁️ <b>Online</b><br>${cnt(nT(r.leagues), ids.size, (r.leagues||[]).length)}</p><p style="margin:0">📱 <b>This phone</b><br>${cnt(nT(S.leagues), S.games.filter(g=>g.status!=='setup').length, (S.leagues||[]).length)}</p><button class="btn big pri" data-act="syPick" data-k="mine">Join · this phone wins</button><button class="btn" data-act="syPick" data-k="both">Join · online wins</button><button class="btn" data-act="syPick" data-k="online">Only online</button><p class="mute" style="margin:0;font-size:13px">“Wins” = when both have the same match.</p>`,
+    online, both:() => join(false), mine:() => join(true) };
+  if($('#sheet').hidden && !['live','setup'].includes(view)) openSheet(SY.ask.html); }
+function syListen(){ SY.ask = null; SY.on = true; cloud.st = 'ok'; cloud.errAt = 0; cloud.last = cloud.last || Date.now(); SY.un.push(cloud.col.doc('meta').onSnapshot(d=>{ if(d.exists) syRun(()=>syMeta(d.data())); }, syErr)); syGames(); renderSync(); clearTimeout(cloud.timer); cloud.timer = setTimeout(flush, 300); phSync(); }
+async function syMeta(x){ if(!SY.on || (x.d===DEV && syU(x)===SY.at)) return; const r = await syOpen(x), snap = syBody(), m = merge3(SY.base||undefined, snap, r, false); SY.base = r; SY.at = syU(x); syKeep(); syApply(m, snap); if(!eq3(m, r)) markDirty('meta'); }
+function syGames(){ if(SY.gu) try{ SY.gu(); }catch(e){} const id = firebase.firestore.FieldPath.documentId(); let first = true;
+  SY.gu = cloud.col.where(id,'>=','g_').where(id,'<','g`').onSnapshot(s=>{ const ch = s.docChanges(), all = first ? s.docs.map(d=>d.id) : null; first = false; syRun(async()=>{ if(!SY.on) return; let n = 0; for(const c of ch) if(c.doc.id.startsWith('g_') && await syGame(c)) n++; if(all){ const on = new Set(all); for(const g of S.games) if(g.status!=='setup' && !on.has('g_'+g.id)) markDirty('g_'+g.id); } if(n){ gwMemo = null; saveLocal(); syShow(); } }); }, syErr); }
+async function syGame(c){ const id = c.doc.id.slice(2), x = c.doc.data(); if(c.type==='removed'){ delete SY.rv[id]; return 0; } const u = syU(x); SY.rv[id] = Math.max(u, SY.rv[id]||0);
+  if((S.deleted||[]).includes(id)){ markDirty('g_'+id); return 0; } const l = gameById(id); if(l && (l.updatedAt||0)>=u){ if((l.updatedAt||0)>u) markDirty('g_'+id); return 0; }
+  const g = x.v===2 ? JSON.parse(await gunzipB64(x.z)) : JSON.parse(JSON.stringify(x)); g.updatedAt = u; const o = gameById(id); if(o && (o.updatedAt||0)>u) return 0; if(o) S.games[S.games.indexOf(o)] = g; else S.games.push(g);
+  if(S.liveId===id && g.status==='live' && g.dev && g.dev!==DEV){ S.liveId = null; if(['live','pens'].includes(view)){ go('report', id); toast('Now on your other phone'); } } else if(S.liveId===id && g.status!=='live'){ S.liveId = null; if(view==='live') go('report', id); } return 1; }
+/* ---------- send what changed ---------- */
+async function syFlush(){ if(!cloud.col || cloud.busy || !SY.on || !cloud.dirty.size) return; cloud.busy = true; renderSync(); let k; const ks = [...cloud.dirty].sort((a, b)=>(b==='meta')-(a==='meta'));
+  try{ for(k of ks){ cloud.dirty.delete(k); if(k==='meta') await syRunX(sySend); else { const id = k.slice(2), ref = cloud.col.doc(k), g = gameById(id); if(g){ if(g.status==='setup' || (SY.rv[id]||0)>(g.updatedAt||0)) continue; const u = g.updatedAt||(g.updatedAt = Date.now()); await ref.set({v:2, u, d:DEV, z:await syPack(g)}); SY.rv[id] = Math.max(u, SY.rv[id]||0); } else if((S.deleted||[]).includes(id)) await ref.delete(); } }
+    cloud.st = 'ok'; cloud.last = Date.now(); cloud.errAt = 0; }
+  catch(e){ cloud.dirty.add(k); for(const q of ks.slice(ks.indexOf(k))) cloud.dirty.add(q); syErr(e); }
+  cloud.busy = false; renderSync(); if(cloud.dirty.size){ clearTimeout(cloud.timer); cloud.timer = setTimeout(flush, cloud.st==='ok' ? 700 : 20000); } }
+const syRunX = fn => { const p = SY.q.then(fn); SY.q = p.catch(()=>{}); return p; };
+async function sySend(){ const ref = cloud.col.doc('meta'), snap = syBody(); let out, at; if(SY.base && eq3(snap, SY.base)) return;
+  await fb.db.runTransaction(async tx=>{ const d = await tx.get(ref), x = d.exists ? d.data() : null; out = snap; at = Math.max(Date.now(), SY.at+1); if(x && syU(x)!==SY.at){ out = merge3(SY.base||undefined, snap, await syOpen(x), true); at = Math.max(at, syU(x)+1); } tx.set(ref, {v:2, u:at, d:DEV, z:await syPack(out), p:JSON.stringify(ui())}); });
+  SY.base = out; SY.at = at; syKeep(); if(!eq3(out, snap)) syApply(out, snap); }
+Object.assign(ACT, { syPick:el=>{ const a = SY.ask, k = el.dataset.k; closeSheet(); if(!a) return; SY.ask = null; syRun(()=>a[k]()); toast(k==='online' ? 'Done ✓' : 'Joined ✓'); }, syAsk:()=>{ if(SY.ask) openSheet(SY.ask.html); }, cloudHide:()=>{ lsSet('rml.cldX', Date.now()); rerender(); } });
+window.addEventListener('offline', renderSync);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && SY.on){ flush(); phSync(); } else if(document.visibilityState==='hidden' && SY.on && cloud.dirty.size) flush(); });
+/* the app open in two tabs of the same phone: both keep the newest */
+window.addEventListener('storage', e=>{ if(GUEST || e.key!==KEY || !e.newValue || loadBad) return; try{ const s = JSON.parse(e.newValue); if(!s || !Array.isArray(s.games)) return; S = s; S.settings = {...DEF, ...(S.settings||{})}; gwMemo = null; if(view==='live' && !liveGame()) go('home'); else syShow(); }catch(x){} });
+/* Today: a clear reminder while nothing is online */
+const cloudCard = () => GUEST || cloud.kind==='claude' ? '' : SY.ask ? `<section class="card cldc"><span>☁️ <b>Two copies found</b></span><button class="btn sm pri" data-act="syAsk">Choose</button></section>` : fb.user || Date.now()-(+lsGet('rml.cldX')||0) < 7*864e5 ? '' : `<section class="card cldc"><span>☁️ <b>Save online</b><small>Now it is only on this phone</small></span><button class="btn sm pri" data-act="fbStart">Sign in</button><button class="btn sm" style="flex:none" data-act="cloudHide" aria-label="Hide for a week">✕</button></section>`;
+
+/* ===== v66: motion. Press, spring back, small vibration, goals and cards pop. Settings → Look → Motion. Never blocks a tap. ===== */
+const moLv = () => ui().motion || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches ? 'off' : 'full'), moOn = () => moLv()!=='off' && !!Element.prototype.animate, moFull = () => moLv()==='full' && moOn();
+const SPR = 'cubic-bezier(.3,1.6,.5,1)', mo = (el, fr, ms, ease=SPR, o={}) => { try{ return el && moOn() ? el.animate(fr, {duration:ms, easing:ease, ...o}) : null; }catch(e){ return null; } };
+const MOT = 'button,.btn,.tile,.grow,summary,label.chk,a.tile,[role=button]';
+const moPop = (el, a=.93) => mo(el, [{transform:`scale(${a})`}, {transform:'scale(1.035)', offset:.55}, {transform:'scale(1)'}], 300, 'ease-out');
+function moLayer(css){ const n = document.createElement('div'); n.className = 'mol'; n.setAttribute('aria-hidden','true'); n.style.cssText = css; document.body.appendChild(n); return n; }
+/* ripple: drawn above the button, so it finishes even when the screen redraws */
+function moRipple(el, x, y){ const r = el.getBoundingClientRect(); if(r.width<30 || r.height<24) return; const box = moLayer(`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(el).borderRadius};overflow:hidden`), d = Math.hypot(Math.max(x-r.left, r.right-x), Math.max(y-r.top, r.bottom-y))*2, c = document.createElement('i'); c.style.cssText = `position:absolute;left:${x-r.left-d/2}px;top:${y-r.top-d/2}px;width:${d}px;height:${d}px;border-radius:50%;background:currentColor;color:${getComputedStyle(el).color}`; box.appendChild(c);
+  const a = mo(c, [{transform:'scale(.08)', opacity:.26}, {transform:'scale(1)', opacity:0}], 420, 'ease-out'); if(a) a.onfinish = () => box.remove(); setTimeout(()=>box.remove(), 700); }
+let moDn = null;
+document.addEventListener('pointerdown', e=>{ if(!moOn()) return; const el = e.target.closest && e.target.closest(MOT); if(!el || el.disabled || el.closest('[data-grip]')) return; moDn = el; el.classList.add('dn'); if(moFull()) moRipple(el, e.clientX, e.clientY); }, {passive:true});
+const moUp = () => { const el = moDn; moDn = null; if(el) setTimeout(()=>el.classList.remove('dn'), 60); };
+document.addEventListener('pointerup', moUp); document.addEventListener('pointercancel', moUp);
+/* the tapped button springs back, also when the screen was drawn again */
+const moSel = el => { const d = el.dataset; if(!d || !d.act) return ''; const v = el.closest('.view,#sheet,#bnav'); return (v && v.id ? '#'+v.id+' ' : '') + `[data-act="${d.act}"]` + ['k','id','v','type','side','n','d'].filter(k=>d[k]!==undefined).map(k=>`[data-${k}="${CSS.escape(d[k])}"]`).join(''); };
+document.addEventListener('click', e=>{ if(!moOn()) return; const el = e.target.closest && e.target.closest(MOT); if(!el) return; if(moFull() && !el.closest('[data-hold]')) buzz(8); const s = moSel(el), nav = !!el.closest('#bnav');
+  setTimeout(()=>{ let n = el; if(!el.isConnected){ try{ n = s && document.querySelector(s); }catch(x){ n = null; } } if(!n || !n.isConnected) return; if(nav) return mo(n.querySelector('i') || n, [{transform:'translateY(0) scale(1)'}, {transform:'translateY(-7px) scale(1.25)', offset:.4}, {transform:'translateY(0) scale(1)'}], 380, 'ease-out'); moPop(n); }, 0); }, true);
+document.addEventListener('change', e=>{ if(e.target.type==='checkbox') mo(e.target, [{transform:'scale(.6)'}, {transform:'scale(1.25)', offset:.6}, {transform:'scale(1)'}], 280, 'ease-out'); });
+/* new page: the cards come in one after the other */
+const NAVO = ['home','matchups','standings','lteams','more']; let moLast = '';
+function moView(v){ const from = moLast; moLast = v; if(!moOn() || !from || from===v || ['live','pens'].includes(v)) return; const n = $('#v-'+v); if(!n) return; const a = NAVO.indexOf(from), b = NAVO.indexOf(v), dx = a>=0 && b>=0 ? (b>a ? 22 : -22) : 0;
+  [...n.children].filter(x=>x.getBoundingClientRect().top<innerHeight).slice(0, 8).forEach((x, i)=>mo(x, [{opacity:.45, transform:`translate(${dx}px,${dx ? 0 : 14}px)`}, {opacity:1, transform:'none'}], 190, 'cubic-bezier(.2,.8,.3,1)', {delay:i*14, fill:'backwards'})); }
+function moSheet(){ if(!moOn()) return; const p = $('#sheet .panel'), top = $('#sheet').classList.contains('top'); mo(p, [{transform:`translateY(${top ? -46 : 46}px)`, opacity:.4}, {transform:'none', opacity:1}], 260, 'cubic-bezier(.2,1.25,.4,1)'); mo($('#sheet .scrim'), [{opacity:0}, {opacity:1}], 180, 'ease-out'); }
+/* goal: the score jumps and little balls fly. card: it flips up. Under a second, and taps go through it. */
+function moBurst(x, y, cols, n=16){ if(!moFull()) return; for(let i=0;i<n;i++){ const s = 8+Math.random()*9, a = Math.PI*2*i/n + Math.random()*.5, d = 60+Math.random()*90, c = moLayer(`left:${x-s/2}px;top:${y-s/2}px;width:${s}px;height:${s}px;border-radius:${i%3 ? '50%' : '3px'};background:${cols[i%cols.length]}`), an = mo(c, [{transform:'translate(0,0) scale(1)', opacity:1}, {transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-30}px) scale(1) rotate(200deg)`, opacity:1, offset:.6}, {transform:`translate(${Math.cos(a)*d*1.15}px,${Math.sin(a)*d+50}px) scale(.3) rotate(420deg)`, opacity:0}], 760, 'cubic-bezier(.15,.7,.4,1)'); if(an) an.onfinish = () => c.remove(); setTimeout(()=>c.remove(), 1100); } }
+function moEvent(type, side, og){ if(!moOn() || view!=='live') return; const g = liveGame(); if(!g) return; const sd = type==='goal' && og ? other(side) : side, sc = document.querySelector(`#v-live [data-score="${sd}"] .tscore`) || document.querySelectorAll('#v-live .tscore')[leftSide(g)===sd ? 0 : 1], r = sc && sc.getBoundingClientRect(); if(!r) return;
+  if(type==='goal'){ mo(sc, [{transform:'scale(1)'}, {transform:'scale(1.9)', offset:.3}, {transform:'scale(.92)', offset:.7}, {transform:'scale(1)'}], 520, 'ease-out'); moBurst(r.left+r.width/2, r.top+r.height/2, [teamOf(g, sd).color, '#ffffff', '#22c55e']); return; }
+  if(!moFull()) return; const w = 46, h = 64, c = moLayer(`left:${Math.min(innerWidth-w-8, Math.max(8, r.left+r.width/2-w/2))}px;top:${Math.max(8, r.top-72)}px;width:${w}px;height:${h}px;border-radius:7px;background:${type==='red' ? '#ef4444' : '#facc15'};box-shadow:0 8px 22px rgba(0,0,0,.45)`), a = mo(c, [{transform:'translateY(60px) rotate(-25deg) scale(.4)', opacity:0}, {transform:'translateY(-8px) rotate(8deg) scale(1.1)', opacity:1, offset:.35}, {transform:'translateY(0) rotate(4deg) scale(1)', opacity:1, offset:.75}, {transform:'translateY(-30px) rotate(4deg) scale(.9)', opacity:0}], 820, 'ease-out'); if(a) a.onfinish = () => c.remove(); setTimeout(()=>c.remove(), 1100); }
+function moFinal(g){ if(!moFull() || !g) return; const [a, b] = score(g), w = a>b ? 'A' : b>a ? 'B' : '', cols = w ? [teamOf(g, w).color, '#fff', '#facc15'] : [teamOf(g,'A').color, teamOf(g,'B').color, '#fff']; setTimeout(()=>{ moBurst(innerWidth*.28, 220, cols, 14); moBurst(innerWidth*.72, 220, cols, 14); mo(document.querySelector('#v-report .fscore'), [{transform:'scale(.4)', opacity:0}, {transform:'scale(1.15)', opacity:1, offset:.6}, {transform:'scale(1)'}], 520, 'ease-out'); }, 160); }
+Object.assign(ACT, { motSet:el=>{ ui().motion = el.dataset.k; saveLocal(); applyUI(); el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===el)); if(moFull()){ const r = el.getBoundingClientRect(); moBurst(r.left+r.width/2, r.top, ['#22c55e','#facc15','#38bdf8'], 12); } } });
+const moPick = () => `<div class="f">Motion<div class="pill" style="display:grid;grid-template-columns:repeat(3,1fr)">${[['off','Off'],['soft','Soft'],['full','Full']].map(([k,n])=>`<button class="${moLv()===k ? 'on' : ''}" data-act="motSet" data-k="${k}">${n}</button>`).join('')}</div></div>`;
+
 window.__fanRdy = 1;
 Object.assign(ES, {"✏️ Edit": "✏️ Editar", "✏️ Edit matches": "✏️ Editar partidos", "👀 Fans page": "👀 Página del público", "QR and link": "QR y link", "Goals and cards": "Goles y tarjetas", "Change league": "Cambiar liga", "Look": "Diseño", "Rules": "Reglas", "Compare": "Comparar", "Final": "Final", "Halftime": "Descanso", "No goals or cards yet.": "Sin goles ni tarjetas todavía.", "No goals or cards.": "Sin goles ni tarjetas.", "own goal": "autogol", "penalty": "penal", "Loading…": "Cargando…", "This page is off right now": "Esta página está apagada", "✓ Done": "✓ Listo", "+ Match": "+ Partido", "+ Week": "+ Semana", "⧉ Copy": "⧉ Copiar", "🗑 Week": "🗑 Semana", "⬆ Import": "⬆ Importar", "Import": "Importar", "More ▾": "Más ▾", "Less ▴": "Menos ▴", "Referee": "Árbitro", "Field": "Cancha", "Round": "Jornada", "Day": "Día", "Score": "Marcador", "Note": "Nota", "Name": "Nombre", "New team": "Equipo nuevo", "+ New team…": "+ Equipo nuevo…", "✏️ Edit players": "✏️ Editar jugadores", "+ Player": "+ Jugador", "☑ All": "☑ Todos", "Pos": "Pos", "⬆ Import teams and players": "⬆ Importar equipos y jugadores", "📄 CSV or Excel file": "📄 Archivo CSV o Excel", "Google Sheets link": "Link de Google Sheets", "Or paste rows": "O pega filas", "Preview": "Ver antes", "⬇ Example file": "⬇ Archivo de ejemplo", "Matches, teams or players. You see it before it is added.": "Partidos, equipos o jugadores. Lo ves antes de agregarlo.", "Nothing found": "No se encontró nada", "Try again": "Intentar otra vez", "Fans see it": "El público la ve", "+ Add as new": "+ Agregar nuevo", "Move all": "Mover todos"});
 Object.assign(ES, {"Simple": "Simple", "Pro": "Pro", "By moment": "Por momento", "Show all": "Mostrar todo", "Show less": "Mostrar menos", "Check first": "Revisa primero", "✓ All good": "✓ Todo bien", "No players yet": "Sin jugadores", "Add": "Agregar", "✏️ Fix": "✏️ Corregir", "Nothing found.": "No se encontró nada.", "Leagues": "Ligas", "Tools and settings": "Herramientas y ajustes", "Half length": "Duración del tiempo", "Water break length": "Duración del agua", "Points for a win": "Puntos por ganar", "Points for a draw": "Puntos por empate", "Subs per team": "Cambios por equipo", "Edit matches": "Editar partidos", "Same points": "Mismos puntos", "Table columns": "Columnas", "Game days, times and fields": "Días, horas y canchas", "League name, new season, delete league": "Nombre, nueva temporada, borrar liga", "Colors, font, text size, language": "Colores, letra, tamaño, idioma", "Red cards and bans": "Rojas y suspensiones", "Quick game": "Partido rápido", "⚡ Quick game": "⚡ Partido rápido", "No league, no players needed": "Sin liga ni jugadores", "Sunday league": "Liga dominical", "Everyone plays everyone": "Todos contra todos", "Cup": "Copa", "Table, then knockout": "Tabla y luego eliminatoria", "Kids": "Niños", "Short halves": "Tiempos cortos", "Penalty tournament": "Torneo de penales", "Groups, then finals": "Grupos y luego finales", "My setup": "Mi formato", "Teams, one per line (or later)": "Equipos, uno por línea (o después)", "Days": "Días", "Create": "Crear", "▶ Start now": "▶ Empezar ya", "9 · 🔎 Search button": "9 · 🔎 Botón de buscar", "View": "Vista", "⚙️ Settings": "⚙️ Ajustes", "Now tap + Week": "Ahora toca + Semana", "Add your teams": "Agrega tus equipos"});
 Object.assign(ES, {"No knockout": "Sin eliminatoria", "Top 6 · 2 byes": "6 mejores · 2 pasan directo", "Top 4": "4 mejores", "Top 8": "8 mejores", "Best plays worst": "Mejor contra peor", "Your own format ›": "Tu propio formato ›", "Byes": "Pasan directo", "Show who is out": "Mostrar quién está fuera", "⚙️ League settings": "⚙️ Ajustes de la liga", "From your schedule": "De tu calendario", "Water breaks?": "¿Pausas de agua?", "1 tap = OK · 2 = problem": "1 toque = OK · 2 = problema", "Minutes": "Minutos", "0 = no water break": "0 = sin pausa de agua", "Subs (0 = no limit)": "Cambios (0 = sin límite)", "Captains sign": "Firman los capitanes", "Copy report at the end": "Copiar reporte al final", "Big GOAL buttons": "Botones grandes de GOL", "Player names": "Nombres de jugadores", "Left-handed": "Zurdo", "Oldest first in log": "Registro: primero lo más viejo", "✏️ Edit the ref screen": "✏️ Editar pantalla", "Vibrate": "Vibrar", "Saves your data online, on every device.": "Guarda tus datos en línea, en todos tus aparatos.", "Include my leagues": "Incluir mis ligas", "Paste it in a note or email.": "Pégalo en una nota o correo.", "👤 Account": "👤 Cuenta", "📺 Fans": "📺 Público", "Remove all photos": "Quitar todas las fotos", "Limit: about 5,000 KB. Copy a backup before you delete.": "Límite: unos 5,000 KB. Haz una copia antes de borrar.", "⭐ My setup": "⭐ Mi formato", "+ All": "+ Todo", "ⓘ Notes": "ⓘ Notas", "Make all the matches": "Hacer todos los partidos", "Open in Chrome": "Abre en Chrome", "Google does not allow sign-in inside this app.": "Google no deja entrar dentro de esta app.", "Open Chrome": "Abrir Chrome", "One more tap": "Un toque más", "Open Google": "Abrir Google", "Could not sign in": "No se pudo entrar", "Send me this:": "Mándame esto:", "No internet": "Sin internet", "Signed in ✓": "Listo ✓", "Fans' view": "Vista del público", "☀️ Light": "☀️ Claro", "🌙 Dark": "🌙 Oscuro", "Penalties = scored / taken": "Penales = metidos / tirados"});
+Object.assign(ES, {"📱 QR codes": "📱 Códigos QR", "QR codes": "Códigos QR", "Score": "Marcador", "Sign-up": "Registro", "Score by QR": "Marcar con QR", "Team sign-up": "Registro de equipos", "Ask me before a new helper scores": "Pregúntame antes de que alguien nuevo marque", "New QR · old one stops": "QR nuevo · el viejo se apaga", "Turn off": "Apagar", "Someone": "Alguien", "wants to score": "quiere marcar", "See": "Ver", "👕 New team:": "👕 Equipo nuevo:", "Add team": "Agregar equipo", "No players": "Sin jugadores", "✋ Take over": "✋ Tomar el partido", "📸 Picture": "📸 Imagen", "Picture": "Imagen", "Your name": "Tu nombre", "Pick a game · ▶ Ref": "Elige un partido · ▶ Arbitrar", "☁️ Sent ✓": "☁️ Enviado ✓", "☁️ Sending…": "☁️ Enviando…", "☁️ Waiting for signal": "☁️ Esperando señal", "⚠ This QR is off. Ask for the new one.": "⚠ Este QR está apagado. Pide el nuevo.", "This QR is off": "Este QR está apagado", "This link is off": "Este enlace está apagado", "No internet · try again": "Sin internet · intenta otra vez", "Color": "Color", "Coach": "Entrenador", "🔒 Only the organizer sees the phone.": "🔒 Solo el organizador ve el teléfono.", "Send": "Enviar", "Sent. The organizer will add you.": "Enviado. El organizador te agrega.", "Another team": "Otro equipo", "Type the team name": "Escribe el nombre del equipo", "Loading…": "Cargando…", "New QR ✓ The old one stopped": "QR nuevo ✓ El viejo se apagó", "Score by QR is off": "Marcar con QR está apagado", "Sign-up is off": "El registro está apagado", "Make a league first": "Primero crea una liga", "Table picture": "Imagen de la tabla"});
+Object.assign(ES, {"Save online": "Guardar en línea", "Now it is only on this phone": "Ahora solo está en este teléfono", "Sign in": "Entrar", "Two copies found": "Hay dos copias", "Two copies": "Dos copias", "Choose": "Elegir", "Online": "En línea", "This phone": "Este teléfono", "Join · this phone wins": "Unir · gana este teléfono", "Join · online wins": "Unir · gana en línea", "Only online": "Solo en línea", "Motion": "Movimiento", "Off": "No", "Soft": "Suave", "Full": "Completo", "📱 Other phone": "📱 Otro teléfono", "Now on your other phone": "Ahora está en tu otro teléfono", "Finish your game first": "Primero termina tu partido", "☁️ Saving online…": "☁️ Guardando en línea…", "Joined ✓": "Unido ✓", "“Wins” = when both have the same match.": "“Gana” = cuando los dos tienen el mismo partido."});
 Object.assign(ES, {'📅 Games':'📅 Partidos','🏅 Points':'🏅 Puntos','⚖️ Same points':'⚖️ Mismos puntos','📊 Table columns':'📊 Columnas','⏱ Game length':'⏱ Duración','🗂 League':'🗂 Liga','FIFA order':'Orden FIFA','Use FIFA order':'Usar orden FIFA','Standard':'Estándar','Use standard':'Usar estándar','Times':'Horas','Fields':'Canchas','Teams play each other':'Los equipos juegan','Once':'Una vez','Twice':'Dos veces','Draws go to penalties':'Empate va a penales','Pens win':'Gana penales','Pens loss':'Pierde penales','Counts as':'Cuenta como','Half':'Tiempo','Water at':'Agua al','Water':'Agua','🆕 Next season':'🆕 Próxima temporada','📦 End season':'📦 Terminar temporada','↩ Restore season':'↩ Restaurar temporada','🗑 Delete league':'🗑 Borrar liga','Saves by itself ✓':'Se guarda solo ✓','⇄ Change':'⇄ Cambiar','+ Match':'+ Partido','✏️ Scores':'✏️ Marcadores','📢 Announce':'📢 Anunciar','🧠 Schedule':'🧠 Calendario','Send report':'Enviar reporte','Copy':'Copiar','📺 Fans live':'📺 En vivo','Turn on':'Activar','Knockout ›':'Eliminatorias ›','👕 Rosters':'👕 Plantillas','🎨 Show':'🎨 Mostrar','Per game':'Por partido','Against':'En contra','Difference':'Diferencia','Form':'Racha','Next':'Próximo','⚽ Scorers':'⚽ Goleadores','No coach':'Sin entrenador','+ Coach':'+ Entrenador','+ Player':'+ Jugador','Paste list':'Pegar lista','Phone':'Teléfono','🔒 Only you see the phone.':'🔒 Solo tú ves el teléfono.','⋯ Edit':'⋯ Editar','Next game':'Próximo partido','Top scorers':'Goleadores','⚽ Top scorers':'⚽ Goleadores','Full table ›':'Tabla completa ›','All players ›':'Todos los jugadores ›',"⛔ Can't play today":'⛔ No pueden jugar hoy','🎨 Customize':'🎨 Personalizar','Customize':'Personalizar','☑ Pick':'☑ Elegir','Done':'Listo','Compare':'Comparar','Suspended':'Suspendidos','Old games':'Partidos anteriores','Records':'Registros','Quick scores':'Marcadores rápidos','Paste schedule':'Pegar calendario','Tournament':'Torneo','New game':'Nuevo partido','Move':'Mover','Tomorrow':'Mañana','🗑 Delete':'🗑 Borrar','🗑 Remove':'🗑 Quitar','⇄ Swap sides':'⇄ Cambiar lados','▶ Ref this game':'▶ Arbitrar este partido','▶ Ref':'▶ Arbitrar','UNDO':'DESHACER','Tell fans':'Avisar','Head-to-head':'Entre ellos','Position':'Puesto','Wins':'Ganados','Clean sheets':'Vallas invictas','← Back':'← Atrás','+ Add':'+ Añadir','👕 Rosters':'👕 Todas las plantillas','🎨 Show':'🎨 Qué mostrar','✏️ Edit':'✏️ Editar','Type the score':'Escribir marcador'});
 function barEditHTML(){ const b = barItems(), open = lsGet('rml.open') || 'last';
   return `<h3>Arrange the bar</h3>
@@ -5640,19 +5913,20 @@ Object.assign(ACT, {
 /* ================= Boot ================= */
 
 saveWarn();
-mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); applyUI(); setTimeout(()=>{ try{ liveIdle(true); }catch(e){} }, 4000);
+{ const g = !GUEST && liveGame(); if(g && !g.dev) g.dev = DEV; }
+if(GUEST){ ensureReasons(); ensureFines(); applyUI(); } else { mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); applyUI(); if(S.fresh===1){ S.fresh = syHash(); saveLocal(); } } setTimeout(()=>{ try{ liveIdle(true); }catch(e){} }, 4000);
 if(/^#cfg=/.test(location.hash)){ const code = location.hash.slice(5); history.replaceState(null, '', location.pathname + location.search); setTimeout(()=>cfgOffer(code), 600); }
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
 navInit();
 setTimeout(()=>{ if(!inApp()) fbInit(); }, 1500);   // ready before you tap, so the Google window opens at once
 const staleLive = (()=>{ try{ const g = liveGame(); if(!g || !g.clock) return false; const c = g.clock, last = c.pauseAt || c.start || 0; return last && Date.now()-last > 6*3600e3; }catch(e){ return false; } })();
 try{
-if(FANC){ go('home'); fanStart(); } else if(liveGame() && !staleLive) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go(startTab());
+if(FANC){ go('home'); fanStart(); } else if(HELPC) helpStart(); else if(JOINC) joinStart(); else if(liveGame() && !staleLive) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go(startTab());
 if(staleLive) setTimeout(()=>toast('Old unfinished game · More → All games'), 900);
 }catch(e){ bootFail(e); }
 /* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
 function autoOpenCheck(){
-  if(liveGame() || !START_V.includes(view)) return;
+  if(GUEST || liveGame() || !START_V.includes(view)) return;   // only the ref's own phone jumps to the next game
   let seen = []; try{ seen = JSON.parse(sessionStorage.getItem('refAutoOpened')||'[]'); }catch(e){}
   const now = Date.now(), today = todayStr();
   const f = (S.schedule||[]).filter(x=>x.date===today && !x.gameId && x.time && !seen.includes(x.id)).sort((a,b)=>a.time.localeCompare(b.time))
