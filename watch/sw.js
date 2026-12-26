@@ -1,6 +1,6 @@
 // Fans' page works with weak signal: the page itself opens from this phone's copy, and refreshes in the background.
 // Scores still need a connection (they come from the live relay), but the last ones seen stay on the page.
-const CACHE = 'refwatch-57';
+const CACHE = 'refwatch-58';
 const ASSETS = ['./', './index.html'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache:'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('refwatch-') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

@@ -1013,6 +1013,8 @@ function renderTab(full, cur, pill, now){ const t = T(), L = fanLg();
 
 let lastKey = '';
 let logMode = 'time';   // live game log: minute by minute (time) or by team
+/* match over: a button to the fans page to give stars to the refs */
+function rateA(g, live){ const m = /^([a-z0-9]{8,40})\.([A-Za-z0-9_-]{1,40})$/.exec(g.rk||''); return live || g.ff || !m ? '' : `<a class="share" style="display:block;text-align:center;text-decoration:none;font-size:20px;padding:16px" href="../v1/#fan=${m[1]}&g=${m[2]}">${({es:'⭐ Califica al árbitro', ht:'⭐ Bay abit la nòt'})[lang] || '⭐ Rate the ref'}</a>`; }
 function render(full){
   const now = Date.now() - skew; const t = T();
   const pill = conn==='live' ? (state && state.g && state.g.st==='live' ? `<span class="pill live">${t.live}</span>` : `<span class="pill">${t.conn}</span>`) : conn==='offline' ? `<span class="pill">${t.off}</span>` : `<span class="pill">${t.connecting}</span>`;
@@ -1055,6 +1057,7 @@ function render(full){
       ${g.ff ? `<div class="banner">${t.noshow(esc(tm(g.ff==='A'?'B':'A')), esc(tm(g.ff)))}</div>` : ''}
       ${msgHTML()}
       <div class="clock">${live ? `<span class="big" id="big"></span><span class="per" id="per"></span><span class="sub" id="sub"></span>` : `<span class="per" style="font-size:26px">${g.ff ? t.final : t.ft}</span><span class="sub">${t.ended} · ${esc(new Date(g.ko).toLocaleDateString(LOC(), {weekday:'short', month:'numeric', day:'numeric'}))}</span>`}</div>
+      ${rateA(g, live)}
       ${nx}
       ${SHOW('log') ? `<div class="card"><h2>${t.log}</h2>${g.ev.length ? `<div class="seg"><button class="${logMode!=='team'?'on':''}" onclick="logMode='time';render(true)">⏱ ${W2().minByMin}</button><button class="${logMode==='team'?'on':''}" onclick="logMode='team';render(true)">${W2().byTeam}</button></div>` : ''}${evs || `<span class="mute">${t.nothing}.</span>`}${g.en > g.ev.length ? `<span class="mute" style="font-size:12px">${t.latest(g.ev.length, g.en)}</span>` : ''}</div>` : ''}
       ${live && typeof liveTableHTML==='function' ? liveTableHTML(fanLg() && fanLg().tb ? fanLg() : (lastLg && lastLg.tb ? lastLg : {})) : ''}
@@ -1345,7 +1348,7 @@ function annHTML(L){ const an = (L && L.an) || []; if(!an.length) return ''; con
 function homeHTML(L){ const t = T(), w = W2(), g = state && state.g, out = [annHTML(L)];
   if(g && (g.st==='live' || g.st==='final' || g.st==='f')){ const [a,b] = score(g), lv = g.st==='live';
     out.push(`<button class="hlive ${lv?'on':''}" onclick="goTab('live')"><span class="hlt">${lv ? `<span class="pill live">${t.live}</span>` : w.finalT}</span>
-      <span class="hls"><span class="hlt2"><i class="sw" style="background:${esc(g.A[1])}"></i>${esc(g.A[0])}</span><b>${a}–${b}</b><span class="hlt2" style="justify-content:flex-end">${esc(g.B[0])}<i class="sw" style="background:${esc(g.B[1])}"></i></span></span><span class="hlw">${w.watchLive}</span></button>`); }
+      <span class="hls"><span class="hlt2"><i class="sw" style="background:${esc(g.A[1])}"></i>${esc(g.A[0])}</span><b>${a}–${b}</b><span class="hlt2" style="justify-content:flex-end">${esc(g.B[0])}<i class="sw" style="background:${esc(g.B[1])}"></i></span></span><span class="hlw">${w.watchLive}</span></button>${rateA(g, lv)}`); }
   if(!L || !L.tb) { if(!g) out.push(`<p class="mute">${t.noLeague}</p>`); return out.join(''); }
   const mine = L.tb.find(r=>isFav(r[0]));
   if(mine){ const nm = mine[0], i = L.tb.indexOf(mine), res = teamRes(L, nm), today = todayK(), oc = x => x.f>x.a || x.w===true ? 0 : x.f<x.a || x.w===false ? 2 : 1;
