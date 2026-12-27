@@ -1555,7 +1555,7 @@ function renderHome(){
   $('#v-home').innerHTML = `${lgHead(L, 'Today · ' + mdy(new Date(), {weekday:'short', month:'short', day:'numeric'}))}<div class="warnbox" data-syncwarn hidden></div>${cloudCard()}
     ${live}${vtHome()}${mineCard()}${rtWarn(L)}${favCard(L)}${ckCard(L)}${secs.map(k=>(k==='after' || k==='check' ? momSec(k, L, today) : secHTML(k, L, today, items)) + (k==='games' ? spCard(L) : '')).join('')}
     ${GUEST ? '' : modeSw()}<button class="btn sm" data-act="custom">🎨 Customize</button>
-    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v74</span></p>`;
+    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v74.1</span></p>`;
   renderSync();
 }
 
@@ -4730,7 +4730,7 @@ function renderScorers(){ const L = lgById(curLgId()); $('#v-scorers').innerHTML
 /* ---------- More ---------- */
 function renderMore(){ if(isS()) return renderSimpleMore(); if(HELPF) setTimeout(()=>{ const v = $('#v-more'); if(v && !v.querySelector('[data-act=hpSimple]')) v.insertAdjacentHTML('beforeend', '<button class="btn" data-act="hpSimple">✍️ Back to the simple page</button>'); }, 0); const on = arrGet('more');
   $('#v-more').innerHTML = `${findBtn()}<h1>More</h1>${MORE_G.map(g=>{ const ks = on.filter(k=>TILES[k][4]===g); return ks.length ? `<section class="card"><h2>${g}</h2><div class="tiles" style="grid-template-columns:repeat(${Math.min(3, Math.max(2, ks.length))},minmax(0,1fr))">${ks.map(tileHTML).join('')}</div></section>` : ''; }).join('')}
-    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v74</span></p>`; }
+    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v74.1</span></p>`; }
 /* ================= Customize: one list editor for every page ================= */
 const ARR = {today:['Today page', ()=>SECS, SEC_DEF], tiles:['Quick buttons', ()=>TILES, TILE_DEF], more:['More page', ()=>TILES, MORE_DEF], tinfo:['Team rows', ()=>TINFO, TINFO_DEF]};
 const arrGet = k => { if(k==='more' && ui().a_more && ui().mv70!==4){ ui().a_more = [...ui().a_more, ...MORE_NEW.filter(x=>!ui().a_more.includes(x))]; ui().mv70 = 4; } const all = ARR[k][1](), v = (ui()['a_'+k] || ARR[k][2]).filter(x=>all[x]); return k==='more' && !v.includes('custom') ? [...v, 'custom'] : v; };
@@ -6436,30 +6436,7 @@ saveWarn();
 if(AWAY){ ensureReasons(); ensureFines(); applyUI(); } else { mergePresets(); ensureReasons(); ensureFines(); ensureLeagues(); lgSetup(); applyUI(); if(S.fresh===1){ S.fresh = syHash(); saveLocal(); } } setTimeout(()=>{ try{ liveIdle(true); }catch(e){} }, 4000);
 if(/^#cfg=/.test(location.hash)){ const code = location.hash.slice(5); history.replaceState(null, '', location.pathname + location.search); setTimeout(()=>cfgOffer(code), 600); }
 let startGo = null; try{ startGo = new URLSearchParams(location.search).get('go'); }catch(e){}
-navInit();
-setTimeout(()=>{ if(!inApp()) fbInit(); }, 1500);   // ready before you tap, so the Google window opens at once
-const staleLive = (()=>{ try{ const g = liveGame(); if(!g || !g.clock) return false; const c = g.clock, last = c.pauseAt || c.start || 0; return last && Date.now()-last > 6*3600e3; }catch(e){ return false; } })();
-try{
-if(FANC){ go('home'); fanStart(); } else if(HELPC) helpStart(); else if(JOINC) joinStart(); else if(liveGame() && !staleLive) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go(startTab());
-if(staleLive) setTimeout(()=>toast('Old unfinished game · More → All games'), 900);
-}catch(e){ bootFail(e); }
-/* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
-function autoOpenCheck(){
-  if(AWAY || liveGame() || !START_V.includes(view)) return;   // only the ref's own phone jumps to the next game
-  let seen = []; try{ seen = JSON.parse(sessionStorage.getItem('refAutoOpened')||'[]'); }catch(e){}
-  const now = Date.now(), today = todayStr();
-  const f = (S.schedule||[]).filter(x=>x.date===today && !x.gameId && x.time && !seen.includes(x.id)).sort((a,b)=>a.time.localeCompare(b.time))
-    .find(x=>{ const [h,m] = x.time.split(':').map(Number); const d = dateObj(today); d.setHours(h,m,0,0); return now >= d.getTime()-15*60000 && now <= d.getTime()+20*60000; });
-  if(!f) return;
-  seen.push(f.id); try{ sessionStorage.setItem('refAutoOpened', JSON.stringify(seen)); }catch(e){}
-  draft = null; newDraft(); fillFromFixture(f); go('setup'); toast('Next game filled in from your schedule');
-}
-autoOpenCheck();
-presWatch();
-setTimeout(()=>liveIdle(false), 2500);
-setInterval(()=>{ if(view==='home' && liveCfg() && liveCfg().on){ const el = document.querySelector('#v-home .card .sync'); if(el) renderHome(); } }, 30000);
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ autoOpenCheck(); liveIdle(false); } });
-
+/* Must stay above the first go(...) below: the app can open straight on Standings > Advanced */
 /* ===== Fans' Advanced stats inside the ref app (same code as the fans' page, run on this league) ===== */
 (function(){
   let cur = null, curL = null;
@@ -6592,6 +6569,30 @@ function fanAdvExtra(sec){ const L = lgNow(); if(!L) return ''; const w = W2(), 
 
   window.fanAdvExtraV1 = (L, sec) => { try{ curL = L; cur = liveLeagueOf(L); if(!cur || !cur.tb) return ''; return fanAdvExtra(sec); }catch(e){ console.log('adv extra', e); return ''; } };
 })();
+
+navInit();
+setTimeout(()=>{ if(!inApp()) fbInit(); }, 1500);   // ready before you tap, so the Google window opens at once
+const staleLive = (()=>{ try{ const g = liveGame(); if(!g || !g.clock) return false; const c = g.clock, last = c.pauseAt || c.start || 0; return last && Date.now()-last > 6*3600e3; }catch(e){ return false; } })();
+try{
+if(FANC){ go('home'); fanStart(); } else if(HELPC) helpStart(); else if(JOINC) joinStart(); else if(liveGame() && !staleLive) go('live'); else if(startGo==='setup'){ draft = null; go('setup'); } else if(startGo==='standings') go('standings'); else go(startTab());
+if(staleLive) setTimeout(()=>toast('Old unfinished game · More → All games'), 900);
+}catch(e){ bootFail(e); }
+/* Opening the app 15 min before a scheduled game (up to 20 min after its time): go straight to its setup, filled in. Once per game. */
+function autoOpenCheck(){
+  if(AWAY || liveGame() || !START_V.includes(view)) return;   // only the ref's own phone jumps to the next game
+  let seen = []; try{ seen = JSON.parse(sessionStorage.getItem('refAutoOpened')||'[]'); }catch(e){}
+  const now = Date.now(), today = todayStr();
+  const f = (S.schedule||[]).filter(x=>x.date===today && !x.gameId && x.time && !seen.includes(x.id)).sort((a,b)=>a.time.localeCompare(b.time))
+    .find(x=>{ const [h,m] = x.time.split(':').map(Number); const d = dateObj(today); d.setHours(h,m,0,0); return now >= d.getTime()-15*60000 && now <= d.getTime()+20*60000; });
+  if(!f) return;
+  seen.push(f.id); try{ sessionStorage.setItem('refAutoOpened', JSON.stringify(seen)); }catch(e){}
+  draft = null; newDraft(); fillFromFixture(f); go('setup'); toast('Next game filled in from your schedule');
+}
+autoOpenCheck();
+presWatch();
+setTimeout(()=>liveIdle(false), 2500);
+setInterval(()=>{ if(view==='home' && liveCfg() && liveCfg().on){ const el = document.querySelector('#v-home .card .sync'); if(el) renderHome(); } }, 30000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ autoOpenCheck(); liveIdle(false); } });
 
 initCloud();
 setInterval(()=>{ if(fb.st==='ready' && fbOwner() && (view==='live' || view==='home') && document.visibilityState==='visible') coachSync(); }, 60000);   // coach changes reach you within a minute
