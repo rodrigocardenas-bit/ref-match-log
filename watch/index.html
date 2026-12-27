@@ -239,6 +239,8 @@ const stBase = c => (ST_MAP[c]||[c])[0], stOf = c => (ST_MAP[c]||[])[1] || '';
 (()=>{ const G = (c, a, b) => `linear-gradient(90deg,transparent ${a}%,${c} ${a}%,${c} ${b}%,transparent ${b}%)`, by = {}; for(const [e, [, c]] of Object.entries(ST_MAP)) (by[c] = by[c] || []).push(e);
   document.head.insertAdjacentHTML('beforeend', `<style id="stripes">[style*="--cb:"]{--sti:none}${Object.entries(by).map(([c, es])=>
     `${es.map(e=>`[style*="background:${e}"]`).join(',')}{background-image:${G(c, 35, 65)}!important}${es.map(e=>`[style*="--cb:${e}"]`).join(',')}{--sti:${G(c, 42, 58)}}`).join('')}.team,.logcol h3,.crest,.goalpop>div{background-image:var(--sti,none)!important}</style>`); })();
+/* 2 people with the same number: 7b is shown as %7 */
+function nl(n){ var m = String(n==null ? '' : n).match(/^(\d+)([bcd])$/); return m ? {b:'%', c:'*', d:'+'}[m[2]] + m[1] : '#' + (n==null ? '' : n); }
 function textOn(hex){ const c = String(hex||'#666666').replace('#',''); const r=parseInt(c.slice(0,2),16), g=parseInt(c.slice(2,4),16), b=parseInt(c.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)/255 > 0.6 ? '#111111' : '#ffffff'; }
 const unb64u = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 
@@ -257,7 +259,7 @@ function watchPresence(){
   }catch(e){}
 }
 
-const plr = e => (e[2] ? '#' + e[2] : '') + (e[6] ? ' ' + e[6] : '');
+const plr = e => (e[2] ? nl(e[2]) : '') + (e[6] ? ' ' + e[6] : '');
 /* Goal alert: a big pop-up, a short chime and a buzz. Each viewer can turn it off; the choice stays on their phone. */
 let alertsOn = true; try{ alertsOn = localStorage.getItem('rmlw.alert') !== 'off'; }catch(e){}
 let actx = null;
@@ -606,7 +608,7 @@ function cRender(note){ const t = cT(), app = $('#app'), inv = cst.inv, d = cst.
   if(cst.tab==='games'){ const gs = (inv.games||[]).slice().reverse(), nums = d.players.map(p=>String(p.n)).filter(Boolean);
     body = `<p class="mute" style="font-size:13px">${t.gIntro}</p>${gs.length ? gs.map(g=>{ const st = d.stats[g.id] || {a:{}, s:{}}; const ns = [...new Set([...nums, ...(g.nums||[])])].sort((a,b)=>(parseInt(a)||999)-(parseInt(b)||999));
       return `<details class="card"><summary><b>${esc(new Date(g.d+'T12:00').toLocaleDateString(LOC(), {month:'short', day:'numeric'}))} · vs ${esc(g.opp)} · ${esc(g.sc)}</b></summary>
-        <div class="cgh"><span></span><span>${t.assists}</span><span>${t.saves}</span></div>${ns.map(n=>{ const p = d.players.find(x=>String(x.n)===n) || {}; return `<div class="cgh"><span>#${esc(n)} ${esc(p.nick || p.name || '')}</span>
+        <div class="cgh"><span></span><span>${t.assists}</span><span>${t.saves}</span></div>${ns.map(n=>{ const p = d.players.find(x=>String(x.n)===n) || {}; return `<div class="cgh"><span>${esc(nl(n))} ${esc(p.nick || p.name || '')}</span>
         <input inputmode="numeric" maxlength="2" value="${(st.a||{})[n]||''}" oninput="cStat('${esc(g.id)}','a','${esc(n)}',this.value)"><input inputmode="numeric" maxlength="3" value="${(st.s||{})[n]||''}" oninput="cStat('${esc(g.id)}','s','${esc(n)}',this.value)"></div>`; }).join('')}</details>`; }).join('') : `<p class="mute">${t.noGames}</p>`}`; }
   app.innerHTML = `${head}${tabs}${body}<div class="csave"><span class="mute" style="font-size:12px;flex:1">${esc(cst.msg || (t.you+' '+(cst.user.email||'')))}</span><button class="cbtn pri" onclick="cSave()" ${cst.busy?'disabled':''}>${cst.busy ? t.saving : t.save}</button></div>
     <p class="center"><button class="cbtn sm" onclick="cst.fb.auth.signOut()">${t.out}</button></p>`; }
@@ -620,7 +622,7 @@ function cShrink(file, px){ return new Promise((ok, no)=>{ const img = new Image
 async function cPhoto(i, inp){ const f = inp.files && inp.files[0]; if(!f) return; try{ cst.doc.players[i].photo = await cShrink(f, 160); cst.dirty = true; cRender(); }catch(e){} }
 async function cLogo(inp){ const f = inp.files && inp.files[0]; if(!f) return; try{ cst.doc.logo = await cShrink(f, 160); cst.dirty = true; cRender(); }catch(e){} }
 async function cSave(){ const t = cT(), d = cst.doc; if(cst.inv && Date.now() > (cst.inv.until || ((cst.inv.at||0) + 28*864e5))){ cRender(t.expired || t.gone); return; } const ns = d.players.map(p=>String(p.n||'').trim()).filter(Boolean);
-  if(new Set(ns).size !== ns.length){ cst.msg = t.dupe; cRender(); return; }
+  { const seen = {}; for(const p of d.players){ const b = String(p.n||'').trim(); if(!b) continue; if(!seen[b]){ seen[b] = 1; continue; } const k = ['b','c','d'].map(x=>b.replace(/\D/g,'')+x).find(x=>!seen[x] && !d.players.some(q=>q!==p && String(q.n)===x)); if(!k){ cst.msg = t.dupe; cRender(); return; } p.n = k; seen[k] = 1; } ns.length = 0; ns.push(...d.players.map(p=>String(p.n||'').trim()).filter(Boolean)); }
   cst.busy = true; cRender();
   const out = {by:cst.user.uid, at:Date.now(), players:d.players.filter(p=>String(p.n||'').trim()).map(p=>{ const o = {n:String(p.n).trim(), name:p.name||'', nick:p.nick||'', pos:p.pos||'', cap:p.cap?1:0}; if(p.photo) o.photo = p.photo; if(p.hasPhoto) o.hasPhoto = 1; return o; }),
     removed:d.removed.filter(x=>!ns.includes(x)), info:{coach:(d.info.coach||'').slice(0,40)}, stats:d.stats};
@@ -633,7 +635,7 @@ function textOnF(hex){ const h = String(hex||'').replace('#',''); if(h.length<6)
 const SHOW = k => !(state && state.sh && state.sh[k] === 0);
 function leagueHTML(g, part){
   const L = g.lg; if(!L) return ''; const t = T();
-  if(part==='extra'){ const ts = !SHOW('top') ? '' : (L.ts||[]).map(x=>`<div class="tsr" style="cursor:pointer" onclick="lastLg=fanLg()||lastLg;fanPlayer(${esc(JSON.stringify(x[0]))}, ${esc(JSON.stringify(String(x[2])))})"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} #${esc(x[2])}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
+  if(part==='extra'){ const ts = !SHOW('top') ? '' : (L.ts||[]).map(x=>`<div class="tsr" style="cursor:pointer" onclick="lastLg=fanLg()||lastLg;fanPlayer(${esc(JSON.stringify(x[0]))}, ${esc(JSON.stringify(String(x[2])))})"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} ${esc(nl(x[2]))}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
     const ru0 = typeof L.r === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.r) ? L.r : '';
     return ts || ru0 ? `<div class="card">${ts ? `<h2>${t.top}</h2>${ts}` : ''}${ru0 ? `<a class="copa" href="${esc(ru0)}" target="_blank" rel="noopener noreferrer">${t.rules}</a>` : ''}</div>` : ''; }
   if(!SHOW('table')) return '';
@@ -641,7 +643,7 @@ function leagueHTML(g, part){
   lastLg = L;
   const rows = !SHOW('table') ? '' : (L.tb||[]).map((r,i)=>{ const gd = r[6]-r[7]; const lv = /^[WDL]$/.test(r[9]||'') ? r[9] : '', z = /^(bye|pi|out)$/.test(r[11]||'') ? r[11] : '';
     return `<tr class="${isFav(r[0])?'fav':''} ${lv?'lv'+lv:''} z${z}" onclick="teamGames(${i})" style="cursor:pointer"><td>${i+1}</td><td class="tn"><span class="sw" style="background:${esc(r[1])}"></span>${esc(r[0])}${lv?` <b class="lvs">${esc(r[10]||'')}</b>`:''}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${gd>0?'+':''}${gd}</td><td class="pts">${r[8]}</td></tr>`; }).join('');
-  const ts = '' && (L.ts||[]).map(x=>`<div class="tsr"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} #${esc(x[2])}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
+  const ts = '' && (L.ts||[]).map(x=>`<div class="tsr"><span class="sw" style="background:${esc(x[1])}"></span><span style="flex:1;min-width:0">${esc(x[0])} ${esc(nl(x[2]))}${x[3]?' '+esc(x[3]):''}</span><b>${x[4]}</b></div>`).join('');
   const ru = typeof L.r === 'string' && /^https:\/\/[^\s"<>]+$/i.test(L.r) ? L.r : '';
   if(!rows) return '';
   return `<div class="card"><h2>${t.table} · ${esc(L.n||'')}</h2>
@@ -674,7 +676,7 @@ function clearFavs(){ favs.clear(); try{ localStorage.removeItem('rmlw.fav'); }c
 function followNote(){ if(!favs.size) return ''; const t = T(); const names = [...favs].map(k=>{ const all = state ? [...(state.g ? [state.g.A[0], state.g.B[0]] : []), ...((state.g ? state.g.dy : state.day && state.day.dy)||[]).flatMap(r=>[r[1], r[2]])] : []; return all.find(n=>fk(n)===k) || k; });
   return `<div class="follow"><span>${esc(t.followNote(names.join(', ')))}</span><button class="bell" onclick="clearFavs()">${t.unfollow}</button></div>`; }
 function cantHTML(cp){ if(!cp || !cp.length) return ''; const t = T();
-  return `<div class="card cantc"><h2>${t.cant}</h2>${cp.map(x=>`<div>${esc(x[0])} <b>#${esc(x[1])}${x[2]?' '+esc(x[2]):''}</b> <span class="mute">· ${t.left(x[3])}</span></div>`).join('')}</div>`; }
+  return `<div class="card cantc"><h2>${t.cant}</h2>${cp.map(x=>`<div>${esc(x[0])} <b>${esc(nl(x[1]))}${x[2]?' '+esc(x[2]):''}</b> <span class="mute">· ${t.left(x[3])}</span></div>`).join('')}</div>`; }
 /* Today's games, with who scored when a final score is tapped */
 let openRows = new Set();
 function dayHTML(D, d){
@@ -684,7 +686,7 @@ function dayHTML(D, d){
     if(!r[8] || !r[8].length) return line;
     const key = r[0] + r[1] + r[2];
     const det = r[8].map(e=>{ const team = e[1]==='A' ? r[1] : r[2]; const ic = e[0]==='g' ? '⚽' : e[0]==='y' ? '🟨' : '🟥';
-      return `<div class="sumr"><span class="mute">${esc(e[4])}</span> ${ic} ${e[5] ? t.OG + ' · ' : ''}${e[2] ? '#'+esc(e[2]) : ''}${e[3] ? ' '+esc(e[3]) : ''} <span class="mute">· ${esc(team)}</span></div>`; }).join('');
+      return `<div class="sumr"><span class="mute">${esc(e[4])}</span> ${ic} ${e[5] ? t.OG + ' · ' : ''}${e[2] ? esc(nl(e[2])) : ''}${e[3] ? ' '+esc(e[3]) : ''} <span class="mute">· ${esc(team)}</span></div>`; }).join('');
     return `<details class="dayd" data-k="${esc(key)}" ${openRows.has(key)?'open':''} ontoggle="this.open ? openRows.add(this.dataset.k) : openRows.delete(this.dataset.k)"><summary>${line}</summary><div class="sum">${det}</div></details>`; };
   const anySum = D.some(r=>r[8] && r[8].length);
   return `<div class="card"><h2>${t.today}</h2><div id="countdown" class="cd"></div>${D.map(row).join('')}${anySum ? `<span class="mute" style="font-size:12px">${t.tapRow}</span>` : ''}${D.some(r=>r[3]!=null) ? `<button class="bell" onclick="shareDay()">${t.shareDay}</button>` : ''}</div>`;
@@ -1172,7 +1174,7 @@ function tpRender(){ const L = lgNow(); if(!L || !tp) return; const t = T(), w =
   const gameRow = x => { const h = nk(x.A)===nk(nm), opp = h ? (x.B || labTx(x.lb)) : (x.A || labTx(x.la)), my = x.a==null ? null : h ? [x.a,x.b] : [x.b,x.a];
     const o = my && x.st==='f' ? (x.w ? (x.w.toLowerCase()===(h?'a':'b') ? 'W' : 'L') : my[0]>my[1] ? 'W' : my[0]<my[1] ? 'L' : 'D') : '';
     return `<div class="tsr tgr"><span style="flex:1;min-width:0">${x.d ? esc(new Date(x.d+'T12:00').toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'})) : t.dayTbd}${x.t?' · '+esc(fmt12(x.t)):''}${x.po ? ` <span class="tg po">${esc(rnTx(x.rn))}</span>` : ''}<br><b>${h?w.vs:w.at} <span class="tlink">${esc(opp)}</span></b>${x.f?' <span class="mute">'+esc(x.f)+'</span>':''}</span>${my?`<span class="fm ${o}">${o}</span> <b>${my[0]}–${my[1]}</b>`:''}${x.st==='l'?` <span class="fm L">LIVE</span>`:''}</div>`; };
-  const pl = (L.pl && L.pl[nm]) || [], lead = (k, lab) => { const p = pl.filter(p=>+p[k]>0).sort((a,b)=>b[k]-a[k])[0]; return p ? `<div class="tsr"><span class="mute" style="width:118px">${lab}</span><span style="flex:1;min-width:0;cursor:pointer" onclick="fanPlayer(${esc(JSON.stringify(nm))}, ${esc(JSON.stringify(String(p[0])))})">#${esc(p[0])} ${esc(p[1])}</span><b>${p[k]}</b></div>` : ''; };
+  const pl = (L.pl && L.pl[nm]) || [], lead = (k, lab) => { const p = pl.filter(p=>+p[k]>0).sort((a,b)=>b[k]-a[k])[0]; return p ? `<div class="tsr"><span class="mute" style="width:118px">${lab}</span><span style="flex:1;min-width:0;cursor:pointer" onclick="fanPlayer(${esc(JSON.stringify(nm))}, ${esc(JSON.stringify(String(p[0])))})">${esc(nl(p[0]))} ${esc(p[1])}</span><b>${p[k]}</b></div>` : ''; };
   const cards = pl.map(p=>[p, (+p[7]||0)+(+p[8]||0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])[0];
   const tm = L.tm && L.tm.t && L.tm.t[nm], labs = minLabels(L.tm && L.tm.h);
   let body = '';
@@ -1181,7 +1183,7 @@ function tpRender(){ const L = lgNow(); if(!L || !tp) return; const t = T(), w =
       ${nx ? `<div class="card"><h2>${w.next}</h2>${gameRow(nx)}</div>` : ''}
       ${lastR ? `<div class="card"><h2>${w.last}</h2>${gameRow(items.filter(x=>x.a!=null && x.st==='f').pop())}</div>` : ''}
       ${teamOddsHTML(L, nm)}
-      ${pl.length || big ? `<div class="card">${lead(4, w.topSc)}${lead(10, w.topAs)}${cards ? `<div class="tsr"><span class="mute" style="width:118px">${w.mostC}</span><span style="flex:1;min-width:0">#${esc(cards[0][0])} ${esc(cards[0][1])}</span><b>${cards[1]}</b></div>` : ''}${big ? `<div class="tsr"><span class="mute" style="width:118px">${w.biggest}</span><span style="flex:1;min-width:0">${w.vs} <span class="tlink">${esc(big.opp)}</span></span><b>${big.f}–${big.a}</b></div>` : ''}</div>` : ''}
+      ${pl.length || big ? `<div class="card">${lead(4, w.topSc)}${lead(10, w.topAs)}${cards ? `<div class="tsr"><span class="mute" style="width:118px">${w.mostC}</span><span style="flex:1;min-width:0">${esc(nl(cards[0][0]))} ${esc(cards[0][1])}</span><b>${cards[1]}</b></div>` : ''}${big ? `<div class="tsr"><span class="mute" style="width:118px">${w.biggest}</span><span style="flex:1;min-width:0">${w.vs} <span class="tlink">${esc(big.opp)}</span></span><b>${big.f}–${big.a}</b></div>` : ''}</div>` : ''}
       ${tm ? `<div class="card"><h2>${w.when}</h2>${minBars(tm.slice(0,6), labs, 'var(--goal)')}<button class="bell" onclick="tpTab('st')">${w.stats} ›</button></div>` : ''}`;
   else if(tp.tab==='gm') body = `<div class="card">${items.length ? items.map(gameRow).join('') : `<p class="mute">${w.none}</p>`}</div>`;
   else if(tp.tab==='pl') body = `<div class="card">${fanPlList(L, nm) || `<p class="mute">${w.none}</p>`}</div>`;
@@ -1253,7 +1255,7 @@ function fanAdvExtra(sec){ const L = lgNow(); if(!L) return ''; const w = W2(), 
   if(all.length){ const [k] = K[advLd] || K.g, val = o => advLd==='c' ? (+o.r[7]||0) + 2*(+o.r[8]||0) : +o.r[k]||0;
     const top = all.filter(o=>val(o)>0).sort((a,b)=>val(b)-val(a) || String(a.r[1]).localeCompare(String(b.r[1]))).slice(0, 8);
     out.push(sec('adv-leaders', `<section class="card"><h2>${w.leaders}</h2><div class="seg">${Object.entries(K).filter(([q,[k]])=>q==='g' || q==='c' || all.some(o=>+o.r[k]>0)).map(([q,[,l]])=>`<button class="${advLd===q?'on':''}" onclick="advLdSet('${q}')">${l}</button>`).join('')}</div>
-      ${top.map((o,n)=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${esc(JSON.stringify(o.tm))}, ${esc(JSON.stringify(String(o.r[0])))})"><span class="rk">${n+1}</span><span class="sw" style="background:${esc(tcol(L, o.tm))}"></span><span style="flex:1;min-width:0"><b>${esc(o.r[1] || '#'+o.r[0])}</b><br><span class="mute" style="font-size:12px">${esc(o.tm)} · #${esc(o.r[0])}</span></span><b class="ldv">${advLd==='c' ? `${o.r[7]||0} ${w.yc}${o.r[8] ? ' · '+o.r[8]+' '+w.rc : ''}` : val(o)}</b></div>`).join('') || '<p class="mute" style="margin:0">–</p>'}</section>`)); }
+      ${top.map((o,n)=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${esc(JSON.stringify(o.tm))}, ${esc(JSON.stringify(String(o.r[0])))})"><span class="rk">${n+1}</span><span class="sw" style="background:${esc(tcol(L, o.tm))}"></span><span style="flex:1;min-width:0"><b>${esc(o.r[1] || '#'+o.r[0])}</b><br><span class="mute" style="font-size:12px">${esc(o.tm)} · ${esc(nl(o.r[0]))}</span></span><b class="ldv">${advLd==='c' ? `${o.r[7]||0} ${w.yc}${o.r[8] ? ' · '+o.r[8]+' '+w.rc : ''}` : val(o)}</b></div>`).join('') || '<p class="mute" style="margin:0">–</p>'}</section>`)); }
   const rows = tb.map(r=>{ const rs = teamRes(L, r[0]), fp = (L.fp||{})[r[0]] || [0,0,0]; return {n:r[0], c:r[1], gf:+r[6]||0, ga:+r[7]||0, cs:rs.filter(x=>x.a===0).length, fts:rs.filter(x=>x.f===0).length, yc:fp[0], rc:fp[1], p:+r[2]||0}; });
   const cols = [['gf', w.sGF, -1], ['ga', w.sGA, 1], ['cs', w.sCS, -1], ['yc', w.yc, -1], ['rc', w.rc, -1]], cd = cols.find(c=>c[0]===advSort) || cols[0];
   rows.sort((a,b)=>cd[2]*(a[cd[0]]-b[cd[0]]) || a.n.localeCompare(b.n));
@@ -1510,7 +1512,7 @@ function storySlides(L){ const w = W2(), d = lastMD(L); if(!d) return []; const 
   const prevD = new Date(new Date(d+'T12:00').getTime() - 864e5).toISOString().slice(0,10), b4 = tableAt(L, prevD), af = tableAt(L, d);
   const mv = af.map((n,i)=>({n, i, was:b4.indexOf(n)})).filter(o=>o.was>=0 && o.was!==o.i).sort((a,b)=>Math.abs(b.was-b.i)-Math.abs(a.was-a.i)).slice(0,4);
   out.push({bg:'#0f172a', h:`<small>${w.stMovers}</small>${mv.length ? mv.map(o=>`<div class="stmv"><span class="${o.was>o.i?'up':'dn'}">${o.was>o.i?'▲':'▼'}${Math.abs(o.was-o.i)}</span><b>${esc(o.n)}</b><span>${o.i+1}.</span></div>`).join('') : `<div>${w.stNoMove}</div>`}<div class="sttop">🥇 ${esc(af[0]||'')}</div>`});
-  const tw = totwPick(L, d); if(tw && tw.potw) out.push({bg:tcol(L, tw.potw.tm), h:`<small>⭐ ${w.potw}</small><div class="stbig" style="font-size:40px">${esc(tw.potw.p[1]||'#'+tw.potw.p[0])}</div><div class="stteam">${esc(tw.potw.tm)} · #${esc(tw.potw.p[0])}</div><div class="stbig">${tw.potw.gl} ⚽</div>`});
+  const tw = totwPick(L, d); if(tw && tw.potw) out.push({bg:tcol(L, tw.potw.tm), h:`<small>⭐ ${w.potw}</small><div class="stbig" style="font-size:40px">${esc(tw.potw.p[1]||'#'+tw.potw.p[0])}</div><div class="stteam">${esc(tw.potw.tm)} · ${esc(nl(tw.potw.p[0]))}</div><div class="stbig">${tw.potw.gl} ⚽</div>`});
   return out; }
 const t_games = n => (T().games ? T().games(n).replace(/^\d+\s*/,'') : 'games');
 function storyOpen(){ const L = lgNow(); if(!L) return; stS = storySlides(L); stI = 0; if(!stS.length) return; try{ localStorage.setItem('rmlw.story', (L.id||L.n)+'|'+lastMD(L)); }catch(e){} storyDraw(); }
