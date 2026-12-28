@@ -340,7 +340,7 @@ async function accept(raw, fresh, recent, restore){
     const txt = await new Response(new Blob([unb64u(m.d)]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     const p = JSON.parse(txt);
     if(state && p.t <= state.t) return;
-    if(restore && p.g && p.g.st === 'live' && Date.now() - p.t > 3*3600e3) return;   // an old live game: wait for news instead
+    if(restore && p.g && p.g.st === 'live' && Date.now() - p.t > 3*3600e3){ if(!p.g.lg) return; p.day = {d:p.g.d, dy:(p.g.dy||[]).filter(r=>r[5]!=='l'), lg:p.g.lg, cp:[]}; p.g = null; }   // an old live game: show the league, wait for news about the game
     if(!restore) try{ localStorage.setItem('rmlw.last.' + topic, raw); }catch(e){}
     if(fresh) skew = Date.now() - p.t;   // match the referee's phone clock (good to about a second)
     const prev = recent ? state : null;   // only pop up for news that just happened, not for the history replayed when the page opens
@@ -354,6 +354,10 @@ async function accept(raw, fresh, recent, restore){
     render(true);
   }catch(e){}
 }
+/* The last signed update kept online: used when the relay has nothing (it forgets after 12 hours) */
+const CLOUD = 'https://firestore.googleapis.com/v1/projects/ref-match-log-9f130/databases/(default)/documents/pub/';
+async function cloudGet(id){ try{ const r = await fetch(CLOUD + encodeURIComponent(id) + '?key=AIzaSyDr_5gasO6rcDXkDh1mTfI2I4yqqE3s0eg'); if(!r.ok) return ''; const j = await r.json(); return (((j.fields||{}).m)||{}).stringValue || ''; }catch(e){ return ''; } }
+async function cloudLast(){ const m = await cloudGet(topic); if(m) await accept(m, false, false, true); }
 function connect(){
   // since=all: the relay replays what it kept (12 h), then keeps the line open for new updates
   const es = new EventSource(RELAY + topic + '/sse?since=all');
@@ -754,7 +758,8 @@ function tabBar(){ const t = T(), cur = curTab(), lv = state && state.g && state
 /* The league shown: the one this fan picked, else the referee's current one */
 const lgPickKey = () => 'rmlw.lg.' + topic;
 const baseLg = () => state && (state.g ? state.g.lg : state.day && state.day.lg) || null;
-function fanLg(){ const b = baseLg(), k = lsg(lgPickKey()); if(!k || (b && b.id===k)) return b; const c = lgCache[k]; if(!c){ fetchLg(k); return {loading:1}; } return c.lg || c; }
+function lgFull(b){ if(!b || !b.cut || !b.id) return b; const c = lgCache[b.id]; if(!c || (!c.busy && Date.now() - (c.at||0) > 120000)) fetchLg(b.id); return c && c.lg ? {...c.lg, ...b, pl:c.lg.pl || b.pl, fx:b.fx && c.lg.fx && b.fx.length < c.lg.fx.length ? c.lg.fx : b.fx || c.lg.fx} : b; }
+function fanLg(){ const b = baseLg(), k = lsg(lgPickKey()); if(!k || (b && b.id===k)) return lgFull(b); const c = lgCache[k]; if(!c){ fetchLg(k); return {loading:1}; } return c.lg || c; }
 async function openSigned(raw){ try{ const m = JSON.parse(raw); if(!m.d || !m.s) return null;
   if(!await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, pubKey, unb64u(m.s), new TextEncoder().encode(m.d))) return null;
   return JSON.parse(await new Response(new Blob([unb64u(m.d)]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); }catch(e){ return null; } }
@@ -762,8 +767,9 @@ async function fetchLg(k, again){ if(lgCache[k] && lgCache[k].busy) return; cons
   let got = null;
   try{ const r = await fetch(RELAY + topic + '-' + k + '/json?poll=1&since=all'); const lines = (await r.text()).trim().split('\n');
     for(let i=lines.length-1;i>=0 && !got;i--){ try{ const j = JSON.parse(lines[i]); if(j.event==='message' && j.message){ const p = await openSigned(j.message); if(p && p.lg){ got = {lg:p.lg, t:p.t}; lss('rmlw.lgd.'+topic+'.'+k, j.message); } } }catch(e){} } }catch(e){}
+  if(!got || got.lg.cut){ const p = await openSigned(await cloudGet(topic+'-'+k)); if(p && p.lg && (!got || p.t >= got.t - 90000)) got = {lg:p.lg, t:p.t}; }
   if(!got){ const sv = lsg('rmlw.lgd.'+topic+'.'+k), p = sv && await openSigned(sv); got = p && p.lg ? {lg:p.lg, t:p.t, old:1} : (prev && prev.lg ? prev : {none:1}); }
-  lgCache[k] = got; render(true); }
+  got.at = Date.now(); delete got.busy; lgCache[k] = got; render(true); }
 setInterval(()=>{ const k = lsg(lgPickKey()), b = baseLg(); if(k && !(b && b.id===k) && document.visibilityState==='visible') fetchLg(k); }, 120000);
 function pickLg(){ const t = T(), ls = (state && state.ls) || [], b = baseLg(), cur = lsg(lgPickKey()) || (b && b.id) || '';
   const x = document.createElement('div'); x.className = 'lgsheet';
@@ -879,7 +885,7 @@ function advHTML(D, x){
     h2h:'Head-to-head', h2hNote:'Row team’s score first.', fair:'Fair play', yc:'YC', rc:'RC', pts:'Pts', fairNote:'FIFA scale: yellow −1, red from a second yellow −3, straight red −4, yellow and straight red −5. Closest to 0 ranks first.',
     pos:'Position by week', start:'Start', wi:'What if', wiNote:'Pick results for the games left to see the table change. A win counts as 1–0, a draw as 1–1.', reset:'Reset', team:'Team', semis:'Semifinals', tbd:'TBD', round:n=>`Round ${n}`, wiKo:'Tap a team to send it to the next round. Games already played are locked.', wiNext:'Pick every winner in this round to see the next one.', resNote:(n, d)=>`Based on ${n} result${n===1?'':'s'}${d ? ' since '+d : ''}.`}, x||{});
   const T = D.T; if(!T.length) return '';
-  const hid = x.hidden || [], ADVK = ['adv-season','adv-next','adv-wi','adv-form','adv-pos','adv-h2h','adv-chances','adv-strength','adv-fair','adv-leaders','adv-teamst','adv-time','adv-records','adv-form3','adv-avg','adv-mdgoals','adv-grid','adv-power','adv-trends','adv-streaks','adv-cpg'];
+  const hid = x.hidden || [], ADVK = ['adv-season','adv-next','adv-wi','adv-form','adv-pos','adv-h2h','adv-chances','adv-strength','adv-fair','adv-leaders','adv-teamst','adv-time','adv-records','adv-form3','adv-mdgoals','adv-grid','adv-power','adv-trends'];
   const sec = (k, html) => !html || hid.includes(k) ? '' : html.replace('<h2>', '<h2 class="sech"><span>').replace('</h2>', `</span>${x.hideBtn ? x.hideBtn(k) : ''}</h2>`);
   const nh = hid.filter(k=>ADVK.includes(k)).length;
   const R = advCalc(D), bar = (p, c) => `<span class="advb"><i style="width:${Math.round(p*100)}%;background:${c||'var(--goal)'}"></i></span>`;
@@ -1108,7 +1114,8 @@ function render(full){
   document.documentElement.lang = lang;
   try{ const sv = localStorage.getItem('rmlw.last.' + topic); if(sv) await accept(sv, false, false, true); }catch(e){}
   if(!langSet) toggleLang();
-  render(); connect(); watchPresence(); beat();
+  render(); connect(); cloudLast(); watchPresence(); beat();
+  setInterval(()=>{ if(document.visibilityState==='visible') cloudLast(); }, 120000);
   setInterval(beat, 90000);
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') beat(); });
   setInterval(() => render(false), 250);
@@ -1128,8 +1135,8 @@ const XW = {
     goNext:'↩ Next match day', bracket:'Bracket', list:'All knockout games', champ:'Champion', third:'3rd place', tbd:'TBD',
     leaders:'Player leaders', lG:'Goals', lA:'Assists', lS:'Saves', lC:'Cards', teamSt:'Team stats', tapSort:'Tap a column to sort.', time:'Goals by minute', timeNote:(p)=>`${p}% of all goals come in the 2nd half.`,
     records:'Records', rBig:'Biggest win', rHigh:'Most goals in a game', rWin:'Longest winning run', rUnb:'Longest unbeaten run', rHat:'Hat-tricks', rCs:'Most clean sheets', wins:n=>`${n} wins`, gamesN:n=>`${n} games`,
-    sGF:'GF', sGA:'GA', sCS:'CS', sNote:'GF goals for · GA goals against · CS clean sheets.', yc:'YC', rc:'RC', power:'Power rating', atk:'Attack', def:'Defense', powerNote:a=>`1.0× = league average (${a} goals per game). Attack: goals scored vs average. Defense: how few they allow vs average. Rating: both together, 50 = average.`,
-    trends:'Game trends', trWin:'Win', trO3:'3+ goals', trBts:'Both score', trCs:'Clean sheet', trNote:'Share of each team’s games. 3+ goals = 3 or more goals in the game. Tap a column to sort.',
+    sGF:'GF', sGA:'GA', sCS:'CS', sNote:'GF goals for · GA goals against · CS clean sheets · YC yellow · RC red.', yc:'YC', rc:'RC', power:'Power rating', atk:'Attack', def:'Defense', pwQ:'What is it?', pwA:'How strong a team is, from its goals. 50 is an average team. 99 is the highest.', pwH:'How is it calculated?', pwAt:'goals scored per game ÷ league average', pwDf:'league average ÷ goals allowed per game', pwR:'Rating', pwE:'Example', pwG:a=>`League average: ${a} goals per team, per game. Counts games between current teams, knockout too. Bigger number = better.`, still:'still going',
+    trends:'Game trends', trGF:'Scored', trGA:'Allowed', trCs:'Clean sheet', trCl:'Close game', trNote:'Scored and allowed: goals per game. Close game: tie or 1-goal game. Games against teams that left are not counted. Tap a column to sort.',
     streaks:'Streaks right now', stSc:'Scoring in a row', stUn:'Unbeaten in a row', stCs:'Clean sheets in a row', stWl:'Without a win', cpgT:'Cards per game', cpgAll:'All', cpgNote:'Fewest cards first. YC yellow · RC red, per game.',
     form3:'Form table · last 3 games', form3Note:'Points from each team’s last 3 games.', avgT:'Averages per game', avgNote:'Pts = points per game · GF scored · GA conceded, per game.', mdGoals:'Goals per match day', mdNote:a=>`${a} goals per match day on average.`, grid:'Results grid', gridNote:'Read across: the team on the left’s score first. Green win · gray draw · red loss.', tapTeam:'Tap any team to see its page.', vs:'vs', at:'@'},
   es:{ov:'Resumen', games:'Partidos', players:'Jugadores', stats:'Estadísticas', back:'‹ Atrás', rank:'Puesto', pts:'Pts', rec:'G-E-P', gf:'A favor', ga:'Recibidos', gd:'Dif', cs:'Vallas invictas', fts:'Sin anotar', ppg:'Pts/partido',
@@ -1139,8 +1146,8 @@ const XW = {
     goNext:'↩ Próxima jornada', bracket:'Cuadro', list:'Todos los partidos', champ:'Campeón', third:'3er lugar', tbd:'Por definir',
     leaders:'Líderes', lG:'Goles', lA:'Asistencias', lS:'Atajadas', lC:'Tarjetas', teamSt:'Estadísticas por equipo', tapSort:'Toca una columna para ordenar.', time:'Goles por minuto', timeNote:(p)=>`El ${p}% de los goles llega en el 2.º tiempo.`,
     records:'Récords', rBig:'Mayor victoria', rHigh:'Más goles en un partido', rWin:'Racha más larga de victorias', rUnb:'Más partidos sin perder', rHat:'Tripletes', rCs:'Más vallas invictas', wins:n=>`${n} victorias`, gamesN:n=>`${n} partidos`,
-    sGF:'GF', sGA:'GC', sCS:'VI', sNote:'GF a favor · GC en contra · VI vallas invictas.', yc:'TA', rc:'TR', power:'Índice de poder', atk:'Ataque', def:'Defensa', powerNote:a=>`1.0× = promedio de la liga (${a} goles por partido). Ataque: goles anotados vs promedio. Defensa: cuántos pocos recibe vs promedio. Índice: ambos juntos, 50 = promedio.`,
-    trends:'Tendencias', trWin:'Gana', trO3:'3+ goles', trBts:'Ambos anotan', trCs:'Valla invicta', trNote:'Porcentaje de los partidos de cada equipo. Toca una columna para ordenar.',
+    sGF:'GF', sGA:'GC', sCS:'VI', sNote:'GF a favor · GC en contra · VI vallas invictas · TA amarilla · TR roja.', yc:'TA', rc:'TR', power:'Índice de poder', atk:'Ataque', def:'Defensa', pwQ:'¿Qué es?', pwA:'Qué tan fuerte es un equipo, según sus goles. 50 es un equipo promedio. 99 es el máximo.', pwH:'¿Cómo se calcula?', pwAt:'goles anotados por partido ÷ promedio de la liga', pwDf:'promedio de la liga ÷ goles recibidos por partido', pwR:'Índice', pwE:'Ejemplo', pwG:a=>`Promedio de la liga: ${a} goles por equipo, por partido. Cuenta los partidos entre equipos actuales, también la eliminatoria. Más alto = mejor.`, still:'sigue',
+    trends:'Tendencias', trGF:'Anota', trGA:'Recibe', trCs:'Valla invicta', trCl:'Partido cerrado', trNote:'Anota y recibe: goles por partido. Partido cerrado: empate o diferencia de 1 gol. No cuentan los partidos contra equipos que se fueron. Toca una columna para ordenar.',
     streaks:'Rachas actuales', stSc:'Anotando seguido', stUn:'Invicto seguido', stCs:'Vallas invictas seguidas', stWl:'Sin ganar', cpgT:'Tarjetas por partido', cpgAll:'Todas', cpgNote:'Menos tarjetas primero. TA amarilla · TR roja, por partido.',
     form3:'Tabla de racha · últimos 3 partidos', form3Note:'Puntos de los últimos 3 partidos de cada equipo.', avgT:'Promedios por partido', avgNote:'Pts = puntos por partido · GF anotados · GC recibidos, por partido.', mdGoals:'Goles por jornada', mdNote:a=>`${a} goles por jornada en promedio.`, grid:'Cuadro de resultados', gridNote:'Lee de izquierda a derecha: primero el marcador del equipo de la izquierda. Verde gana · gris empate · rojo pierde.', tapTeam:'Toca cualquier equipo para ver su página.', vs:'vs', at:'@'}};
 const W2 = () => Object.assign({}, XW.en, XW[lang] || {});
@@ -1244,19 +1251,25 @@ function mxStep(d){ const L = fanLg(); if(!L || !L.n) return; const items = fanI
   const i = keys.indexOf(mxWeek) + d; if(i>=0 && i<keys.length){ mxWeek = keys[i]; render(true); } }
 
 /* ===== More in Advanced: player leaders, team stats, goals by time, records ===== */
-let advLd = 'g', advSort = 'gf', advTr = 'win';
+let advLd = 'g', advSort = 'gf', advTr = 'gf';
 function advTrSet(k){ advTr = k; render(true); }
 function advLdSet(k){ advLd = k; render(true); }
 function advSortSet(k){ advSort = k; render(true); }
+/* The example uses a real team, and only one whose rounded numbers give the rating shown */
+function pwHow(pr, av, w){ const f = v => v.toFixed(2), n = v => +v.toFixed(2);
+  const ex = pr.find(o=>o.rt<99 && o.ga>=.25 && n(n(o.gf)/n(av))===n(o.at) && n(n(av)/n(o.ga))===n(o.df) && Math.round(50*Math.sqrt(n(o.at)*n(o.df)))===o.rt);
+  return `<div class="pwx"><b>${w.pwQ}</b><p>${w.pwA}</p><b>${w.pwH}</b><p>${w.atk} = ${w.pwAt}<br>${w.def} = ${w.pwDf}<br>${w.pwR} = 50 × √(${w.atk} × ${w.def})</p>
+    ${ex ? `<b>${w.pwE} · ${esc(ex.n)}</b><p>${w.atk}: ${f(ex.gf)} ÷ ${f(av)} = ${f(ex.at)}<br>${w.def}: ${f(av)} ÷ ${f(ex.ga)} = ${f(ex.df)}<br>${w.pwR}: 50 × √(${f(ex.at)} × ${f(ex.df)}) = <b>${ex.rt}</b></p>` : ''}<p class="pws">${w.pwG(f(av))}</p></div>`; }
 function fanAdvExtra(sec){ const L = lgNow(); if(!L) return ''; const w = W2(), out = [];
   const tb = (L.tb||[]).filter(r=>!/\(left\)/i.test(r[0])), pl = L.pl || {};
+  const inTb = new Set(tb.map(r=>nk(r[0]))), realRes = nm => teamRes(L, nm).filter(x=>inTb.has(nk(x.opp)));   // games between teams still in the league
   const all = Object.entries(pl).flatMap(([tm, rs])=>rs.map(r=>({tm, r})));
   const K = {g:[4, w.lG], a:[10, w.lA], s:[11, w.lS], c:[7, w.lC]};
   if(all.length){ const [k] = K[advLd] || K.g, val = o => advLd==='c' ? (+o.r[7]||0) + 2*(+o.r[8]||0) : +o.r[k]||0;
     const top = all.filter(o=>val(o)>0).sort((a,b)=>val(b)-val(a) || String(a.r[1]).localeCompare(String(b.r[1]))).slice(0, 8);
     out.push(sec('adv-leaders', `<section class="card"><h2>${w.leaders}</h2><div class="seg">${Object.entries(K).filter(([q,[k]])=>q==='g' || q==='c' || all.some(o=>+o.r[k]>0)).map(([q,[,l]])=>`<button class="${advLd===q?'on':''}" onclick="advLdSet('${q}')">${l}</button>`).join('')}</div>
       ${top.map((o,n)=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${esc(JSON.stringify(o.tm))}, ${esc(JSON.stringify(String(o.r[0])))})"><span class="rk">${n+1}</span><span class="sw" style="background:${esc(tcol(L, o.tm))}"></span><span style="flex:1;min-width:0"><b>${esc(o.r[1] || ''+o.r[0])}</b><br><span class="mute" style="font-size:12px">${esc(o.tm)} · ${esc(nl(o.r[0]))}</span></span><b class="ldv">${advLd==='c' ? `${o.r[7]||0} ${w.yc}${o.r[8] ? ' · '+o.r[8]+' '+w.rc : ''}` : val(o)}</b></div>`).join('') || '<p class="mute" style="margin:0">–</p>'}</section>`)); }
-  const rows = tb.map(r=>{ const rs = teamRes(L, r[0]), fp = (L.fp||{})[r[0]] || [0,0,0]; return {n:r[0], c:r[1], gf:+r[6]||0, ga:+r[7]||0, cs:rs.filter(x=>x.a===0).length, fts:rs.filter(x=>x.f===0).length, yc:fp[0], rc:fp[1], p:+r[2]||0}; });
+  const rows = tb.map(r=>{ const rs = teamRes(L, r[0]), fp = (L.fp||{})[r[0]] || [0,0,0]; return {n:r[0], c:r[1], gf:+r[6]||0, ga:+r[7]||0, cs:realRes(r[0]).filter(x=>x.a===0).length, yc:fp[0], rc:fp[1], p:+r[2]||0}; });
   const cols = [['gf', w.sGF, -1], ['ga', w.sGA, 1], ['cs', w.sCS, -1], ['yc', w.yc, -1], ['rc', w.rc, -1]], cd = cols.find(c=>c[0]===advSort) || cols[0];
   rows.sort((a,b)=>cd[2]*(a[cd[0]]-b[cd[0]]) || a.n.localeCompare(b.n));
   out.push(sec('adv-teamst', `<section class="card"><h2>${w.teamSt}</h2><div class="advt"><div class="advh advts"><span></span>${cols.map(([k,l])=>`<button class="${advSort===k?'on':''}" onclick="advSortSet('${k}')">${l}${advSort===k?' ▾':''}</button>`).join('')}</div>
@@ -1266,44 +1279,34 @@ function fanAdvExtra(sec){ const L = lgNow(); if(!L) return ''; const w = W2(), 
     if(s) out.push(sec('adv-time', `<section class="card"><h2>${w.time}</h2>${minBars(sum, labs, 'var(--goal)')}<p class="mute" style="margin:0;font-size:12px">${w.timeNote(Math.round(sum.slice(3).reduce((a,b)=>a+b,0)/s*100))} ${w.minNote}</p></section>`)); }
   const games = fanItems(L).filter(x=>x.a!=null && x.st==='f'), sw = nm => `<i class="sw" style="background:${esc(tcol(L, nm))}"></i>`;
   if(games.length){ const big = games.slice().sort((x,y)=>Math.abs(y.a-y.b)-Math.abs(x.a-x.b) || (y.a+y.b)-(x.a+x.b))[0], high = games.slice().sort((x,y)=>(y.a+y.b)-(x.a+x.b))[0];
-    const runs = tb.map(r=>{ const rs = teamRes(L, r[0]); let bw = 0, bu = 0, cw = 0, cu = 0; rs.forEach(x=>{ const won = x.f>x.a || x.w===true, lost = x.f<x.a || x.w===false; cw = won ? cw+1 : 0; cu = lost ? 0 : cu+1; bw = Math.max(bw, cw); bu = Math.max(bu, cu); }); return {n:r[0], bw, bu, cs:rs.filter(x=>x.a===0).length}; });
+    const runs = tb.map(r=>{ const rs = teamRes(L, r[0]); let bw = 0, bu = 0, cw = 0, cu = 0; rs.forEach(x=>{ const won = x.f>x.a || x.w===true, lost = x.f<x.a || x.w===false; cw = won ? cw+1 : 0; cu = lost ? 0 : cu+1; bw = Math.max(bw, cw); bu = Math.max(bu, cu); }); return {n:r[0], bw, bu, cw, cu, cs:realRes(r[0]).filter(x=>x.a===0).length}; });
     const best = k => runs.slice().sort((a,b)=>b[k]-a[k])[0], hat = all.reduce((s,o)=>s + (o.r[9]||[]).filter(g=>+g[2]>=3).length, 0);
     const gm = x => `${sw(x.A)}<span class="tlink">${esc(x.A)}</span> ${x.a}–${x.b} <span class="tlink">${esc(x.B)}</span>${sw(x.B)}`, rec = (l, v, s) => `<div class="recr"><span class="mute">${l}</span><span class="recv">${v}</span>${s ? `<span class="mute" style="font-size:12px">${s}</span>` : ''}</div>`;
     const bW = best('bw'), bU = best('bu'), bC = best('cs');
+    /* Right now: runs still going that are not already a record above */
+    const now = tb.map(r=>{ const rs = teamRes(L, r[0]).slice().reverse(), run = f => { let n = 0; for(const x of rs){ if(f(x)) n++; else break; } return n; };
+      return {n:r[0], sc:run(x=>x.f>0), cl:run(x=>x.a===0), un:run(x=>!(x.f<x.a || x.w===false)), wl:run(x=>!(x.f>x.a || x.w===true))}; });
+    const nowR = [['sc', w.stSc], ['un', w.stUn], ['cl', w.stCs], ['wl', w.stWl]].filter(([k])=>!(k==='un' && bU && bU.cu===bU.bu)).map(([k,l])=>{ const o = now.slice().sort((a,b)=>b[k]-a[k])[0]; return o && o[k]>=2 ? rec(l, `${sw(o.n)}<span class="tlink">${esc(o.n)}</span>`, w.gamesN(o[k])) : ''; }).join('');
     out.push(sec('adv-records', `<section class="card"><h2>${w.records}</h2>
       ${rec(w.rBig, gm(big), big.d ? esc(dShort(big.d)) : '')}${rec(w.rHigh, gm(high), (high.a+high.b)+' · '+(high.d ? esc(dShort(high.d)) : ''))}
-      ${bW && bW.bw ? rec(w.rWin, `${sw(bW.n)}<span class="tlink">${esc(bW.n)}</span>`, w.wins(bW.bw)) : ''}${bU && bU.bu ? rec(w.rUnb, `${sw(bU.n)}<span class="tlink">${esc(bU.n)}</span>`, w.gamesN(bU.bu)) : ''}
-      ${bC && bC.cs ? rec(w.rCs, `${sw(bC.n)}<span class="tlink">${esc(bC.n)}</span>`, String(bC.cs)) : ''}${all.length ? rec(w.rHat, String(hat), '') : ''}</section>`)); }
+      ${bW && bW.bw ? rec(w.rWin, `${sw(bW.n)}<span class="tlink">${esc(bW.n)}</span>`, w.wins(bW.bw) + (bW.cw===bW.bw ? ' · '+w.still : '')) : ''}${bU && bU.bu ? rec(w.rUnb, `${sw(bU.n)}<span class="tlink">${esc(bU.n)}</span>`, w.gamesN(bU.bu) + (bU.cu===bU.bu ? ' · '+w.still : '')) : ''}
+      ${bC && bC.cs ? rec(w.rCs, `${sw(bC.n)}<span class="tlink">${esc(bC.n)}</span>`, String(bC.cs)) : ''}${hat ? rec(w.rHat, String(hat), '') : ''}${nowR ? `<h3 class="rech">${w.streaks}</h3>${nowR}` : ''}</section>`)); }
   /* Form table: points from each team's last 3 games */
   const form = tb.map(r=>{ const rs = teamRes(L, r[0]).slice(-3); return {n:r[0], c:r[1], g:rs.length, p:rs.reduce((a,x)=>a + (x.f>x.a || x.w===true ? 3 : x.f<x.a || x.w===false ? 0 : 1), 0), gd:rs.reduce((a,x)=>a+x.f-x.a,0), rs}; }).filter(o=>o.g).sort((a,b)=>b.p-a.p || b.gd-a.gd);
   if(form.length) out.push(sec('adv-form3', `<section class="card"><h2>${w.form3}</h2>${form.map((o,k)=>`<div class="tsr hrow"><span class="rk">${k+1}</span><i class="sw" style="background:${esc(o.c||'#666')}"></i><span class="tlink" style="flex:1;text-decoration:none">${esc(o.n)}</span><span class="fms" style="gap:3px">${o.rs.map(x=>{ const q = x.f>x.a || x.w===true ? 0 : x.f<x.a || x.w===false ? 2 : 1; return `<i class="fmc f${q}">${(T().adv && T().adv.wdl ? T().adv.wdl : ['W','D','L'])[q]}</i>`; }).join('')}</span><b style="width:34px;text-align:right">${o.p}</b></div>`).join('')}<p class="mute" style="margin:0;font-size:12px">${w.form3Note}</p></section>`));
-  /* Averages per game */
-  const avg = tb.filter(r=>+r[2]>0).map(r=>({n:r[0], c:r[1], ppg:r[8]/r[2], gf:r[6]/r[2], ga:r[7]/r[2]})).sort((a,b)=>b.ppg-a.ppg || b.gf-a.gf);
-  if(avg.length) out.push(sec('adv-avg', `<section class="card"><h2>${w.avgT}</h2><div class="advt"><div class="advh advavg"><span></span><span>${w.pts}</span><span>${w.sGF}</span><span>${w.sGA}</span></div>
-    ${avg.map(o=>`<div class="advr advavg"><span class="advn"><i class="sw" style="background:${esc(o.c||'#666')}"></i>${esc(o.n)}</span><b>${o.ppg.toFixed(2)}</b><span>${o.gf.toFixed(1)}</span><span>${o.ga.toFixed(1)}</span></div>`).join('')}</div><p class="mute" style="margin:0;font-size:12px">${w.avgNote}</p></section>`));
-  /* Power rating (team strength, made useful): attack and defense compared with the league average */
-  const pg = tb.filter(r=>+r[2]>0), lgGF = pg.reduce((a,r)=>a+(+r[6]),0) / Math.max(1, pg.reduce((a,r)=>a+(+r[2]),0));
-  if(pg.length >= 2 && lgGF > 0){ const pr = pg.map(r=>{ const at = (r[6]/r[2]) / lgGF, df = lgGF / Math.max(0.25, r[7]/r[2]); return {n:r[0], c:r[1], at, df, rt:Math.min(99, Math.round(50 * Math.sqrt(at*df)))}; }).sort((a,b)=>b.rt-a.rt);
+  /* Power rating and Game trends use the same games: finished games between teams still in the league (a team that left gives 3-0s nobody played). */
+  const pg = tb.map(r=>{ const rs = realRes(r[0]), n = rs.length, sm = k => rs.reduce((a,x)=>a+x[k],0); return {n:r[0], c:r[1], g:n, gf:n ? sm('f')/n : 0, ga:n ? sm('a')/n : 0, tf:sm('f'), cs:n ? rs.filter(x=>x.a===0).length/n : 0, cl:n ? rs.filter(x=>Math.abs(x.f-x.a)<=1).length/n : 0}; }).filter(o=>o.g);
+  const lgGF = pg.reduce((a,o)=>a+o.tf,0) / Math.max(1, pg.reduce((a,o)=>a+o.g,0));
+  if(pg.length >= 2 && lgGF > 0){ const pr = pg.map(o=>{ const at = o.gf / lgGF, df = lgGF / Math.max(0.25, o.ga); return {n:o.n, c:o.c, gf:o.gf, ga:o.ga, at, df, rt:Math.min(99, Math.round(50 * Math.sqrt(at*df)))}; }).sort((a,b)=>b.rt-a.rt);
     const bar = (v, col) => `<span class="prb"><i style="width:${Math.min(100, Math.round(v/2*100))}%;background:${col}"></i></span>`;
     out.push(sec('adv-power', `<section class="card"><h2>${w.power}</h2>${pr.map((o,k)=>`<div class="prr"><span class="rk">${k+1}</span><span class="advn" style="flex:1;min-width:0"><i class="sw" style="background:${esc(o.c||'#666')}"></i>${esc(o.n)}</span>
       <span class="prc"><small>${w.atk}</small>${bar(o.at,'var(--goal)')}<b>${o.at.toFixed(1)}×</b></span><span class="prc"><small>${w.def}</small>${bar(o.df,'#38bdf8')}<b>${o.df.toFixed(1)}×</b></span><b class="prt">${o.rt}</b></div>`).join('')}
-      <p class="mute" style="margin:0;font-size:12px">${w.powerNote(lgGF.toFixed(1))}</p></section>`)); }
-  /* Game trends: how each team's games usually go */
-  const tr = tb.map(r=>{ const rs = teamRes(L, r[0]), n = rs.length || 1; return {n:r[0], c:r[1], g:rs.length, win:rs.filter(x=>x.f>x.a || x.w===true).length/n, o3:rs.filter(x=>x.f+x.a>=3).length/n, bts:rs.filter(x=>x.f>0 && x.a>0).length/n, cs:rs.filter(x=>x.a===0).length/n}; }).filter(o=>o.g);
-  if(tr.length){ const TK = [['win', w.trWin], ['o3', w.trO3], ['bts', w.trBts], ['cs', w.trCs]], k0 = TK.find(k=>k[0]===advTr) || TK[0]; tr.sort((a,b)=>b[k0[0]]-a[k0[0]] || a.n.localeCompare(b.n));
-    out.push(sec('adv-trends', `<section class="card"><h2>${w.trends}</h2><div class="advt"><div class="advh advtr"><span></span>${TK.map(([k,l])=>`<button class="${advTr===k?'on':''}" onclick="advTrSet('${k}')">${l}${advTr===k?' ▾':''}</button>`).join('')}</div>
-      ${tr.map(o=>`<div class="advr advtr"><span class="advn"><i class="sw" style="background:${esc(o.c||'#666')}"></i>${esc(o.n)}</span>${TK.map(([k])=>`<span class="${advTr===k?'srt':''}">${Math.round(o[k]*100)}%</span>`).join('')}</div>`).join('')}</div>
+      ${pwHow(pr, lgGF, w)}</section>`)); }
+  /* Game trends: per game, tap a column to sort */
+  if(pg.length){ const TK = [['gf', w.trGF], ['ga', w.trGA], ['cs', w.trCs], ['cl', w.trCl]], k0 = (TK.find(k=>k[0]===advTr) || TK[0])[0], tr = pg.slice().sort((a,b)=>(k0==='ga' ? a.ga-b.ga : b[k0]-a[k0]) || a.n.localeCompare(b.n));
+    out.push(sec('adv-trends', `<section class="card"><h2>${w.trends}</h2><div class="advt"><div class="advh advtr"><span></span>${TK.map(([k,l])=>`<button class="${k0===k?'on':''}" onclick="advTrSet('${k}')">${l}${k0===k?' ▾':''}</button>`).join('')}</div>
+      ${tr.map(o=>`<div class="advr advtr"><span class="advn"><i class="sw" style="background:${esc(o.c||'#666')}"></i>${esc(o.n)}</span>${TK.map(([k])=>`<span class="${k0===k?'srt':''}">${k==='gf' || k==='ga' ? o[k].toFixed(1) : Math.round(o[k]*100)+'%'}</span>`).join('')}</div>`).join('')}</div>
       <p class="mute" style="margin:0;font-size:12px">${w.trNote}</p></section>`)); }
-  /* Streaks right now: scoring, not conceding, unbeaten, winless */
-  const stk = tb.map(r=>{ const rs = teamRes(L, r[0]).slice().reverse(), run = f => { let n = 0; for(const x of rs){ if(f(x)) n++; else break; } return n; };
-    return {n:r[0], c:r[1], sc:run(x=>x.f>0), cs:run(x=>x.a===0), un:run(x=>!(x.f<x.a || x.w===false)), wl:run(x=>!(x.f>x.a || x.w===true))}; });
-  const sb = k => stk.slice().sort((a,b)=>b[k]-a[k])[0];
-  if(stk.length){ const it = [['sc', w.stSc], ['un', w.stUn], ['cs', w.stCs], ['wl', w.stWl]].map(([k,l])=>{ const o = sb(k); return o && o[k] ? `<div class="recr"><span class="mute">${l}</span><span class="recv"><i class="sw" style="background:${esc(o.c||'#666')}"></i><span class="tlink">${esc(o.n)}</span></span><span class="mute" style="font-size:12px">${w.gamesN(o[k])}</span></div>` : ''; }).join('');
-    if(it) out.push(sec('adv-streaks', `<section class="card"><h2>${w.streaks}</h2>${it}</section>`)); }
-  /* Cards per game */
-  const cpg = tb.filter(r=>+r[2]>0).map(r=>{ const fp = (L.fp||{})[r[0]] || [0,0,0]; return {n:r[0], c:r[1], y:fp[0]/r[2], r:fp[1]/r[2], t:(fp[0]+fp[1])/r[2]}; }).sort((a,b)=>a.t-b.t || a.n.localeCompare(b.n));
-  if(cpg.some(o=>o.t>0)) out.push(sec('adv-cpg', `<section class="card"><h2>${w.cpgT}</h2><div class="advt"><div class="advh advavg"><span></span><span>${w.cpgAll}</span><span>${w.yc}</span><span>${w.rc}</span></div>
-    ${cpg.map(o=>`<div class="advr advavg"><span class="advn"><i class="sw" style="background:${esc(o.c||'#666')}"></i>${esc(o.n)}</span><b>${o.t.toFixed(2)}</b><span>${o.y.toFixed(2)}</span><span>${o.r.toFixed(2)}</span></div>`).join('')}</div><p class="mute" style="margin:0;font-size:12px">${w.cpgNote}</p></section>`));
   /* Goals per match day */
   const byDay = {}; games.forEach(x=>{ if(x.d && !x.po) byDay[x.d] = (byDay[x.d]||0) + (+x.a) + (+x.b); }); const days = Object.keys(byDay).sort();
   if(days.length >= 2){ const mx = Math.max(...days.map(d=>byDay[d])), tot = days.reduce((a,d)=>a+byDay[d],0);
@@ -1336,16 +1339,16 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .advavg{grid-template-columns:minmax(0,1fr) 46px 40px 40px}.advtr{grid-template-columns:minmax(0,1fr) repeat(4,48px)}.advtr button{background:none;border:0;color:var(--mute);font:800 10px var(--f-ui);padding:2px 0;cursor:pointer;line-height:1.1}.advtr button.on{color:var(--fg)}.advtr .srt{font-weight:800;color:var(--goal)}
 .prr{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}.prr .rk{min-width:16px;font-weight:800;color:var(--mute)}.prc{display:grid;grid-template-columns:auto;width:62px;font-size:11px}.prc small{font-size:9px;color:var(--mute);font-weight:700;text-transform:uppercase}.prc b{font:800 12px var(--f-num)}.prb{display:block;height:6px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden}.prb i{display:block;height:100%}.prt{font:800 20px var(--f-num);width:32px;text-align:right}
 .rgx{overflow-x:auto}.rgt{border-collapse:collapse;font:700 12px var(--f-num);width:100%}.rgt th,.rgt td{padding:4px 2px;text-align:center;border:1px solid var(--line);white-space:nowrap}.rgt th{font:800 10px var(--f-ui);color:var(--mute)}.rgt th .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:2px}.rgt .rgn{text-align:left}.rgs{background:rgba(127,127,127,.2)}.rg.w{color:#4ade80}.rg.l{color:#f87171}.rg.d{color:var(--mute)}
-.recr{display:grid;grid-template-columns:1fr;gap:1px;padding:7px 0;border-bottom:1px solid var(--line)}.recr:last-child{border:0}.recv{font-weight:800}.recv .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px}
+.rech{margin:12px 0 0;font:800 12px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.pwx{margin-top:12px;padding:12px;border-radius:12px;background:rgba(127,127,127,.12);font-size:14px;line-height:1.5}.pwx p{margin:2px 0 10px}.pwx .pws{margin:0;font-size:13px;color:var(--mute)}.recr{display:grid;grid-template-columns:1fr;gap:1px;padding:7px 0;border-bottom:1px solid var(--line)}.recr:last-child{border:0}.recv{font-weight:800}.recv .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px}
 </style>`);
 
 
 /* ===== v56 · Home tab: the live game, my team, today's games, top of the table, leaders ===== */
 Object.assign(XW.en, {home:'Home', myTeam:'My team', pickTeam:'Follow your team', pickNote:'Tap a team to follow it. Its page and its next game show here first. Only on this phone.', openTeam:'Team page ›',
-  liveNow:'Live now', watchLive:'Watch live ›', finalT:'Final', todayG:'Today', nextG:'Next match day', topTable:'Standings', fullTable:'Full table ›', goldenBoot:'Top scorer', moreStats:'All stats ›',
+  liveNow:'Live now', watchLive:'Watch live ›', seeGame:'See the game ›', finalT:'Final', todayG:'Today', nextG:'Next match day', topTable:'Standings', fullTable:'Full table ›', goldenBoot:'Top scorer', moreStats:'All stats ›',
   chances:'Chances', nextOdds:'Next game', winP:'Win', drawP:'Draw', lossP:'Loss', drawPens:'Draw → penalties', firstP:'Finish 1st', koP:'Make knockout', finalP:'Reach final', champP:'Champion', oddsNote:'Estimates from goals scored and conceded this season.'});
 Object.assign(XW.es, {home:'Inicio', myTeam:'Mi equipo', pickTeam:'Sigue a tu equipo', pickNote:'Toca un equipo para seguirlo. Su página y su próximo partido aparecen aquí primero. Solo en este teléfono.', openTeam:'Página del equipo ›',
-  liveNow:'En vivo', watchLive:'Ver en vivo ›', finalT:'Final', todayG:'Hoy', nextG:'Próxima jornada', topTable:'Tabla', fullTable:'Tabla completa ›', goldenBoot:'Goleador', moreStats:'Todas las estadísticas ›',
+  liveNow:'En vivo', watchLive:'Ver en vivo ›', seeGame:'Ver el partido ›', finalT:'Final', todayG:'Hoy', nextG:'Próxima jornada', topTable:'Tabla', fullTable:'Tabla completa ›', goldenBoot:'Goleador', moreStats:'Todas las estadísticas ›',
   chances:'Probabilidades', nextOdds:'Próximo partido', winP:'Gana', drawP:'Empate', lossP:'Pierde', drawPens:'Empate → penales', firstP:'Terminar 1.º', koP:'Clasificar', finalP:'Llegar a la final', champP:'Campeón', oddsNote:'Estimaciones según goles anotados y recibidos esta temporada.'});
 Object.assign(XW.ht = XW.ht || {}, {home:'Lakay'});
 XW.en.annK = {cancel:'Cancelled', move:'Rescheduled', remind:'Reminder', news:'League news'}; XW.es.annK = {cancel:'Cancelado', move:'Reprogramado', remind:'Recordatorio', news:'Noticias de la liga'};
@@ -1367,7 +1370,7 @@ function annHTML(L){ const an = (L && L.an) || []; if(!an.length) return ''; con
 function homeHTML(L){ const t = T(), w = W2(), g = state && state.g, out = [annHTML(L)];
   if(g && (g.st==='live' || g.st==='final' || g.st==='f')){ const [a,b] = score(g), lv = g.st==='live';
     out.push(`<button class="hlive ${lv?'on':''}" onclick="goTab('live')"><span class="hlt">${lv ? `<span class="pill live">${t.live}</span>` : w.finalT}</span>
-      <span class="hls"><span class="hlt2"><i class="sw" style="background:${esc(g.A[1])}"></i>${esc(g.A[0])}</span><b>${a}–${b}</b><span class="hlt2" style="justify-content:flex-end">${esc(g.B[0])}<i class="sw" style="background:${esc(g.B[1])}"></i></span></span><span class="hlw">${w.watchLive}</span></button>${rateA(g, lv)}`); }
+      <span class="hls"><span class="hlt2"><i class="sw" style="background:${esc(g.A[1])}"></i>${esc(g.A[0])}</span><b>${a}–${b}</b><span class="hlt2" style="justify-content:flex-end">${esc(g.B[0])}<i class="sw" style="background:${esc(g.B[1])}"></i></span></span><span class="hlw">${lv ? w.watchLive : w.seeGame}</span></button>${rateA(g, lv)}`); }
   if(!L || !L.tb) { if(!g) out.push(`<p class="mute">${t.noLeague}</p>`); return out.join(''); }
   const mine = L.tb.find(r=>isFav(r[0]));
   if(mine){ const nm = mine[0], i = L.tb.indexOf(mine), res = teamRes(L, nm), today = todayK(), oc = x => x.f>x.a || x.w===true ? 0 : x.f<x.a || x.w===false ? 2 : 1;
@@ -1409,7 +1412,9 @@ function detTableOpen(){ const L = lgNow(); if(!L) return; const w = W2(), t = T
   box.style.setProperty('--tc', '#1f2a25'); box.style.setProperty('--tf', '#ffffff');
   box.innerHTML = `<div class="tphd"><button class="tpb" onclick="tpClose()">${w.back}</button><div class="tpn"><div style="min-width:0"><b>${w.detT}</b><small>${esc(L.n||'')}</small></div></div><span></span><div style="height:10px;grid-column:1/-1"></div></div>
     <div class="tpbody" style="max-width:900px"><div class="dtx"><table class="dtt"><tr>${[w.cPos,w.cTeam,w.cP,w.cW,w.cD,w.cL,w.cGF,w.cGA,w.cGD,w.cPts,w.cPPG,w.cCS,w.cForm].map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div></div>`; }
-function liveTableHTML(L){ const g = state && state.g; if(!L || !L.tb || !g || g.st!=='live' || !g.A || !g.B) return ''; const ia = tRow(L, g.A[0]), ib = tRow(L, g.B[0]); if(ia<0 || ib<0) return '';
+function liveTableHTML(L){ const g = state && state.g; if(!L || !L.tb || !g || g.st!=='live' || !g.A || !g.B) return '';
+  if(!(L.fx||[]).some(f=>f[6]==='l' && [f[2],f[3]].map(nk).sort().join('|')===[g.A[0],g.B[0]].map(nk).sort().join('|'))) return '';   // knockout games never move the league table
+  const ia = tRow(L, g.A[0]), ib = tRow(L, g.B[0]); if(ia<0 || ib<0) return '';
   const [a,b] = score(g), w = W2(), rows = L.tb.map((r,i)=>({n:r[0], c:r[1], P:+r[2], Pts:+r[8], GD:r[6]-r[7], GF:+r[6], was:i}));
   const ap = (k, f, x) => { const o = rows[k]; o.P++; o.GF += f; o.GD += f-x; o.Pts += f>x ? 3 : f===x ? 1 : 0; o.live = 1; }; ap(ia, a, b); ap(ib, b, a);
   rows.sort((x,y)=>y.Pts-x.Pts || y.GD-x.GD || y.GF-x.GF || x.was-y.was);
