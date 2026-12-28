@@ -240,7 +240,7 @@ const stBase = c => (ST_MAP[c]||[c])[0], stOf = c => (ST_MAP[c]||[])[1] || '';
   document.head.insertAdjacentHTML('beforeend', `<style id="stripes">[style*="--cb:"]{--sti:none}${Object.entries(by).map(([c, es])=>
     `${es.map(e=>`[style*="background:${e}"]`).join(',')}{background-image:${G(c, 35, 65)}!important}${es.map(e=>`[style*="--cb:${e}"]`).join(',')}{--sti:${G(c, 42, 58)}}`).join('')}.team,.logcol h3,.crest,.goalpop>div{background-image:var(--sti,none)!important}</style>`); })();
 /* 2 people with the same number: 7b is shown as %7 */
-function nl(n){ var m = String(n==null ? '' : n).match(/^(\d+)([bcd])$/); return m ? {b:'%', c:'*', d:'+'}[m[2]] + m[1] : '#' + (n==null ? '' : n); }
+function nl(n){ var m = String(n==null ? '' : n).match(/^(\d+)([bcd])$/); return m ? {b:'%', c:'*', d:'+'}[m[2]] + m[1] : '' + (n==null ? '' : n); }
 function textOn(hex){ const c = String(hex||'#666666').replace('#',''); const r=parseInt(c.slice(0,2),16), g=parseInt(c.slice(2,4),16), b=parseInt(c.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)/255 > 0.6 ? '#111111' : '#ffffff'; }
 const unb64u = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 
@@ -542,13 +542,13 @@ function teamGames(i){
   box.onclick = e => { if(e.target===box) box.remove(); }; document.body.appendChild(box);
 }
 function fanPlList(L, team){ const t = T(), rs = (L && L.pl && L.pl[team]) || []; if(!rs.length) return '';
-  return `<h2 style="margin-top:14px">${t.players}</h2>${rs.map(r=>`<button class="trow" onclick="fanPlayer(${esc(JSON.stringify(team))}, ${esc(JSON.stringify(String(r[0])))})"><span class="rk">${esc(r[0])}</span><span class="gm"><b>${esc(r[1] || '#'+r[0])}</b>${r[3] ? ' (C)' : ''}${r[2] ? `<br><span class="mute" style="font-size:12px">${esc(r[2])}</span>` : ''}</span><span class="mute" style="font-size:13px;white-space:nowrap">${r[4] ? r[4]+' G' : ''}${r[7] ? ' · '+r[7]+' YC' : ''}${r[8] ? ' · '+r[8]+' RC' : ''}</span></button>`).join('')}`; }
+  return `<h2 style="margin-top:14px">${t.players}</h2>${rs.map(r=>`<button class="trow" onclick="fanPlayer(${esc(JSON.stringify(team))}, ${esc(JSON.stringify(String(r[0])))})"><span class="rk">${esc(r[0])}</span><span class="gm"><b>${esc(r[1] || ''+r[0])}</b>${r[3] ? ' (C)' : ''}${r[2] ? `<br><span class="mute" style="font-size:12px">${esc(r[2])}</span>` : ''}</span><span class="mute" style="font-size:13px;white-space:nowrap">${r[4] ? r[4]+' G' : ''}${r[7] ? ' · '+r[7]+' YC' : ''}${r[8] ? ' · '+r[8]+' RC' : ''}</span></button>`).join('')}`; }
 function fanPlayer(team, num){ const L = lastLg || fanLg(), t = T(); if(!L || !L.pl) return; const r = (L.pl[team] || []).find(x=>String(x[0])===String(num)); if(!r) return;
   const row = (L.tb||[]).find(x=>x[0]===team), c = row ? row[1] : '#666', tile = (v, l) => `<div class="pst"><b>${v}</b><span>${l}</span></div>`;
   document.querySelectorAll('.tgpop.plp').forEach(x=>x.remove());
   const box = document.createElement('div'); box.className = 'tgpop plp';
   box.innerHTML = `<div class="card" style="max-width:520px;margin:40px auto"><div style="display:flex;gap:14px;align-items:center"><div class="pnum" style="background:${esc(c)};color:${esc(textOnF(c))}">${esc(r[0])}</div>
-    <div style="min-width:0"><h2 style="margin:0;text-transform:none;letter-spacing:0;font-size:22px;color:inherit">${esc(r[1] || '#'+r[0])}</h2><div class="mute"><span class="sw" style="background:${esc(c)}"></span> ${esc(team)}${r[3] ? ' · '+t.capt : ''}${r[2] ? ' · '+esc(r[2]) : ''}</div></div></div>
+    <div style="min-width:0"><h2 style="margin:0;text-transform:none;letter-spacing:0;font-size:22px;color:inherit">${esc(r[1] || ''+r[0])}</h2><div class="mute"><span class="sw" style="background:${esc(c)}"></span> ${esc(team)}${r[3] ? ' · '+t.capt : ''}${r[2] ? ' · '+esc(r[2]) : ''}</div></div></div>
     <div class="psg">${tile(r[4], t.goals)}${tile(r[6] ? r[5]+'/'+r[6] : 0, t.pens)}${tile(r[7], t.ycs)}${tile(r[8], t.rcs)}${r[10] ? tile(r[10], lang==='es' ? 'Asistencias' : lang==='ht' ? 'Pas desizif' : 'Assists') : ''}${r[11] ? tile(r[11], lang==='es' ? 'Atajadas' : lang==='ht' ? 'Arè' : 'Saves') : ''}</div>
     ${(r[9]||[]).length ? `<h2>${t.games2}</h2>${r[9].slice().reverse().map(gm=>`<div class="tsr"><span class="mute" style="width:46px">${esc(gm[0].replace('-','/'))}</span><span style="flex:1;min-width:0">${t.vs} ${esc(gm[1])}</span>${gm[2] ? `<b>${gm[2]} G</b>` : ''}${gm[3] ? ' · YC' : ''}${gm[4] ? ' · RC' : ''}</div>`).join('')}` : ''}
     <p class="mute" style="margin:0;font-size:12px">${t.plNote}</p>
@@ -557,11 +557,11 @@ function fanPlayer(team, num){ const L = lastLg || fanLg(), t = T(); if(!L || !L
 
 /* ================= Coach page (#c=CODE): one coach per team, signed in with Google ================= */
 const CX = {en:{title:'Coach page', sign:'Sign in with Google', signWhy:'Sign in once. Only you can change this team.', load:'Loading…', gone:'This coach link was cancelled or does not exist. Ask the league ref for a new one.',
-    taken:'This link is already used by another coach. Ask the league ref for a new one.', expired:'This coach link has ended. Ask the league ref to add more time.', noNet:'No internet. Try again.', players:'Players', team:'Team', games:'Games', num:'#', nick:'Nickname', name:'Name', pos:'Position', cap:'Captain',
+    taken:'This link is already used by another coach. Ask the league ref for a new one.', expired:'This coach link has ended. Ask the league ref to add more time.', noNet:'No internet. Try again.', players:'Players', team:'Team', games:'Games', num:'No.', nick:'Nickname', name:'Name', pos:'Position', cap:'Captain',
     photo:'Photo', onFile:'photo on file', add:'+ Add player', save:'Save changes', saved:'Saved ✓ The league ref gets it next time their app is open.', saving:'Saving…', err:'Could not save. Try again.', coach:'Coach name', logo:'Team logo',
     gIntro:'Add assists and goalkeeper saves for your games. Goals and cards come from the ref.', assists:'Assists', saves:'Saves', noGames:'No finished games yet.', out:'Sign out', dupe:'Two players have the same number.', remove:'Remove', you:'Signed in as'},
   es:{title:'Página del entrenador', sign:'Entrar con Google', signWhy:'Entra una vez. Solo tú puedes cambiar este equipo.', load:'Cargando…', gone:'Este enlace fue cancelado o no existe. Pide uno nuevo al árbitro de la liga.',
-    taken:'Otro entrenador ya usa este enlace. Pide uno nuevo al árbitro de la liga.', expired:'Este enlace terminó. Pide al árbitro de la liga que agregue más tiempo.', noNet:'Sin internet. Intenta de nuevo.', players:'Jugadores', team:'Equipo', games:'Partidos', num:'#', nick:'Apodo', name:'Nombre', pos:'Posición', cap:'Capitán',
+    taken:'Otro entrenador ya usa este enlace. Pide uno nuevo al árbitro de la liga.', expired:'Este enlace terminó. Pide al árbitro de la liga que agregue más tiempo.', noNet:'Sin internet. Intenta de nuevo.', players:'Jugadores', team:'Equipo', games:'Partidos', num:'No.', nick:'Apodo', name:'Nombre', pos:'Posición', cap:'Capitán',
     photo:'Foto', onFile:'foto guardada', add:'+ Agregar jugador', save:'Guardar cambios', saved:'Guardado ✓ El árbitro lo recibe cuando abra su app.', saving:'Guardando…', err:'No se pudo guardar. Intenta de nuevo.', coach:'Nombre del entrenador', logo:'Escudo del equipo',
     gIntro:'Agrega asistencias y atajadas del portero. Los goles y tarjetas los pone el árbitro.', assists:'Asistencias', saves:'Atajadas', noGames:'Todavía no hay partidos terminados.', out:'Salir', dupe:'Dos jugadores tienen el mismo número.', remove:'Quitar', you:'Conectado como'}};
 const cT = () => CX[lang==='es' ? 'es' : 'en'];
@@ -697,7 +697,7 @@ function cdText(n){ const t = T(); if(!n) return ''; const same = new Date(n.at)
   const when = same ? `<b>${esc(fmt12(n.r[0]))}</b>` : `<b>${esc(new Date(n.at).toLocaleDateString(LOC(), {weekday:'short', month:'short', day:'numeric'}))} · ${esc(fmt12(n.r[0]))}</b>`;
   return `${t.nextIn} ${when} · ${esc(n.r[1])} ${t.vs} ${esc(n.r[2])} · <b>${n.mins > 0 ? t.inMin(n.mins) : t.soon}</b>`; }
 function shareDay(){ const t = T(); const D = state && (state.g ? state.g.dy : state.day && state.day.dy) || [];
-  const lines = D.filter(r=>r[3]!=null).map(r=>`${r[1]} ${r[3]}–${r[4]} ${r[2]}${r[5]==='l' ? ' ('+t.liveTag+')' : ''}` + (r[8]||[]).filter(e=>e[0]==='g').map(e=>`\n  ⚽ ${e[4]} ${e[5] ? t.OG+' ' : ''}${e[2] ? '#'+e[2] : ''}${e[3] ? ' '+e[3] : ''} (${e[1]==='A'?r[1]:r[2]})`).join(''));
+  const lines = D.filter(r=>r[3]!=null).map(r=>`${r[1]} ${r[3]}–${r[4]} ${r[2]}${r[5]==='l' ? ' ('+t.liveTag+')' : ''}` + (r[8]||[]).filter(e=>e[0]==='g').map(e=>`\n  ⚽ ${e[4]} ${e[5] ? t.OG+' ' : ''}${e[2] ? ''+e[2] : ''}${e[3] ? ' '+e[3] : ''} (${e[1]==='A'?r[1]:r[2]})`).join(''));
   const text = `${gameTitle()} · ${t.results}\n` + lines.join('\n') + `\n\n${location.href}`;
   if(navigator.share) navigator.share({text}).catch(()=>{}); else { try{ navigator.clipboard.writeText(text); }catch(e){} }
 }
@@ -1255,7 +1255,7 @@ function fanAdvExtra(sec){ const L = lgNow(); if(!L) return ''; const w = W2(), 
   if(all.length){ const [k] = K[advLd] || K.g, val = o => advLd==='c' ? (+o.r[7]||0) + 2*(+o.r[8]||0) : +o.r[k]||0;
     const top = all.filter(o=>val(o)>0).sort((a,b)=>val(b)-val(a) || String(a.r[1]).localeCompare(String(b.r[1]))).slice(0, 8);
     out.push(sec('adv-leaders', `<section class="card"><h2>${w.leaders}</h2><div class="seg">${Object.entries(K).filter(([q,[k]])=>q==='g' || q==='c' || all.some(o=>+o.r[k]>0)).map(([q,[,l]])=>`<button class="${advLd===q?'on':''}" onclick="advLdSet('${q}')">${l}</button>`).join('')}</div>
-      ${top.map((o,n)=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${esc(JSON.stringify(o.tm))}, ${esc(JSON.stringify(String(o.r[0])))})"><span class="rk">${n+1}</span><span class="sw" style="background:${esc(tcol(L, o.tm))}"></span><span style="flex:1;min-width:0"><b>${esc(o.r[1] || '#'+o.r[0])}</b><br><span class="mute" style="font-size:12px">${esc(o.tm)} · ${esc(nl(o.r[0]))}</span></span><b class="ldv">${advLd==='c' ? `${o.r[7]||0} ${w.yc}${o.r[8] ? ' · '+o.r[8]+' '+w.rc : ''}` : val(o)}</b></div>`).join('') || '<p class="mute" style="margin:0">–</p>'}</section>`)); }
+      ${top.map((o,n)=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${esc(JSON.stringify(o.tm))}, ${esc(JSON.stringify(String(o.r[0])))})"><span class="rk">${n+1}</span><span class="sw" style="background:${esc(tcol(L, o.tm))}"></span><span style="flex:1;min-width:0"><b>${esc(o.r[1] || ''+o.r[0])}</b><br><span class="mute" style="font-size:12px">${esc(o.tm)} · ${esc(nl(o.r[0]))}</span></span><b class="ldv">${advLd==='c' ? `${o.r[7]||0} ${w.yc}${o.r[8] ? ' · '+o.r[8]+' '+w.rc : ''}` : val(o)}</b></div>`).join('') || '<p class="mute" style="margin:0">–</p>'}</section>`)); }
   const rows = tb.map(r=>{ const rs = teamRes(L, r[0]), fp = (L.fp||{})[r[0]] || [0,0,0]; return {n:r[0], c:r[1], gf:+r[6]||0, ga:+r[7]||0, cs:rs.filter(x=>x.a===0).length, fts:rs.filter(x=>x.f===0).length, yc:fp[0], rc:fp[1], p:+r[2]||0}; });
   const cols = [['gf', w.sGF, -1], ['ga', w.sGA, 1], ['cs', w.sCS, -1], ['yc', w.yc, -1], ['rc', w.rc, -1]], cd = cols.find(c=>c[0]===advSort) || cols[0];
   rows.sort((a,b)=>cd[2]*(a[cd[0]]-b[cd[0]]) || a.n.localeCompare(b.n));
@@ -1381,7 +1381,7 @@ function homeHTML(L){ const t = T(), w = W2(), g = state && state.g, out = [annH
   if(md){ const list = items.filter(x=>x.d===md); out.push(`<div class="card"><h2>${md===today ? w.todayG : w.nextG} · ${esc(new Date(md+'T12:00').toLocaleDateString(LOC(), {weekday:'long', month:'short', day:'numeric'}))}</h2>${list.map(x=>fanRow(L, x)).join('')}</div>`); }
   const top = L.tb.slice(0, 4); out.push(`<div class="card"><h2>${w.topTable}</h2>${top.map((r,k)=>`<div class="tsr hrow"><span class="rk">${k+1}</span><i class="sw" style="background:${esc(r[1]||'#666')}"></i><span class="tlink" style="flex:1;text-decoration:none">${esc(r[0])}</span><span class="mute" style="font-size:12px">${r[3]}-${r[4]}-${r[5]}</span><b style="width:30px;text-align:right">${r[8]}</b></div>`).join('')}<button class="bell" onclick="goTab('table')">${w.fullTable}</button></div>`);
   const all = Object.entries(L.pl || {}).flatMap(([tm, rs])=>rs.map(r=>({tm, r}))).filter(o=>+o.r[4]>0).sort((a,b)=>b.r[4]-a.r[4]).slice(0, 3);
-  if(all.length) out.push(`<div class="card"><h2>${w.goldenBoot}</h2>${all.map((o,k)=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${esc(JSON.stringify(o.tm))}, ${esc(JSON.stringify(String(o.r[0])))})"><span class="rk">${k+1}</span><i class="sw" style="background:${esc(tcol(L, o.tm))}"></i><span style="flex:1;min-width:0"><b>${esc(o.r[1] || '#'+o.r[0])}</b> <span class="mute" style="font-size:12px">${esc(o.tm)}</span></span><b class="ldv">${o.r[4]}</b></div>`).join('')}<button class="bell" onclick="fanStd='adv';lss('rmlw.std','adv');goTab('table')">${w.moreStats}</button></div>`);
+  if(all.length) out.push(`<div class="card"><h2>${w.goldenBoot}</h2>${all.map((o,k)=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${esc(JSON.stringify(o.tm))}, ${esc(JSON.stringify(String(o.r[0])))})"><span class="rk">${k+1}</span><i class="sw" style="background:${esc(tcol(L, o.tm))}"></i><span style="flex:1;min-width:0"><b>${esc(o.r[1] || ''+o.r[0])}</b> <span class="mute" style="font-size:12px">${esc(o.tm)}</span></span><b class="ldv">${o.r[4]}</b></div>`).join('')}<button class="bell" onclick="fanStd='adv';lss('rmlw.std','adv');goTab('table')">${w.moreStats}</button></div>`);
   const cp = state && (state.g ? state.g.cp : state.day && state.day.cp); if(cp && cp.length) out.push(cantHTML(cp));
   return out.join(''); }
 
@@ -1473,7 +1473,7 @@ function mPrev(A, B, d){ const L = lgNow(); if(!L) return; const w = W2(), t = T
     ${odds}
     ${ra.length && rb.length ? `<div class="card"><h2>${w.mpCmp}</h2>${row(w.pts, ra[8], rb[8])}${row(w.rec, `${ra[3]}-${ra[4]}-${ra[5]}`, `${rb[3]}-${rb[4]}-${rb[5]}`)}${row(w.mpGpg, g(ra,6), g(rb,6))}${row(w.mpCpg, g(ra,7), g(rb,7))}</div>` : ''}
     <div class="card"><h2>${w.mpLast}</h2>${meet.length ? meet.slice(-3).reverse().map(y=>`<div class="cmpr"><span>${esc(y.A)}</span><b>${y.a}–${y.b}</b><span>${esc(y.B)}</span></div><div class="mute" style="font-size:11px;text-align:center;margin-top:-4px">${y.d ? esc(dShort(y.d)) : ''}${y.po ? ' · '+esc(rnTx(y.rn)) : ''}</div>`).join('') : `<p class="mute" style="margin:0">${w.mpNone}</p>`}</div>
-    ${top(A).length || top(B).length ? `<div class="card"><h2>${w.mpWatch}</h2>${[[A,top(A)],[B,top(B)]].map(([n,ps])=>ps.map(p=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${sj(n)}, ${sj(String(p[0]))})"><i class="sw" style="background:${esc(tcol(L,n))}"></i><span style="flex:1"><b>${esc(p[1]||'#'+p[0])}</b> <span class="mute" style="font-size:12px">${esc(n)}</span></span><b class="ldv">${p[4]} ⚽</b></div>`).join('')).join('')}</div>` : ''}</div>`, 'mpage'); }
+    ${top(A).length || top(B).length ? `<div class="card"><h2>${w.mpWatch}</h2>${[[A,top(A)],[B,top(B)]].map(([n,ps])=>ps.map(p=>`<div class="tsr ldr" onclick="lastLg=lgNow();fanPlayer(${sj(n)}, ${sj(String(p[0]))})"><i class="sw" style="background:${esc(tcol(L,n))}"></i><span style="flex:1"><b>${esc(p[1]||''+p[0])}</b> <span class="mute" style="font-size:12px">${esc(n)}</span></span><b class="ldv">${p[4]} ⚽</b></div>`).join('')).join('')}</div>` : ''}</div>`, 'mpage'); }
 const _fanRow0 = fanRow;
 fanRow = function(L, x, po){ const h = _fanRow0(L, x, po); if(x.a!=null || x.st==='f' || x.st==='l' || !x.A || !x.B) return h;
   return h.replace(/<\/div>$/, `<button class="prevb" onclick="event.stopPropagation();mPrev(${sj(x.A)}, ${sj(x.B)}, ${sj(x.d||'')})">${W2().preview}</button></div>`); };
@@ -1491,11 +1491,11 @@ function totwPick(L, d){ if(!d || !L.pl) return null; const md = d.slice(5), gam
   return {d, gk, rest, potw: potw && potw.gl ? potw : null}; }
 function totwHTML(L, small){ const w = W2(), tw = totwPick(L, lastMD(L)); if(!tw || (!tw.gk && !tw.rest.length)) return '';
   const lay = [[50,88]].concat([[22,64],[78,64],[30,40],[70,40],[35,15],[65,15]]);
-  const ppl = [tw.gk, ...tw.rest].filter(Boolean), nm = p => { const s = String(p.p[1]||'#'+p.p[0]).split(' '); return s.length>1 ? s[0][0]+'. '+s.slice(1).join(' ') : s[0]; };
+  const ppl = [tw.gk, ...tw.rest].filter(Boolean), nm = p => { const s = String(p.p[1]||''+p.p[0]).split(' '); return s.length>1 ? s[0][0]+'. '+s.slice(1).join(' ') : s[0]; };
   const order = [tw.gk, ...tw.rest.slice().sort((a,b)=>({FWD:0,DEL:0,MID:1,MED:1,DEF:2}[a.pos]??1)-({FWD:0,DEL:0,MID:1,MED:1,DEF:2}[b.pos]??1)).reverse()];
   const spots = order.map((o,k)=>o ? `<div class="pl" style="left:${lay[k][0]}%;top:${lay[k][1]}%" onclick="lastLg=lgNow();fanPlayer(${sj(o.tm)}, ${sj(String(o.p[0]))})"><b style="background:${esc(tcol(L,o.tm))};color:${textOnF(tcol(L,o.tm))}">${esc(o.p[0])}</b>${esc(nm(o))}${o.gl ? `<small>⚽${o.gl>1?'×'+o.gl:''}</small>` : ''}</div>` : '').join('');
   return `<div class="card"><h2>⭐ ${w.totw} · ${esc(dShort(tw.d))}</h2><div class="pitch">${spots}</div>
-    ${tw.potw ? `<div class="tsr" style="margin-top:8px"><span style="flex:1">⭐ <b>${w.potw}:</b> ${esc(tw.potw.p[1]||'#'+tw.potw.p[0])} · ${esc(tw.potw.tm)}</span><b>${tw.potw.gl} ⚽</b></div>` : ''}
+    ${tw.potw ? `<div class="tsr" style="margin-top:8px"><span style="flex:1">⭐ <b>${w.potw}:</b> ${esc(tw.potw.p[1]||''+tw.potw.p[0])} · ${esc(tw.potw.tm)}</span><b>${tw.potw.gl} ⚽</b></div>` : ''}
     <p class="mute" style="margin:4px 0 0;font-size:11px">${w.totwNote}</p></div>`; }
 
 /* 3 · Match day story */
@@ -1506,13 +1506,13 @@ function tableAt(L, upto){ const tb = {}; (L.tb||[]).forEach(r=>tb[r[0]] = {n:r[
 function storySlides(L){ const w = W2(), d = lastMD(L); if(!d) return []; const md = d.slice(5), games = fanItems(L).filter(x=>x.d===d && x.a!=null && x.st==='f'), out = [];
   const day = esc(new Date(d+'T12:00').toLocaleDateString(LOC(), {weekday:'long', month:'long', day:'numeric'}));
   out.push({bg:'#16a34a', h:`<small>${esc(L.n||'')}</small><div class="stbig" style="font-size:44px">${day}</div><div>${games.length} ${t_games(games.length)}</div>`});
-  games.forEach((x,k)=>{ const sc = n => ((L.pl||{})[n]||[]).map(p=>{ const gm = (p[9]||[]).find(z=>z[0]===md); return gm && +gm[2] ? `${esc(String(p[1]||'#'+p[0]).split(' ').pop())}${+gm[2]>1?' ×'+gm[2]:''}` : ''; }).filter(Boolean).join(', ');
+  games.forEach((x,k)=>{ const sc = n => ((L.pl||{})[n]||[]).map(p=>{ const gm = (p[9]||[]).find(z=>z[0]===md); return gm && +gm[2] ? `${esc(String(p[1]||''+p[0]).split(' ').pop())}${+gm[2]>1?' ×'+gm[2]:''}` : ''; }).filter(Boolean).join(', ');
     const win = +x.a > +x.b ? x.A : +x.b > +x.a ? x.B : (x.w ? (x.w.toLowerCase()==='a' ? x.A : x.B) : null);
     out.push({bg: win ? tcol(L, win) : '#475569', h:`<small>${day} · ${k+1}/${games.length}${x.po ? ' · '+esc(rnTx(x.rn)) : ''}</small><div class="stteam">${esc(x.A)}</div><div class="stbig">${x.a} – ${x.b}</div><div class="stteam">${esc(x.B)}</div>${sc(x.A) || sc(x.B) ? `<div class="stsc">⚽ ${[sc(x.A), sc(x.B)].filter(Boolean).join(' · ')}</div>` : ''}`}); });
   const prevD = new Date(new Date(d+'T12:00').getTime() - 864e5).toISOString().slice(0,10), b4 = tableAt(L, prevD), af = tableAt(L, d);
   const mv = af.map((n,i)=>({n, i, was:b4.indexOf(n)})).filter(o=>o.was>=0 && o.was!==o.i).sort((a,b)=>Math.abs(b.was-b.i)-Math.abs(a.was-a.i)).slice(0,4);
   out.push({bg:'#0f172a', h:`<small>${w.stMovers}</small>${mv.length ? mv.map(o=>`<div class="stmv"><span class="${o.was>o.i?'up':'dn'}">${o.was>o.i?'▲':'▼'}${Math.abs(o.was-o.i)}</span><b>${esc(o.n)}</b><span>${o.i+1}.</span></div>`).join('') : `<div>${w.stNoMove}</div>`}<div class="sttop">🥇 ${esc(af[0]||'')}</div>`});
-  const tw = totwPick(L, d); if(tw && tw.potw) out.push({bg:tcol(L, tw.potw.tm), h:`<small>⭐ ${w.potw}</small><div class="stbig" style="font-size:40px">${esc(tw.potw.p[1]||'#'+tw.potw.p[0])}</div><div class="stteam">${esc(tw.potw.tm)} · ${esc(nl(tw.potw.p[0]))}</div><div class="stbig">${tw.potw.gl} ⚽</div>`});
+  const tw = totwPick(L, d); if(tw && tw.potw) out.push({bg:tcol(L, tw.potw.tm), h:`<small>⭐ ${w.potw}</small><div class="stbig" style="font-size:40px">${esc(tw.potw.p[1]||''+tw.potw.p[0])}</div><div class="stteam">${esc(tw.potw.tm)} · ${esc(nl(tw.potw.p[0]))}</div><div class="stbig">${tw.potw.gl} ⚽</div>`});
   return out; }
 const t_games = n => (T().games ? T().games(n).replace(/^\d+\s*/,'') : 'games');
 function storyOpen(){ const L = lgNow(); if(!L) return; stS = storySlides(L); stI = 0; if(!stS.length) return; try{ localStorage.setItem('rmlw.story', (L.id||L.n)+'|'+lastMD(L)); }catch(e){} storyDraw(); }

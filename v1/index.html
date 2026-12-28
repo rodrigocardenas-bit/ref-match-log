@@ -750,7 +750,7 @@ const stBase = c => (ST_MAP[c]||[c])[0], stOf = c => (ST_MAP[c]||[])[1] || '';
 function textOn(hex){ const c = hex.replace('#',''); const r=parseInt(c.slice(0,2),16), g=parseInt(c.slice(2,4),16), b=parseInt(c.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)/255 > 0.6 ? '#111111' : '#ffffff'; }
 /* 2 people with the same number: the 2nd is kept as 7b and shown as %7 (3rd *7, 4th +7) */
 const isNum = n => /^\d+[bcd]?$/.test(n), NSYM = {b:'%', c:'*', d:'+'}, nShow = n => /^\d+[bcd]$/.test(n) ? NSYM[String(n).slice(-1)]+String(n).slice(0,-1) : String(n??''), nRead = v => { v = String(v||'').trim(); const m = v.match(/^([%*+])\s*(\d+)$/); return m ? m[2]+Object.keys(NSYM).find(k=>NSYM[k]===m[1]) : v.replace(/^#/, ''); };
-const numLabel = n => /^\d+$/.test(n) ? '#'+n : isNum(n) ? nShow(n) : n;
+const numLabel = n => isNum(n) ? nShow(n) : n;
 function sortNums(a,b){ const an=isNum(a), bn=isNum(b); if(an&&bn) return parseInt(a)-parseInt(b) || String(a).localeCompare(String(b)); if(an) return -1; if(bn) return 1; return a.localeCompare(b); }
 const other = s => s==='A' ? 'B' : 'A';
 /* The empty "Team 1…Team 9" a new phone starts with: hidden on the Teams page */
@@ -827,9 +827,9 @@ function scanResult(txt){
   if(m[0] !== 'RML1' || m.length < 3){ toast('That is not a player card from this app'); buzz([300]); return; }
   const tn = m[1].trim().toLowerCase(), num = m[2].trim(), pname = (m[3]||'').trim();
   const side = ['A','B'].find(sd => teamOf(g, sd).name.trim().toLowerCase() === tn);
-  if(!side){ flash = {html:`<b>✗ #${esc(num)} ${esc(pname)} plays for ${esc(m[1])}</b><br>Not a team in this game`, kind:'redcard', undo:false, until:Date.now()+6000}; buzz([300,100,300]); renderLive(); return; }
+  if(!side){ flash = {html:`<b>✗ ${esc(num)} ${esc(pname)} plays for ${esc(m[1])}</b><br>Not a team in this game`, kind:'redcard', undo:false, until:Date.now()+6000}; buzz([300,100,300]); renderLive(); return; }
   const ban = activeBansFor(teamKey(g, side), kickTime(g)).find(b=>b.num===num);
-  if(ban){ flash = {html:`<b>⛔ #${esc(num)} ${esc(pname)} is SUSPENDED</b><br>${ban.left} more game${ban.left>1?'s':''} to serve · not logged`, kind:'redcard', undo:false, until:Date.now()+8000}; buzz([400,100,400]); renderLive(); return; }
+  if(ban){ flash = {html:`<b>⛔ ${esc(num)} ${esc(pname)} is SUSPENDED</b><br>${ban.left} more game${ban.left>1?'s':''} to serve · not logged`, kind:'redcard', undo:false, until:Date.now()+8000}; buzz([400,100,400]); renderLive(); return; }
   logSub(side, num, pname);
 }
 /* ---------- Referee crew for one game ---------- */
@@ -920,7 +920,7 @@ function teamKey(g, side){ return (teamOf(g, side).name || '').trim().toLowerCas
 /* League matches with a typed score (not reffed in this app) also serve a ban. */
 function lgTypedAfter(key, fromMs, toMs){ let n = 0;
   for(const L of (S.leagues||[])) for(const f of (L.fx||[])){ if(!scOk(f.sa) || !scOk(f.sb) || !f.d) continue; if(lgKey(f.A)!==key && lgKey(f.B)!==key) continue;
-    const t = Date.parse(f.d + 'T' + (f.t || '12:00')); if(t>fromMs && t<toMs && !lgGame(f)) n++; }
+    const t = Date.parse(f.d + 'T' + (f.t || '12:00')); if(t>fromMs && t<toMs && !lgGameAny(f)) n++; }
   return n; }
 /* Who can't play in a match: red-card bans still to serve. [{num, name, left}] */
 function lgCantPlay(name, atMs){ const k = lgKey(name); return activeBansFor(k, atMs).filter(b=>b.left>0).map(b=>({num:b.num, name:playerName(b.g, b.e.side, b.num) || rosterName(k, b.num), left:b.left})); }
@@ -1101,7 +1101,7 @@ let autoCopy = null;
 function nextFixtureToday(date){
   // games on that day not started yet; today, ignore ones whose time passed more than an hour ago (not reffed)
   const back = new Date(Date.now()-60*60000), hmBack = pad(back.getHours())+':'+pad(back.getMinutes());
-  return (S.schedule||[]).filter(f=>f.date===date && !f.gameId && (!f.time || date!==todayStr() || f.time>=hmBack))
+  return (S.schedule||[]).filter(f=>f.date===date && fxOpen(f) && (!f.time || date!==todayStr() || f.time>=hmBack))
     .sort((a,b)=>(a.time||'').localeCompare(b.time||''))[0] || null;
 }
 function autoCopyFinal(g){ if(HELPC) return;
@@ -1192,7 +1192,7 @@ const LIVE_SHOW = [['table','League table'],['top','Top scorers'],['day',"Today'
 function liveShow(){ const s = S.settings.liveShow || {}; const o = {}; for(const [k] of LIVE_SHOW) o[k] = s[k]!==false ? 1 : 0; return o; }
 function liveDayDate(){
   const t = todayStr(); if((S.schedule||[]).some(f=>f.date===t) || S.games.some(g=>g.date===t && g.status!=='setup')) return t;
-  const nx = (S.schedule||[]).filter(f=>f.date>t && !f.gameId).map(f=>f.date).sort()[0];
+  const nx = (S.schedule||[]).filter(f=>f.date>t && fxOpen(f)).map(f=>f.date).sort()[0];
   return nx && (dateObj(nx) - dateObj(t)) <= 7*864e5 ? nx : t;
 }
 function liveDaySnapshot(){
@@ -1216,7 +1216,8 @@ function liveDay(d){
     const sum = x.status==='final' ? x.events.filter(e=>['goal','yellow','red'].includes(e.type)).sort((p,q)=>p.at-q.at).slice(0,14)
       .map(e=>[e.type[0], e.og ? other(e.side) : e.side, e.num||'', (e.num && isNum(e.num) ? playerName(x, e.side, e.num) : '').slice(0,18), e.min||'', e.og?1:0]) : null;
     return [x.kickoff ? hm(x.kickoff) : (x.sched||''), teamOf(x,'A').name, teamOf(x,'B').name, a, b, x.status==='live' ? 'l' : 'f', teamOf(x,'A').color, teamOf(x,'B').color, sum]; });
-  for(const f of (S.schedule||[]).filter(f=>f.date===d && !f.gameId)) rows.push([f.time||'', f.A, f.B, null, null, '', colorFor(f.A)||'#666666', colorFor(f.B)||'#666666']);
+  for(const f of (S.schedule||[]).filter(f=>f.date===d && fxOpen(f))) rows.push([f.time||'', f.A, f.B, null, null, '', colorFor(f.A)||'#666666', colorFor(f.B)||'#666666']);
+  for(const f of (S.schedule||[]).filter(f=>f.date===d && !f.gameId)){ const r = fxRes(f); if(r && !r.g) rows.push([f.time||'', f.A, f.B, r.a, r.b, 'f', colorFor(f.A)||'#666666', colorFor(f.B)||'#666666']); }
   return rows.sort((p,q)=>(p[0]||'99').localeCompare(q[0]||'99')).slice(0, 12);
 }
 /* League table + top 5 scorers for spectators, when this game is a league game (both teams on a league's list). */
@@ -1557,10 +1558,10 @@ function secHTML(k, L, today, items){
     const it = itGet(itOfSched(f)) || {}, bx = (n, c) => `<div style="background:${c};color:${textOn(c)}">${esc(n)}</div>`;
     return `<section class="card nxh"><div class="r1"><h2>Next game</h2><b id="nxIn" data-id="${esc(f.id)}">${nxIn(f)}</b></div><div class="nxt2">${bx(f.A, it.cA||'#2563eb')}<span class="mute">vs</span>${bx(f.B, it.cB||'#f5f5f5')}</div>
       <div class="center mute">${[f.time ? fmt12(f.time) : '', it.f].filter(Boolean).map(esc).join(' · ')}${GUEST || !it.L ? '' : mapA(it.L, it.f, '📍 Directions', 'mpl')}</div>${wxHTML(it.L, f.date, f.time, it.f)}${GUEST ? (it.L && !favK(it.L) ? mtBtns(it.L, {fx:it.fx, m:it.m, d:f.date, t:f.time, f:it.f}, 1) : '') : `<button class="btn big pri goB" data-act="schedStart" data-goh="1" data-id="${esc(f.id)}">▶ Start<small>hold = kick off now</small></button>`}</section>`; }
-  if(k==='games'){ let d = today, list = items; if(!list.length){ d = (S.schedule||[]).filter(f=>f.date>today && !f.gameId).map(f=>f.date).sort()[0]; list = d ? dayItems(d) : []; }
+  if(k==='games'){ let d = today, list = items; if(!list.length){ d = (S.schedule||[]).filter(f=>f.date>today && fxOpen(f)).map(f=>f.date).sort()[0]; list = d ? dayItems(d) : []; }
     if(!list.length) return '';
     return `<section class="card"><div class="ch"><h2>${d===today ? "Today's games" : 'Next · ' + esc(mdy(dateObj(d), {weekday:'long', month:'short', day:'numeric'}))}</h2>${pickBtn()}</div><div>${list.map(x=>itRow(x)).join('')}</div></section>`; }
-  if(k==='soon'){ if(!items.length) return ''; const d = (S.schedule||[]).filter(f=>f.date>today && !f.gameId).map(f=>f.date).sort()[0]; return d ? `<section class="card"><h2>Next · ${esc(mdy(dateObj(d), {weekday:'long', month:'short', day:'numeric'}))}</h2><div>${dayItems(d).slice(0,8).map(x=>itRow(x)).join('')}</div></section>` : ''; }
+  if(k==='soon'){ if(!items.length) return ''; const d = (S.schedule||[]).filter(f=>f.date>today && fxOpen(f)).map(f=>f.date).sort()[0]; return d ? `<section class="card"><h2>Next · ${esc(mdy(dateObj(d), {weekday:'long', month:'short', day:'numeric'}))}</h2><div>${dayItems(d).slice(0,8).map(x=>itRow(x)).join('')}</div></section>` : ''; }
   if(k==='tiles'){ const mu = mostUsed(); return (tilesNow().length ? `<div class="tiles t4">${tilesNow().map(tileHTML).join('')}</div>` : '') + (mu.length ? `<div class="tiles t4 mu">${mu.map(tileHTML).join('')}</div>` : ''); }
   if(k==='susp'){ const tk = new Set(items.flatMap(x=>[lgKey(x.A), lgKey(x.B)])), bans = allBans().filter(b=>b.left && tk.has(teamKey(b.g, b.e.side)));
     return bans.length ? `<section class="card"><h2>⛔ Can't play today</h2>${bans.map(b=>{ const t = teamOf(b.g, b.e.side), nm = playerName(b.g, b.e.side, b.num); return `<div><span class="sw" style="background:${t.color}"></span> <b>${esc(t.name)} ${esc(numLabel(b.num))}${nm ? ' '+esc(nm) : ''}</b> <span class="mute">· ${b.left} game${b.left>1?'s':''}</span></div>`; }).join('')}</section>` : ''; }
@@ -1576,7 +1577,7 @@ function renderHome(){
   $('#v-home').innerHTML = `${lgHead(L, 'Today · ' + mdy(new Date(), {weekday:'short', month:'short', day:'numeric'}))}<div class="warnbox" data-syncwarn hidden></div>${cloudCard()}
     ${live}${vtHome()}${mineCard()}${rtWarn(L)}${favCard(L)}${ckCard(L)}${secs.map(k=>(k==='after' || k==='check' ? momSec(k, L, today) : secHTML(k, L, today, items)) + (k==='games' ? spCard(L) : '')).join('')}
     ${GUEST ? '' : modeSw()}<button class="btn sm" data-act="custom">🎨 Customize</button>
-    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v78</span></p>`;
+    <p class="sync" data-sync></p><p class="mute center" style="margin:0;font-size:12px"><span class="tag">v79</span></p>`;
   renderSync();
 }
 
@@ -1655,7 +1656,7 @@ function renderSetup(){
     <h1>New game</h1>
     ${lateHTML()}
     ${draft.fixtureId && draft.tm.A.name && draft.tm.B.name ? `<section class="card nxtk"><div class="row2" style="align-items:center"><span><b>${draft.sched ? esc(fmt12(draft.sched)) + ' · ' : ''}${esc(draft.tm.A.name)} vs ${esc(draft.tm.B.name)}</b><br><span class="mute" style="font-size:13px">From today's schedule · check below if you want</span></span><button class="btn big pri" data-act="kickoff" data-mode="now">▶ Kick off now</button></div></section>` : ''}
-    ${(()=>{ const fx = (S.schedule||[]).filter(f=>f.date===draft.date && !f.gameId).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+    ${(()=>{ const fx = (S.schedule||[]).filter(f=>f.date===draft.date && fxOpen(f)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
       return fx.length ? `<section class="card"><h2>From your schedule</h2>${fx.map(f=>`<button class="btn ${draft.fixtureId===f.id?'pri':''}" style="text-align:left" data-act="schedFill" data-id="${f.id}">${f.time?fmt12(f.time)+' · ':''}${esc(f.A)} vs ${esc(f.B)}</button>`).join('')}</section>` : ''; })()}
     
     <div class="row2"><label class="f">Date<input type="date" id="sDate" value="${draft.date}"></label><label class="f">Scheduled start<input type="time" id="sTime" value="${draft.sched}"></label></div>
@@ -1844,7 +1845,7 @@ function quickPick(type, side, evId){
   openSheet(`<h3 class="qph" style="--cb:${t.color};--cf:${textOn(t.color)}">${head} · ${esc(t.name)}</h3>
     <p class="mute" style="margin:0">${evId ? '✓ Saved · who?' : 'Which player?'}</p>
     <div class="qpick ${ui().pad==='all' ? 'all' : ''}" data-ev="${esc(evId||'')}">${nums.map(n=>{ const pn = playerName(g, side, n) || rosterName(k, n); const so = sentOff(g, side, n); return `<button class="qnum ${so ? 'so' : ''}" style="--cb:${t.color};--cf:${textOn(t.color)}" data-act="qNum" data-type="${type}" data-side="${side}" data-n="${esc(n)}" data-ev="${esc(evId||'')}">${esc(numLabel(n))}${pn?`<small>${esc(pn)}</small>`:''}${so ? '<i class="qy">🟥</i>' : yel[n]?'<i class="qy">🟨</i>':''}${type==='goal' && cnt[n]?`<i class="qg">⚽${cnt[n]}</i>`:''}</button>`; }).join('')}</div>
-    <div class="qpad" data-type="${type}" data-side="${side}" data-ev="${esc(evId||'')}">${qNameHTML('')}<div class="qdisp"><span class="mute">New number</span> <b id="qDisp">#</b></div>${['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button class="qk ${k==='✓'?'ok':''}" data-act="qKey" data-k="${k}">${k}</button>`).join('')}</div>
+    <div class="qpad" data-type="${type}" data-side="${side}" data-ev="${esc(evId||'')}">${qNameHTML('')}<div class="qdisp"><span class="mute">New number</span> <b id="qDisp"></b></div>${['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button class="qk ${k==='✓'?'ok':''}" data-act="qKey" data-k="${k}">${k}</button>`).join('')}</div>
     ${evId ? '<div class="row2"><button class="btn" data-act="padUndo">↶ Undo</button><button class="btn pri" data-act="padDone">Skip</button></div>' : `<button class="btn" data-act="${type==='any' ? 'closeSheet' : 'qNoNum'}" data-type="${type}" data-side="${side}">${type==='any' ? 'Cancel' : 'No number'}</button>`}`);
   if(evId) quickPick.t = setTimeout(()=>{ const s = $('#sheet'), q = $('.qpick'), nmi = $('#qName'); if(s && !s.hidden && q && q.dataset.ev===evId && !qBuf.v && !(nmi && (nmi.value || document.activeElement===nmi))) closeSheet(); }, 8000);
 }
@@ -2093,7 +2094,7 @@ function renderStatus(){
   const now = Date.now();
   if(flash && now < flash.until){
     el.className = 'status s-'+flash.kind;
-    el.innerHTML = `<span class="msg">${flash.html}</span>${flash.numFor?'<button class="mini" data-act="numLater"># Player</button>':''}${flash.nameFor?'<button class="mini" data-act="nameAdd">+ Name</button>':''}${flash.undo?'<button class="mini" data-act="undo">↶ Undo</button>':''}`;
+    el.innerHTML = `<span class="msg">${flash.html}</span>${flash.numFor?'<button class="mini" data-act="numLater">+ Player</button>':''}${flash.nameFor?'<button class="mini" data-act="nameAdd">+ Name</button>':''}${flash.undo?'<button class="mini" data-act="undo">↶ Undo</button>':''}`;
     return;
   }
   if(sel){
@@ -2309,7 +2310,7 @@ function noteSheet(side, num){
   const g = view==='live' ? liveGame() : gameById(viewArg); if(!g) return;
   sheetCtx = {side, num, gid:g.id};
   openSheet(`<h3>Note${num?' · '+esc(who(g,side,num)):''}</h3>
-    <textarea id="noteTx" placeholder="${num?'e.g. warned for dissent, two #7s on this team':'e.g. game started late, coach warned, called for darkness'}"></textarea>
+    <textarea id="noteTx" placeholder="${num?'e.g. warned for dissent, two 7s on this team':'e.g. game started late, coach warned, called for darkness'}"></textarea>
     <div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="saveNote">Save note</button></div>`);
   setTimeout(()=>{ const n = $('#noteTx'); n && n.focus(); }, 50);
 }
@@ -2602,7 +2603,7 @@ function redLine(g, e){
 }
 function comingUpHTML(){
   const today = todayStr();
-  const fx = (S.schedule||[]).filter(f=>f.date>today && !f.gameId).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0, 6);
+  const fx = (S.schedule||[]).filter(f=>f.date>today && fxOpen(f)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0, 6);
   let h = '';
   if(fx.length){
     h += `<section class="card"><h2>Coming up · games you'll probably ref next</h2>` + fx.map(f=>{
@@ -2646,7 +2647,7 @@ function renderSched(){
       <div class="row2"><button class="btn" data-act="schedCopyLast">Copy last game day</button><button class="btn pri" data-act="schedAdd">Add games</button></div>
       <p class="mute" style="margin:0;font-size:12px">A line like "12/7" changes the date for the lines after it. Times without am/pm from 1 to 8 are read as afternoon.</p></details>
     ${Object.keys(byDate).length ? Object.entries(byDate).map(([d,fs])=>`<section class="card"><h2>${esc(fmtDateLong(d))}</h2>${fs.map(f=>{ const cA = colorFor(f.A)||'#2563eb', cB = colorFor(f.B)||'#f5f5f5';
-      return `<div class="grow"><span class="sw" style="background:${cA}"></span><span class="gm"><b>${f.time?fmt12(f.time):'—'}</b> ${esc(f.A)} vs ${esc(f.B)}${f.gameId?' <span class="tag final">played</span>':''}</span><span class="sw" style="background:${cB}"></span><button class="btn sm" data-act="itMenu" data-k="${esc(itOfSched(f))}" aria-label="Move or edit">⋯</button></div>`; }).join('')}</section>`).join('') : '<p class="mute">No upcoming games yet.</p>'}`;
+      return `<div class="grow"><span class="sw" style="background:${cA}"></span><span class="gm"><b>${f.time?fmt12(f.time):'—'}</b> ${esc(f.A)} vs ${esc(f.B)}${fxOpen(f)?'':' <span class="tag final">played</span>'}</span><span class="sw" style="background:${cB}"></span><button class="btn sm" data-act="itMenu" data-k="${esc(itOfSched(f))}" aria-label="Move or edit">⋯</button></div>`; }).join('')}</section>`).join('') : '<p class="mute">No upcoming games yet.</p>'}`;
 }
 
 /* ================= Penalty shootout ================= */
@@ -2744,7 +2745,7 @@ function penEditSheet(id){
   sheetCtx = {id, scored:k.scored};
   openSheet(`<h3>${esc(teamOf(g,k.side).name)} · kick ${g.pens.kicks.filter(x=>x.side===k.side).indexOf(k)+1}</h3>
     <div class="row2"><button class="btn ${k.scored?'pri':''}" data-act="penSetScored" data-v="1">Scored ✓</button><button class="btn ${k.scored?'':'pri'}" data-act="penSetScored" data-v="0">Missed ✕</button></div>
-    <div class="pkin"><input type="text" id="peNum" inputmode="numeric" value="${esc(k.num||'')}" placeholder="#"><input type="text" id="peName" value="${esc(k.name||'')}" placeholder="Name"></div>
+    <div class="pkin"><input type="text" id="peNum" inputmode="numeric" value="${esc(k.num||'')}" placeholder="No."><input type="text" id="peName" value="${esc(k.name||'')}" placeholder="Name"></div>
     <div class="row2"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="penSaveKick">Save</button></div>
     <div class="row2"><button class="btn sm" data-act="penMoveKick">Give to ${esc(teamOf(g,other(k.side)).name)}</button><button class="btn sm danger" data-act="penDelKick">Delete kick</button></div>`);
 }
@@ -3148,7 +3149,7 @@ function renderSettings(){
       <button class="btn pri" data-act="edStart">✏️ Edit the ref screen</button>
       <label class="f">Screen style<select id="uRefLay">${RL.map(([k,n,d])=>`<option value="${k}" ${refLay()===k?'selected':''}>${n} · ${d}</option>`).join('')}</select></label>
       <label class="f">Goal buttons<select id="uQuick"><option value="team" ${quickOn()?'selected':''}>Team buttons · 1 tap for a goal</option><option value="classic" ${quickOn()?'':'selected'}>Classic · number first</option></select></label>
-      <div class="f">Ask who? #</div>${askPick('g','⚽ Goals')}${askPick('c','🟨 Cards')}${padPick()}
+      <div class="f">Ask who?</div>${askPick('g','⚽ Goals')}${askPick('c','🟨 Cards')}${padPick()}
       <label class="f">Big clock<select id="uClock"><option value="down" ${ui().clockUp?'':'selected'}>Time left (counts down)</option><option value="up" ${ui().clockUp?'selected':''}>Game time (counts up: 0–40, 40–80)</option></select></label>
       <label class="f">Hold time (Next, no-show)<select id="uHold">${[[0.5,'0.5 sec (default)'],[1,'1 sec'],[2,'2 sec']].map(([v,t])=>`<option value="${v}" ${ui().hold==v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="f">Quick pause length<select id="uPauseQ">${[15,20,30,45,60,90].map(v=>`<option value="${v}" ${pauseQLen()===v?'selected':''}>${v} seconds${v===30?' (default)':''}</option>`).join('')}</select></label>
@@ -3324,7 +3325,7 @@ const ES = {
 'Scan a player card':'Escanear carné','📷 Scan card':'📷 Escanear carné','Point the camera at a player card':'Apunta la cámara al carné del jugador','Print the cards':'Imprimir carnés','Sub in':'Entra al juego',
 'English':'English','Español':'Español','Kickoff':'Saque','Halftime ·':'Medio tiempo ·','1st half':'1.er tiempo','2nd half':'2.º tiempo','vs':'vs',
 '@Menu':'Menú','@Change period':'Cambiar tiempo','@Add one minute':'Agregar un minuto','@Adjust clock':'Ajustar reloj','@Log by voice':'Anotar por voz','@Your name':'Tu nombre','@Remove':'Quitar',
-'@Example: 5 min break, game restarts at 4:15':'Ejemplo: pausa de 5 min, se reanuda a las 4:15','@e.g. warned for dissent, two #7s on this team':'ej. advertido por protestar, dos #7 en este equipo',
+'@Example: 5 min break, game restarts at 4:15':'Ejemplo: pausa de 5 min, se reanuda a las 4:15','@e.g. warned for dissent, two 7s on this team':'ej. advertido por protestar, dos 7 en este equipo',
 };
 const ES_RX = [
   [/^WATER BREAK (\d+:\d+)$/, (m,a)=>`HIDRATACIÓN ${a}`], [/^💧 Water in (\d+:\d+)$/, (m,a)=>`💧 Agua en ${a}`], [/^At (\d+) min the screen turns blue\. Tap ❚❚ to take it\.$/, (m,a)=>`A los ${a} min la pantalla se pone azul. Toca ❚❚ para tomarla.`], [/^What they changed · (\d+)$/, (m,a)=>`Lo que cambiaron · ${a}`], [/^((?:New match|Match deleted|Match changed|New team|Team removed|Players changed|Game changed|Game deleted|League settings|Small change).*)$/, (m,a)=>a.replace(/New match/g,'Partido nuevo').replace(/Match deleted/g,'Partido borrado').replace(/Match changed/g,'Partido cambiado').replace(/New team/g,'Equipo nuevo').replace(/Team removed/g,'Equipo quitado').replace(/Players changed/g,'Jugadores').replace(/Game changed/g,'Juego cambiado').replace(/Game deleted/g,'Juego borrado').replace(/League settings/g,'Ajustes de la liga').replace(/Small change/g,'Cambio pequeño')],
@@ -4233,7 +4234,7 @@ const ACT = {
     if(!L || !L.c){ toast('No league table yet'); return; } const was = view; view = 'standings'; stdLg = L.id;
     openSheet(`<h3>📊 ${esc(L.name)}</h3>${lgTableHTML(L)}<button class="btn" data-act="closeSheet">Back to the game</button>`); view = was; },
   qSched: () => { const d = todayStr(), fs = (S.schedule||[]).filter(f=>f.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
-    openSheet(`<h3>📅 Today</h3>${fs.map(f=>{ const g = f.gameId && gameById(f.gameId); return `<div class="grow"><span class="gm"><b>${f.time?esc(fmt12(f.time)):''}</b> ${esc(f.A)} vs ${esc(f.B)}</span>${g ? `<b>${score(g).join('–')}</b> <span class="tag ${g.status==='live'?'live':'final'}">${g.status==='live'?'Live':'Final'}</span>` : '<span class="tag">Next</span>'}</div>`; }).join('') || '<p class="mute">Nothing on today\'s schedule.</p>'}
+    openSheet(`<h3>📅 Today</h3>${fs.map(f=>{ const g = f.gameId && gameById(f.gameId); return `<div class="grow"><span class="gm"><b>${f.time?esc(fmt12(f.time)):''}</b> ${esc(f.A)} vs ${esc(f.B)}</span>${g ? `<b>${score(g).join('–')}</b> <span class="tag ${g.status==='live'?'live':'final'}">${g.status==='live'?'Live':'Final'}</span>` : (r=>r ? `<b>${r.a}–${r.b}</b> <span class="tag final">Final</span>` : '<span class="tag">Next</span>')(fxRes(f))}</div>`; }).join('') || '<p class="mute">Nothing on today\'s schedule.</p>'}
       <button class="btn" data-act="closeSheet">Back to the game</button>`); },
   qAct: el => { const g = liveGame(); if(!g) return; const type = el.dataset.type, side = el.dataset.side;
     if(sel && sel.side===side){ const n = sel.num; doLog(type, side, n); return; }   // number square first, then the button
@@ -4243,7 +4244,7 @@ const ACT = {
   qNum: el => quickSet(el.dataset.type, el.dataset.side, el.dataset.n, el.dataset.ev),
   qKey: el => { const pad = el.closest('.qpad'), k = el.dataset.k; clearTimeout(qBuf.t);
     if(k==='⌫'){ qBuf.v = qBuf.v.slice(0,-1); } else if(k==='✓'){ if(qBuf.v) return qCommit(pad); return; } else qBuf.v = (qBuf.v + k).slice(0,3);
-    const d = $('#qDisp'); if(d) d.textContent = '#' + qBuf.v;
+    const d = $('#qDisp'); if(d) d.textContent = qBuf.v;
     if(qBuf.v.length>=3 || (qBuf.v.length===2 && qBuf.v!=='00')) return qCommit(pad);      // 2 digits: saved right away
     if(qBuf.v) qBuf.t = setTimeout(()=>{ if($('#qDisp') && qBuf.v) qCommit(pad); }, qBuf.v==='00' ? 1200 : 900); },   // 1 digit: saved after a short pause
   qNumIn: el => { const v = ($('#qIn').value||'').trim().replace(/[^0-9A-Za-z]/g,'').slice(0,3); if(!v){ toast('Type a number'); return; } quickSet(el.dataset.type, el.dataset.side, v, el.dataset.ev); },
@@ -4276,7 +4277,7 @@ const ACT = {
   finePaid: el => { const g = gameById(el.dataset.gid); const e = g && g.events.find(x=>x.id===el.dataset.id); if(!e) return; e.paid = !e.paid; touchGame(g); renderFines(); },
   fineTeam: el => { const k = el.dataset.k, s = S.settings; s.fineOn = (s.fineOn||[]).filter(x=>x!==k); s.fineOff = (s.fineOff||[]).filter(x=>x!==k); (el.dataset.v==='1' ? s.fineOn : s.fineOff).push(k); touchMeta(); renderFines(); },
   addPlayer: el => addPlayerSheet(el.dataset.side),
-  key: el => { const k = el.dataset.k; if(k==='del') sheetCtx.val = sheetCtx.val.slice(0,-1); else if(sheetCtx.val.length<3) sheetCtx.val += k; $('#kdisp').innerHTML = sheetCtx.val ? '#'+sheetCtx.val : '&nbsp;'; },
+  key: el => { const k = el.dataset.k; if(k==='del') sheetCtx.val = sheetCtx.val.slice(0,-1); else if(sheetCtx.val.length<3) sheetCtx.val += k; $('#kdisp').innerHTML = sheetCtx.val ? sheetCtx.val : '&nbsp;'; },
   addNumOk: el => addNumOk(el.dataset.type),
   kmod: el => { const m = el.dataset.m; mods[m] = !mods[m]; if(m==='og' && mods.og) mods.pk = false; if(m==='pk' && mods.pk) mods.og = false; document.querySelectorAll('[data-act="kmod"]').forEach(b=>b.classList.toggle('on', !!mods[b.dataset.m])); },
   setKO: el => { readSetup(); draft.ko1 = el.dataset.side; renderSetup(); },
@@ -4422,7 +4423,7 @@ const ACT = {
   addTeam: () => { const n = S.teams.filter(t=>!isStarterTeam(t)).length+1; const id = 't'+uid(); S.teams.push({id, name:'New team '+n, color:COLORS[(n-1)%COLORS.length][1], players:{}}); touchMeta(); renderTeams(); teamSheet(id); },
   teamSheet: el => teamSheet(el.dataset.id),
   pickColor: el => { sheetCtx.color = el.dataset.c; document.querySelectorAll('.colors button').forEach(b=>b.classList.toggle('on', b===el)); },
-  rowAdd: () => { const d = document.createElement('div'); d.className = 'rrow'; d.innerHTML = '<input type="text" class="rn" inputmode="numeric" placeholder="#"><input type="text" class="rm" placeholder="Name"><button class="btn sm" data-act="rowDel" aria-label="Remove">✕</button>'; $('#roster').appendChild(d); d.querySelector('.rn').focus(); },
+  rowAdd: () => { const d = document.createElement('div'); d.className = 'rrow'; d.innerHTML = '<input type="text" class="rn" inputmode="numeric" placeholder="No."><input type="text" class="rm" placeholder="Name"><button class="btn sm" data-act="rowDel" aria-label="Remove">✕</button>'; $('#roster').appendChild(d); d.querySelector('.rn').focus(); },
   rowDel: el => el.closest('.rrow').remove(),
   saveTeam: saveTeam,
   delTeam: () => { const id = sheetCtx.id, t = teamById(id); closeSheet(); undoable(`${t.name} deleted`, [], ()=>{ S.teams = S.teams.filter(t=>t.id!==id); touchMeta(); }); rerender(); },
@@ -4748,7 +4749,7 @@ function renderScorers(){ const L = lgById(curLgId()); $('#v-scorers').innerHTML
 /* ---------- More ---------- */
 function renderMore(){ if(isS()) return renderSimpleMore(); if(HELPF) setTimeout(()=>{ const v = $('#v-more'); if(v && !v.querySelector('[data-act=hpSimple]')) v.insertAdjacentHTML('beforeend', '<button class="btn" data-act="hpSimple">✍️ Back to the simple page</button>'); }, 0); const on = arrGet('more');
   $('#v-more').innerHTML = `${findBtn()}<h1>More</h1>${MORE_G.map(g=>{ const ks = on.filter(k=>TILES[k][4]===g); return ks.length ? `<section class="card"><h2>${g}</h2><div class="tiles" style="grid-template-columns:repeat(${Math.min(3, Math.max(2, ks.length))},minmax(0,1fr))">${ks.map(tileHTML).join('')}</div></section>` : ''; }).join('')}
-    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v78</span></p>`; }
+    <p class="mute center" style="margin:0;font-size:12px"><span class="tag">v79</span></p>`; }
 /* ================= Customize: one list editor for every page ================= */
 const ARR = {today:['Today page', ()=>SECS, SEC_DEF], tiles:['Quick buttons', ()=>TILES, TILE_DEF], more:['More page', ()=>TILES, MORE_DEF], tinfo:['Team rows', ()=>TINFO, TINFO_DEF]};
 const arrGet = k => { if(k==='more' && ui().a_more && ui().mv70!==4){ ui().a_more = [...ui().a_more, ...MORE_NEW.filter(x=>!ui().a_more.includes(x))]; ui().mv70 = 4; } const all = ARR[k][1](), v = (ui()['a_'+k] || ARR[k][2]).filter(x=>all[x]); return k==='more' && !v.includes('custom') ? [...v, 'custom'] : v; };
@@ -5255,7 +5256,7 @@ Object.assign(ACT, {
   joinNew: async () => { const id = curLgId(), old = joinCfg().code, code = coachCode(); if(!await coachReady() || !await pubPut('join', code, joinDoc(id))) return; joins()[id] = {on:1, code}; touchMeta(); wipe('join', old); inboxStart(); joinSheet(); toast('New QR ✓ The old one stopped'); },
   joinOff: () => { const c = joinCfg().code; joinCfg().on = 0; touchMeta(); closeSheet(); inboxStart(); askBar(); rerender(); wipe('join', c); toast('Sign-up is off'); },
   joinSee: () => { const j = joinQ()[0]; if(!j) return; const L = lgById(j.lg), dup = L && L.teams.some(t=>lgKey(t.name)===lgKey(j.team)); openSheet(`<h3><span class="sw" style="background:${j.color};width:22px;height:22px"></span> ${esc(j.team)}</h3>${(S.leagues||[]).length>1 && L ? `<p class="mute" style="margin:0">${esc(L.name)}</p>` : ''}${j.co || j.tel ? `<p style="margin:0">👤 ${esc(j.co)} ${j.tel ? `<a href="tel:${esc(j.tel.replace(/[^\d+]/g,''))}" style="color:inherit">${esc(j.tel)}</a>` : ''}</p>` : ''}${dup ? '<div class="warnbox y">⚠ This team is already in. Adding updates its players.</div>' : ''}
-      <div class="impl">${j.p.map(([n, m])=>`<div class="impr"><span><b>${n ? '#'+esc(n) : ''}</b> ${esc(m)}</span></div>`).join('') || '<div class="impr"><span class="mute">No players</span></div>'}</div><div class="row2"><button class="btn danger" data-act="joinNo" data-i="${esc(j.id)}">No</button><button class="btn pri" data-act="joinAdd" data-i="${esc(j.id)}">Add team</button></div>`); },
+      <div class="impl">${j.p.map(([n, m])=>`<div class="impr"><span><b>${n ? esc(n) : ''}</b> ${esc(m)}</span></div>`).join('') || '<div class="impr"><span class="mute">No players</span></div>'}</div><div class="row2"><button class="btn danger" data-act="joinNo" data-i="${esc(j.id)}">No</button><button class="btn pri" data-act="joinAdd" data-i="${esc(j.id)}">Add team</button></div>`); },
   joinNo: el => { closeSheet(); const id = el.dataset.i, j = joinQ().find(x=>x.id===id); if(!j) return; inbox.join[j.lg] = inbox.join[j.lg].filter(x=>x.id!==id); askBar(); fb.db.collection('join').doc(joins()[j.lg].code).collection('in').doc(id).delete().catch(()=>{}); },
   joinAdd: el => { const j = joinQ().find(x=>x.id===el.dataset.i), L = j && lgById(j.lg); closeSheet(); if(!j || !L) return; undoable(`${j.team} added`, [], ()=>{ const n = edAddTeam(L, j.team, j.color), st = plEnsureTeam(n, j.color); st.players = st.players || {}; for(let [num, m] of j.p){ if(!num){ num = 1; while(st.players[num]) num++; } st.players[num] = {...(st.players[num]||{}), name:m}; } if(j.co || j.tel) st.coach = {...(st.coach||{}), name:j.co, ...(j.tel ? {tel:j.tel} : {})}; lgSync(L); }); S.settings.lastLeague = L.id; ACT.joinNo(el); if(view!=='lteams'){ ltTab = 'teams'; go('lteams'); } else rerender(); },
 });
@@ -5298,7 +5299,7 @@ async function helpStart(){ document.body.classList.add('help'); if(!ui().hpS){ 
 /* ---------- the team's sign-up page ---------- */
 async function joinStart(){ document.body.classList.add('fan','join'); document.title = 'Team sign-up'; $('#bnav').hidden = true; document.body.classList.remove('has-bnav'); const v = $('#v-home'); document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x===v)); const es = /^es/i.test(navigator.language||''); ui().lang = lsGet('rml.jl') || (es ? 'es' : 'en'); applyUI();
   const msg = (i, t) => { v.innerHTML = `<div style="padding:60px 0;text-align:center"><div style="font-size:44px">${i}</div><h1>${t}</h1></div>`; }; msg('⚽','Loading…'); let db, d; try{ db = await guestDb(); const s = await db.collection('join').doc(JOINC).get(); if(!s.exists) return msg('🔒','This link is off'); d = s.data(); }catch(e){ return msg('📵','No internet · try again'); }
-  let col = COLORS[Math.floor(Math.random()*COLORS.length)][1], sent = false; const row = (n='', m='') => `<div class="jr"><input class="jn" inputmode="numeric" maxlength="3" placeholder="#" aria-label="Number" value="${esc(n)}"><input class="jm" maxlength="40" placeholder="Name" aria-label="Player name" value="${esc(m)}"></div>`;
+  let col = COLORS[Math.floor(Math.random()*COLORS.length)][1], sent = false; const row = (n='', m='') => `<div class="jr"><input class="jn" inputmode="numeric" maxlength="3" placeholder="No." aria-label="Number" value="${esc(n)}"><input class="jm" maxlength="40" placeholder="Name" aria-label="Player name" value="${esc(m)}"></div>`;
   const form = () => { v.innerHTML = `<button class="fnd" data-act="jLang" aria-label="Language">${ui().lang==='es' ? 'EN' : 'ES'}</button><div class="lghd" style="pointer-events:none"><span class="lgw">Team sign-up</span><span class="lgn">${esc(okStr(d.n, 60))}</span></div>
     <section class="card"><label class="f">Team<input type="text" id="jT" maxlength="40" autocomplete="off"></label><div class="f">Color<div class="colors">${COLORS.map(([n,c])=>`<button class="${c===col?'on':''}" style="background:${c}" data-act="jCol" data-c="${c}" aria-label="${n}"></button>`).join('')}</div></div></section>
     <section class="card"><h2>Players</h2><div id="jP">${[1,2,3,4,5].map(()=>row()).join('')}</div><button class="btn" data-act="jAdd">+ Player</button></section>
@@ -5689,7 +5690,7 @@ const awOn = L => awards(L).filter(a=>!(L.awh||{})[a.id]);
 const BEST = [['att','🔥','attack',1,(o, r)=>r.GF/r.P, v=>v.toFixed(1)+'/game'], ['def','🧤','defense',0,(o, r)=>r.GA/r.P, v=>v.toFixed(1)+'/game'], ['win','🏆','wins',1,(o, r)=>r.W||null, v=>String(v)], ['cs','🧱','clean sheets',1,o=>o.cs||null, v=>String(v)], ['run','📈','wins in a row',1,o=>o.top>1 ? o.top : null, v=>String(v)], ['big','💥','biggest win',1,o=>o.best ? o.best.f-o.best.a : null, (v, o)=>`${o.best.f}–${o.best.a}`], ['fair','🤝','fair play',0,o=>o.ev ? (o.y+3*o.r)/o.ev : null, (v, o)=>`🟨${o.y}${o.r ? ' 🟥'+o.r : ''}`], ['first','⚡','scoring first',1,o=>o.first||null, v=>v+'×'], ['late','⏰','late goals',1,o=>o.lt||null, v=>String(v)], ['h1','🌅','goals in 1st half',1,o=>o.h[0]||null, v=>String(v)], ['h2','🌙','goals in 2nd half',1,o=>o.h[1]||null, v=>String(v)]];
 function teamBest(L){ const T = lgTable(L).filter(r=>!lgLeft(r.name) && r.P>0), N = new Map(T.map(r=>[r.k, tmNums(L, r.k)])), R = {}, used = {}, out = {}, RW = new Map(T.map(r=>[r.k, r])); for(const o of N.values()) o.lt = o.ml[0].filter(m=>m>(o.mx||8)*10-10).length;
   for(const [id,,, hi, f] of BEST){ const vs = [...N].map(([k, o])=>[k, f(o, RW.get(k))]).filter(x=>x[1]!=null && isFinite(x[1])).map(([k, v])=>[k, Math.round(v*100)/100]); for(const [k, v] of vs) (R[k] = R[k]||[]).push({id, v, rk:1+vs.filter(q=>hi ? q[1]>v : q[1]<v).length, tie:vs.filter(q=>q[1]===v).length>1}); }
-  for(const r of [...T].sort((a, b)=>(R[a.k]||[]).filter(x=>x.rk===1 && !x.tie).length-(R[b.k]||[]).filter(x=>x.rk===1 && !x.tie).length)){ const x = (R[r.k]||[]).map((q, i)=>[q.rk*10 + (q.tie ? 4 : 0) + (used[q.id]||0)*5 + i/100, q]).sort((a, b)=>a[0]-b[0])[0]; if(x){ used[x[1].id] = (used[x[1].id]||0)+1; const B = BEST.find(q=>q[0]===x[1].id); out[r.k] = {i:B[1], tx:`#${x[1].rk} ${B[2]}`, v:B[5](B[4](N.get(r.k), r), N.get(r.k)), tie:x[1].tie}; } }
+  for(const r of [...T].sort((a, b)=>(R[a.k]||[]).filter(x=>x.rk===1 && !x.tie).length-(R[b.k]||[]).filter(x=>x.rk===1 && !x.tie).length)){ const x = (R[r.k]||[]).map((q, i)=>[q.rk*10 + (q.tie ? 4 : 0) + (used[q.id]||0)*5 + i/100, q]).sort((a, b)=>a[0]-b[0])[0]; if(x){ used[x[1].id] = (used[x[1].id]||0)+1; const B = BEST.find(q=>q[0]===x[1].id); out[r.k] = {i:B[1], tx:`${ui().lang==='es' ? x[1].rk+'.º' : ordinal(x[1].rk)} ${B[2]}`, v:B[5](B[4](N.get(r.k), r), N.get(r.k)), tie:x[1].tie}; } }
   const ps = Object.values(plStats(L)).filter(x=>x.g); return T.map(r=>{ const m = ps.filter(x=>x.tk===r.k), g = Math.max(0, ...m.map(x=>x.g)), w = m.filter(x=>x.g===g); return {k:r.k, name:r.name, color:r.color, b:out[r.k], g, who:g ? w.slice(0, 3).map(x=>plName(x.tk, x.num) || numLabel(x.num)).join(', ') + (w.length>3 ? ` +${w.length-3}` : '') : ''}; }); }
 const plRank = (L, s) => { if(!s || !s.g) return ''; const all = Object.values(plStats(L)).filter(q=>q.g), rk = 1+all.filter(q=>q.g>s.g).length, tie = all.filter(q=>q.g===s.g).length>1; return es1(`${tie ? 'Tied for ' : ''}${lgOrd(rk)} in goals`, `${tie ? 'Empatado en ' : ''}${rk}.º en goles`); }, plHat = s => Object.values((s||{}).games||{}).filter(q=>q.g>=3).length;
 const awHTML = L => { const tb = teamBest(L), xs = awOn(L); if(!tb.length) return '<section class="card"><p class="mute" style="margin:0">Starts after the first game.</p></section>';
@@ -5698,7 +5699,7 @@ const awHTML = L => { const tb = teamBest(L), xs = awOn(L); if(!tb.length) retur
 function picAwards(L){ const tb = teamBest(L).slice(0, 14), xs = awOn(L).slice(0, 8), H = 250 + tb.length*128 + (xs.length ? 70 + xs.length*96 : 0) + 20, [c, x] = picBase(H); picHead(x, L, '⭐ ' + es1("Each team's best",'Lo mejor de cada equipo')); let y = 205;
   for(const t of tb){ pB(x, 40, y, 1000, 116, 20, 'rgba(255,255,255,.07)'); pB(x, 40, y, 16, 116, 8, t.color); pT(x, t.name, 84, y+38, {s:42, a:'left', max:420}); if(t.b) pT(x, `${t.b.i} ${tr9(t.b.tx)} · ${tr9(t.b.v)}`, 1012, y+38, {s:34, a:'right', c:'#4ade80', max:480}); if(t.who) pT(x, `⚽ ${t.who} · ${t.g}`, 84, y+86, {s:32, w:700, a:'left', c:'#c9d6cf', max:900}); y += 128; }
   if(xs.length){ y += 30; pT(x, es1('LEAGUE','LIGA'), 50, y, {s:30, a:'left', c:'#9fb3a8'}); y += 40; for(const a of xs){ pT(x, a.i, 76, y+38, {s:44}); pT(x, tr9(a.n), 130, y+20, {s:26, a:'left', w:700, c:'#9fb3a8', max:560}); pT(x, a.who, 130, y+56, {s:36, a:'left', max:620}); pT(x, tr9(a.v), 1012, y+40, {s:40, a:'right', c:'#4ade80', max:230}); y += 96; } } return c; }
-const tr9 = s => es1(s, ES[s] || String(s).replace(/ against\/game$/, ' en contra/partido').replace(/\/game$/, '/partido').replace(/^(#\d+) (.+)$/, (m, a, b)=>a+' '+(ES[b]||b)));
+const tr9 = s => es1(s, ES[s] || String(s).replace(/ against\/game$/, ' en contra/partido').replace(/\/game$/, '/partido').replace(/^(#\d+|\d+\.º) (.+)$/, (m, a, b)=>a+' '+(ES[b]||b)));
 /* ---------- the week in one picture ---------- */
 function weekOf(L){ const xs = mxItems(L).filter(x=>x.d), t = todayStr(), dn = xs.filter(x=>x.d<=t && mxRes(x) && !mxRes(x).live), last = dn.map(x=>x.d).sort().pop(), from = last && addDay(last, -6); return {last, res:dn.filter(x=>x.d>=from).slice(-10), next:xs.filter(x=>x.d>=t && !mxRes(x)).slice(0, 4)}; }
 function picWeek(L){ const W = weekOf(L), T = lgTable(L).filter(r=>!lgLeft(r.name)).slice(0, 6), nmA = x => x.fx ? x.fx.A : x.m.a.name || x.m.a.lab || 'TBD', nmB = x => x.fx ? x.fx.B : x.m.b.name || x.m.b.lab || 'TBD', G = {}; for(const x of W.res){ const r = mxRes(x); for(const e of (r.g ? r.g.events : [])) if(e.type==='goal' && !e.og && e.num){ const k = teamKey(r.g, e.side)+'|'+e.num; G[k] = G[k] || {n:0, nm:playerName(r.g, e.side, e.num) || teamOf(r.g, e.side).name+' '+numLabel(e.num)}; G[k].n++; } }
@@ -5734,7 +5735,7 @@ Object.assign(ACT, {
   stTap:el=>{ const L = curLg() || lgById(curLgId()), k = el.dataset.k, id = el.dataset.id; if(!L) return; const o = tmNums(L, k), q = recOf(L, k, o), P = {W:L.c.w ?? 3, D:L.c.d ?? 1, L:L.c.l ?? 0}, tb = ['gf','ga','pt','w'].includes(id), Q = {gf:['⚽ Goals/game', q.gf, x=>x.f, 1], ga:['🥅 Against/game', q.ga, x=>x.a, 0], pt:['🏅 Points/game', q.pts, x=>P[x.res], 1], w:['🏆 Wins', q.w, null, 1, x=>x.res==='W'], cs:['🧱 Clean sheets', o.cs, null, 1, x=>!x.a], ff:['🚫 No goals', o.ff, null, 0, x=>!x.f]}[id]; if(!Q) return; const N = tb ? q.n : o.n;
     const all = lgTable(L).filter(r=>!lgLeft(r.name) && r.P>0).map(r=>{ const m = tb ? null : tmNums(L, r.k); return [r.k, Math.round(1000*(tb ? {gf:r.GF, ga:r.GA, pt:r.Pts, w:r.W}[id]/r.P : m.n ? {cs:m.cs, ff:m.ff}[id]/m.n : 0))]; }), me = (all.find(x=>x[0]===k)||[])[1], rk = 1+all.filter(x=>Q[3] ? x[1]>me : x[1]<me).length, tie = all.filter(x=>x[1]===me).length>1, ok = Q[4] || (()=>1), ls = o.ls.slice().reverse(), xs = ls.filter(x=>(!tb || !x.ko) && ok(x)), ko = tb ? ls.filter(x=>x.ko && ok(x)) : [], miss = tb ? q.n-o.ls.filter(x=>!x.ko).length : 0;
     const row = x => `<div class="str"><span><span class="fm ${x.res}">${x.res}</span> ${x.d ? esc(mdy(dateObj(x.d), {month:'short', day:'numeric'})) : ''} vs ${esc(x.op)}</span><b>${Q[2] && id!=='pt' ? `${id==='gf' ? '⚽' : '🥅'} ${Q[2](x)}` : id==='pt' ? '+'+Q[2](x) : `${x.f}–${x.a}`}</b></div>`;
-    openSheet(`<h3>${Q[0]}</h3><div class="str"><span data-nt>${Q[2] ? `${Q[1]} ÷ ${N} =` : `${Q[1]} / ${N}`}</span><b>${Q[2] ? (Q[1]/N).toFixed(1) : Math.round(100*Q[1]/N)+'%'}</b></div>${me===undefined ? '' : `<div class="str"><span>In the league</span><b data-nt>${tie ? es1('Tied ','Empate ') : ''}#${rk} / ${all.length}</b></div>`}${xs.length ? `<div>${xs.map(row).join('')}</div>` : ''}${miss>0 ? `<p class="mute" style="margin:0;font-size:13px">${miss===1 ? '1 more game is only in the table' : miss+' more games are only in the table'}</p>` : ''}${ko.length ? `<h2>Knockout · not counted</h2><div>${ko.map(row).join('')}</div>` : ''}<button class="btn" data-act="closeSheet">Close</button>`); },
+    openSheet(`<h3>${Q[0]}</h3><div class="str"><span data-nt>${Q[2] ? `${Q[1]} ÷ ${N} =` : `${Q[1]} / ${N}`}</span><b>${Q[2] ? (Q[1]/N).toFixed(1) : Math.round(100*Q[1]/N)+'%'}</b></div>${me===undefined ? '' : `<div class="str"><span>In the league</span><b data-nt>${tie ? es1('Tied ','Empate ') : ''}${rk} / ${all.length}</b></div>`}${xs.length ? `<div>${xs.map(row).join('')}</div>` : ''}${miss>0 ? `<p class="mute" style="margin:0;font-size:13px">${miss===1 ? '1 more game is only in the table' : miss+' more games are only in the table'}</p>` : ''}${ko.length ? `<h2>Knockout · not counted</h2><div>${ko.map(row).join('')}</div>` : ''}<button class="btn" data-act="closeSheet">Close</button>`); },
   sponOpen:()=>spSheet(), spEdit:el=>spForm(el.dataset.id), spSave:el=>{ const L = lgById(curLgId()), n = $('#spN').value.trim().slice(0, 40), u = $('#spU').value.trim(); if(!n) return $('#spN').focus(); if(u && !spLink(u)) return toast('Check the phone or website'); L.sp = L.sp||[]; let x = L.sp.find(q=>q.id===el.dataset.id); if(!x){ x = {id:uid()}; L.sp.push(x); } x.n = n; x.tx = $('#spT').value.trim().slice(0, 60); x.u = u; x.end = okDate($('#spE').value) || ''; { const m = $('#spM').value.trim().slice(0, 20); L.spm = L.spm||{}; if(m) L.spm[x.id] = m; else delete L.spm[x.id]; } if(spTmp) x.im = spTmp; touchMeta(); spSheet(); rerender(); },
   spDel:el=>{ const L = lgById(curLgId()); undoable('Sponsor removed', [], ()=>{ L.sp = (L.sp||[]).filter(q=>q.id!==el.dataset.id); }); spSheet(); },
   feeOpen:()=>feeSheet(), feeT:el=>{ const L = lgById(curLgId()); if(!L) return; const F = L.fee = L.fee||{}, k = el.dataset.k; if(F[k]===2) delete F[k]; else F[k] = 2; touchMeta(); feeSheet(); }, feeCopy:()=>{ const L = lgById(curLgId()), F = L.fee||{}; copyText(`${L.name}\n` + L.teams.filter(t=>!lgLeft(t.name) && F[lgKey(t.name)]!==2).map(t=>`${t.name}: ${es1('owes','debe')}`).join('\n')); },
@@ -6476,7 +6477,7 @@ const askPick = (k, n) => `<div class="askr"><span>${n}</span><div class="pill">
 function gmScreen(){ const hid = ui().hide||[], sh = (k, i, n) => tl(i, n, 'gmShow', `data-k="${k}"`, !hid.includes(k));
   openSheet(`<h3>🎮 Screen</h3>${tls([tl('🧪','Style','rlMenu'), tl('↕️','Move','edStart'), tl('🧹','Simple','gmSimple','',ui().simple), tl('⚙️','All','setGo','data-k="screen"')])}
     <div class="gmg"><h2>Show</h2>${tls([sh('goal','⚽','Goal'), sh('subs','🔄','Subs'), sh('cards','🟨','Card count'), sh('names','👕','Names'), sh('log','📋','Log'), sh('tint','🎨','Colors'), sh('note','📝','Note'), sh('voice','🎤','Voice')])}</div>
-    <div class="gmg"><h2>Ask who? #</h2>${askPick('g','⚽ Goals')}${askPick('c','🟨 Cards')}</div>
+    <div class="gmg"><h2>Ask who?</h2>${askPick('g','⚽ Goals')}${askPick('c','🟨 Cards')}</div>
     <button class="btn" data-act="closeSheet">Done</button>`); }
 
 /* ---------- 2. Goals and cards save with 1 tap. Then the number pad (or a small button, or nothing): the number is never a must ---------- */
@@ -6589,8 +6590,8 @@ if(ACT.liveMenu===liveMenu) ACT.liveMenu = gmOpen;
 const pickLeague0 = ACT.pickLeague;
 ACT.pickLeague = el => { const L1 = lgById(el.dataset.id); if(L1){ readSetup(); for(const q of ['A','B']) if(draft.tm[q].name && !L1.teams.some(t=>tSame(t.name, draft.tm[q].name))) draft.tm[q] = {name:'', color:q==='A' ? '#2563eb' : '#f5f5f5', players:{}}; renderSetup(); } if(draft.su){ readSetup(); const L = lgById(el.dataset.id), gm = (L && L.c && L.c.game) || {}, st = S.settings; delete draft.su; delete draft.once; draft.cfg = {halfLen:st.halfLen, breakAt:st.breakAt, breakLen:st.breakLen, htLen:st.htLen, ...gm}; draft.wm = gm.breakAt===0 ? 'off' : wbMode(); draft.wb = draft.wm==='plan'; draft.league = el.dataset.id; renderSetup(); } pickLeague0(el); pgAfter(); };
 for(const [k, v] of Object.entries({'End':'Final','Players':'Jugadores','League':'Liga','Fans':'Fans','🏁 End':'🏁 Final','👥 Players':'👥 Jugadores','Clock':'Reloj','Note':'Nota','Who is here':'Quién vino',"Can't play":'No juegan','Table':'Tabla','Rules':'Reglas','Fans QR':'QR fans','Message':'Mensaje','Report':'Reporte','Delete':'Borrar','Screen':'Pantalla','Back to the game':'Volver al partido',
-  'Style':'Estilo','Move':'Mover','Simple':'Simple','All':'Todo','Show':'Mostrar','Goal':'Gol','Subs':'Cambios','Card count':'Tarjetas','Names':'Nombres','Log':'Registro','Colors':'Colores','Voice':'Voz','Button':'Botón','Pad':'Teclado','Never':'Nunca','⚽ Goals':'⚽ Goles','🟨 Cards':'🟨 Tarjetas','# Player':'# Jugador','Other':'Otro','▶ Kick off':'▶ Empezar','Tabs':'Pestañas','Parts':'Partes','▸ Titles only':'▸ Solo títulos',
-  'Columns':'Columnas','Points':'Puntos','Same points':'Empate en puntos','Share':'Compartir','Edit':'Editar','Days':'Días','Schedule':'Calendario','Rows':'Filas','After game':'Al terminar','Star':'Estrella','Reasons':'Motivos','Card rules':'Reglas de tarjetas','Buttons':'Botones','Bottom bar':'Barra','Nobody':'Nadie','⚡ Quick':'⚡ Rápido','🏫 School':'🏫 Escuela','＋ Setup':'＋ Ajuste','+ Save':'+ Guardar','✓ Saved · who?':'✓ Guardado · ¿quién?','↶ Undo':'↶ Deshacer','Tap = show or hide':'Toca = mostrar u ocultar','who?':'¿quién?','✏️ Teams':'✏️ Equipos','+ League':'+ Liga','➕ Add games':'➕ Agregar partidos','🎮 Screen':'🎮 Pantalla','Ask who? #':'¿Quién? #'})) if(!(k in ES)) ES[k] = v;
+  'Style':'Estilo','Move':'Mover','Simple':'Simple','All':'Todo','Show':'Mostrar','Goal':'Gol','Subs':'Cambios','Card count':'Tarjetas','Names':'Nombres','Log':'Registro','Colors':'Colores','Voice':'Voz','Button':'Botón','Pad':'Teclado','Never':'Nunca','⚽ Goals':'⚽ Goles','🟨 Cards':'🟨 Tarjetas','+ Player':'+ Jugador','Other':'Otro','▶ Kick off':'▶ Empezar','Tabs':'Pestañas','Parts':'Partes','▸ Titles only':'▸ Solo títulos',
+  'Columns':'Columnas','Points':'Puntos','Same points':'Empate en puntos','Share':'Compartir','Edit':'Editar','Days':'Días','Schedule':'Calendario','Rows':'Filas','After game':'Al terminar','Star':'Estrella','Reasons':'Motivos','Card rules':'Reglas de tarjetas','Buttons':'Botones','Bottom bar':'Barra','Nobody':'Nadie','⚡ Quick':'⚡ Rápido','🏫 School':'🏫 Escuela','＋ Setup':'＋ Ajuste','+ Save':'+ Guardar','✓ Saved · who?':'✓ Guardado · ¿quién?','↶ Undo':'↶ Deshacer','Tap = show or hide':'Toca = mostrar u ocultar','who?':'¿quién?','✏️ Teams':'✏️ Equipos','+ League':'+ Liga','➕ Add games':'➕ Agregar partidos','🎮 Screen':'🎮 Pantalla','Ask who?':'¿Quién?'})) if(!(k in ES)) ES[k] = v;
 document.head.insertAdjacentHTML('beforeend', `<style>
 .gmh{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;font-size:15px;line-height:1.15}.gmh b:last-child{text-align:right}.gmh strong{font:800 30px var(--f-num)}
 .gmg h2{margin:2px 0 6px;font-size:12px}#sheetBody .gmg,#sheetBody .pgf,#sheetBody .ptl{flex-shrink:0}.pgf{display:flex;flex-direction:column;gap:6px}.askr{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;margin-bottom:6px;font-weight:700}.gmg .tile,#sheetBody>.tiles .tile{background:var(--panel)!important;border-color:var(--line)!important}.tile[data-off]{opacity:.4}
@@ -6710,7 +6711,7 @@ const nDig = n => String(n).replace(/\D/g, '');
 function plSpot(players, num, name, force){ const b = nDig(num), ks = ['', 'b', 'c', 'd'].map(x=>b+x), nm = k => plNorm((players[k]||{}).name), me = plNorm(name); if(!b) return {k:num, st:'new'};
   const same = me && ks.find(k=>players[k] && nm(k)===me); if(same) return {k:same, st:'same'}; if(!players[b]) return {k:b, st:'new'}; if(!me && !force) return {k:b, st:'same'}; if(!nm(b) && me) return {k:b, st:'name'};
   const free = ks.find(k=>!players[k]); return free ? {k:free, st:'twin', w:players[b].name} : {k:'', st:'full', w:players[b].name}; }
-const twinMsg = (k, players) => { const o = players[nDig(k)]; return `⚠ ${numLabel(k)} · #${nDig(k)} is also ${(o && o.name) || 'taken'}`; };
+const twinMsg = (k, players) => { const o = players[nDig(k)]; return `⚠ ${numLabel(k)} · ${nDig(k)} is also ${(o && o.name) || 'taken'}`; };
 const twinsOf = (g, side, n) => { const st = savedTeam(teamKey(g, side)), all = new Set([...Object.keys((st && st.players)||{}), ...Object.keys(teamOf(g, side).players||{}), ...numbersFor(g, side)]); return ['', 'b', 'c', 'd'].map(x=>nDig(n)+x).filter(k=>all.has(k)); };
 /* Typed 7 and there are two: ask which one (only then) */
 function twinAsk(type, side, n, evId, ks){ const g = liveGame(), t = teamOf(g, side); openSheet(`<h3 class="qph" style="--cb:${t.color};--cf:${textOn(t.color)}">Which ${esc(nDig(n))}?</h3><div class="qpick two" data-ev="${esc(evId||'')}">${ks.map(k=>`<button class="qnum" style="--cb:${t.color};--cf:${textOn(t.color)}" data-act="qNum" data-type="${type}" data-side="${side}" data-n="${esc(k)}" data-ev="${esc(evId||'')}">${esc(numLabel(k))}<small>${esc(playerName(g, side, k) || rosterName(teamKey(g, side), k) || '')}</small></button>`).join('')}</div>`); }
@@ -6725,7 +6726,7 @@ const impShow0 = impShow;
 impShow = function(){ impShow0(); const D = impD, L = curLg(); if(!D || D.kind!=='p' || !D.items.length) return; const c = impCls(D, L), n = q => c.filter(x=>q.includes(x.st)).length, add = n(['new','twin','name','fix']), b = $('#sheetBody'), rows = [...b.querySelectorAll('.impr')];
   b.querySelector('h3 + p').textContent = [`${n(['new','name'])} new`, n(['same']) ? `${n(['same'])} already here` : '', n(['twin']) ? `⚠ ${n(['twin'])} with a number in use` : '', n(['full']) ? `⚠ ${n(['full'])} left out` : '', D.skip ? `⚠ ${D.skip} skipped` : ''].filter(Boolean).join(' · ');
   const go = b.querySelector('[data-act=impGo]'); go.textContent = add ? `Add ${add} player${add===1?'':'s'}` : 'Done'; const list = b.querySelector('.impl');
-  rows.forEach((r, i)=>{ const q = c[i]; if(!q) return; if(q.st==='same') r.classList.add('dim'); if(q.st==='twin' || q.st==='full' || q.st==='fix'){ r.classList.add('tw'); r.querySelector('b').textContent = `${q.k ? numLabel(q.k) : '⚠'} ${D.items[i].name}`; r.querySelector('small').insertAdjacentHTML('beforeend', ` · ⚠ #${esc(nDig(D.items[i].num))} is <span data-nt>${esc(q.w||'')}</span>`); r.querySelector('.ex').insertAdjacentHTML('beforebegin', `<button class="btn sm ${q.st==='fix' ? 'pri' : ''}" data-act="impFix" data-i="${i}">= Same</button>`); } });
+  rows.forEach((r, i)=>{ const q = c[i]; if(!q) return; if(q.st==='same') r.classList.add('dim'); if(q.st==='twin' || q.st==='full' || q.st==='fix'){ r.classList.add('tw'); r.querySelector('b').textContent = `${q.k ? numLabel(q.k) : '⚠'} ${D.items[i].name}`; r.querySelector('small').insertAdjacentHTML('beforeend', ` · ⚠ ${esc(nDig(D.items[i].num))} is <span data-nt>${esc(q.w||'')}</span>`); r.querySelector('.ex').insertAdjacentHTML('beforebegin', `<button class="btn sm ${q.st==='fix' ? 'pri' : ''}" data-act="impFix" data-i="${i}">= Same</button>`); } });
   rows.filter(r=>r.classList.contains('tw')).reverse().forEach(r=>list.prepend(r)); };
 ACT.impFix = el => { const x = impD.items[+el.dataset.i]; x.fix = x.fix ? 0 : 1; impShow(); };
 
@@ -6768,6 +6769,118 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #v-live .chip:not(.txt):not(.add) .cn.n3{font-size:min(21px,5.2vw)!important}.qnum.so{opacity:.55}.impr.dim{opacity:.45}.impr.tw{border-left:4px solid #f97316;padding-left:8px}.impr .btn.sm{flex:none;min-height:40px}
 .kot{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:2px solid #f97316;border-radius:16px;padding:12px;text-align:center}.kot>b{font-size:20px}
 .capb{display:flex;flex-direction:column;gap:8px;background:#4a3c06;color:#ffe88a;border-radius:14px;padding:10px 12px}.capb b{display:flex;gap:4px 12px;flex-wrap:wrap}.capb .row3{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.capb .btn:not(.pri){background:rgba(255,255,255,.14);color:inherit;border:0}
+</style>`);
+
+/* ===== v79: Fix entry never renames a player · a game with a score is finished · every goal has a team · Undo = your last action · the pad waits · fresh report copy · PK and Own goal in the Goal window ===== */
+/* ---------- Fix entry: the name boxes always show the player of that number and team. A name is saved only if you type it ---------- */
+const plAt = (g, side, n) => { const a = (teamOf(g, side).players||{})[n] || {}, b = ((savedTeam(teamKey(g, side))||{}).players||{})[n] || {}; return {name:a.name || b.name || '', nick:a.nick || b.nick || ''}; };
+const evNumNow = () => nRead(($('#eNum')||{}).value) || '', EV_TM = ['goal','yellow','red','sub'];
+const evFields0 = evFields;
+evFields = function(){ evFields0(); const g = sheetCtx && gameById(sheetCtx.gid), sd = $('#eSide'), ty = ($('#eType')||{}).value; if(!g || !sd) return;
+  const none = sd.querySelector('option[value=""]'); if(none) none.hidden = none.disabled = EV_TM.includes(ty) && !!sd.value;   // a goal, card or sub always has a team
+  const k = (sd.value||'')+'|'+evNumNow(); if(sheetCtx.nk==null){ sheetCtx.nk = k; return; } if(sheetCtx.nk===k) return; sheetCtx.nk = k;
+  const p = sd.value && isNum(evNumNow()) ? plAt(g, sd.value, evNumNow()) : {name:'', nick:''}; for(const [id, v] of [['#eName', p.name], ['#eNick', p.nick]]){ const b = $(id); if(b && !b.dataset.t) b.value = v; } };
+document.addEventListener('input', e=>{ if(e.target && (e.target.id==='eName' || e.target.id==='eNick')) e.target.dataset.t = '1'; });
+const saveEv0 = saveEv;
+saveEv = function(){ const ty = ($('#eType')||{}).value, sd = $('#eSide'); if(sd && EV_TM.includes(ty) && !sd.value){ toast('Pick the team'); sd.focus(); return; }
+  evFields(); histOwn = 1; saveEv0(); histOwn = 0; histBar('✓ Fixed'); };
+ACT.saveEv = () => saveEv();
+/* New number for a player, and that number already has someone: only today's goals and cards move, both names stay */
+const savePlayer0 = savePlayer;
+savePlayer = function(){ const g = liveGame(), {side, num} = sheetCtx || {}, nn = nRead(($('#pNum')||{}).value) || num, nm = $('#pName'); if(!g || !side || !nm) return savePlayer0();
+  const to = plAt(g, side, nn); histOwn = 1;
+  if(nn!==num && (to.name || to.nick) && nm.value.trim()===(nm.defaultValue||'').trim()){ for(const e of g.events) if(e.side===side && e.num===num) e.num = nn; if(sel && sel.side===side && sel.num===num) sel.num = nn; touchGame(g); closeSheet(); renderLive(); toast(`Moved to ${numLabel(nn)} ${to.name || to.nick}`); }
+  else savePlayer0(); histOwn = 0; };
+ACT.savePlayer = () => savePlayer();
+/* One name on two numbers in the same team: a line on the team page, so old mix-ups are easy to find */
+function sameNames(tk){ const ps = (savedTeam(tk)||{}).players || {}, m = {}; for(const n of Object.keys(ps).sort(sortNums)){ const k = plNorm(ps[n].name); if(k) (m[k] = m[k]||[]).push(n); } return Object.values(m).filter(a=>a.length>1).map(a=>`${a.map(numLabel).join(' = ')} · ${ps[a[0]].name}`); }
+const renderTeam10 = renderTeam1;
+renderTeam1 = function(){ renderTeam10(); if(GUEST || view!=='team') return; const x = sameNames(viewArg), b = $('#v-team .bar'); if(x.length && b) b.insertAdjacentHTML('afterend', `<div class="warnbox y"><b>⚠ Same name on 2 numbers</b>${x.map(q=>`<span data-nt>${esc(q)}</span>`).join('<br>')}</div>`); };
+
+/* ---------- a game with a score is finished, typed or reffed ---------- */
+function fxRes(f){ if(!f || !f.lg) return null; const L = lgById(f.lg); if(!L) return null; const pre = 'po-'+L.id+'-';
+  if(String(f.id).startsWith(pre)){ const r = ((L.c && L.c.po && L.c.po.res)||{})[f.id.slice(pre.length)]; return r && scOk(r.sa) && scOk(r.sb) ? {a:+r.sa, b:+r.sb} : null; }
+  const fx = (L.fx||[]).find(x=>x.sid===f.id); return fx ? lgResult(fx) : null; }
+const fxOpen = f => !f.gameId && !fxRes(f);
+/* Which result counts: 1. the game reffed from this match, 2. the typed score, 3. another game of the same 2 teams that day (when it says the same score, it is this match) */
+const lgGameAny = lgGame;
+lgGame = function(fx){ const g = lgGameAny(fx); if(!g || !fx || !scOk(fx.sa) || !scOk(fx.sb)) return g; const sf = fx.sid && (S.schedule||[]).find(x=>x.id===fx.sid); if((sf && sf.gameId===g.id) || (fx.sid && g.fixtureId===fx.sid)) return g;
+  if(g.status!=='final') return null; const [a, b] = score(g), sw = teamKey(g, 'A')!==lgKey(fx.A); return (sw ? b : a)===+fx.sa && (sw ? a : b)===+fx.sb ? g : null; };
+
+/* ---------- Undo = your last action (last 20): goals, cards, subs, −, fixes, deletes, notes. The clock never moves ---------- */
+const HK = KEY+'.undo'; let H = {gid:'', h:[]}, hBase = new Map(), histOwn = 0, histBusy = 0;
+try{ const q = JSON.parse(localStorage.getItem(HK)||'null'); if(q && q.gid && Array.isArray(q.h)) H = q; }catch(e){}
+const histMap = g => new Map(g.events.map((e, ix)=>[e.id, {ix, j:JSON.stringify(e), p:e.type==='pause'}])), histSave = () => { try{ localStorage.setItem(HK, JSON.stringify(H)); }catch(e){} };
+function histSync(g){ if(!g || g.preview) return; if(H.gid!==g.id){ H = {gid:g.id, h:[], old:g.events.some(e=>e.type!=='note' && e.type!=='pause') ? 1 : 0}; histSave(); } hBase = histMap(g); hBase.gid = g.id; }
+function histTouch(g){ if(!g || g.preview || g!==liveGame()) return; if(hBase.gid!==g.id || H.gid!==g.id || histBusy) return histSync(g);
+  const now = histMap(g), b = [], a = [], T = Date.now(); for(const [id, x] of hBase){ const y = now.get(id); if(!y || y.j!==x.j){ b.push({ix:x.ix, e:JSON.parse(x.j)}); if(y) a.push({ix:y.ix, e:JSON.parse(y.j)}); } } for(const [id, y] of now) if(!hBase.has(id) && !y.p) a.push({ix:y.ix, e:JSON.parse(y.j)});
+  hBase = now; hBase.gid = g.id; if(!a.length && !b.length) return;
+  const l = H.h[H.h.length-1], mine = new Set(l ? l.a.map(x=>x.e.id) : []), grp = new Set(a.filter(x=>mine.has(x.e.id)).map(x=>x.e.grp).filter(Boolean));
+  if(l && !histOwn && !l.own && b.length && T-l.t<30000 && b.every(x=>mine.has(x.e.id)) && a.every(x=>mine.has(x.e.id) || grp.has(x.e.grp))){   // the number, reason, PK or team added right after: still the same action
+    const gone = b.filter(x=>!a.some(y=>y.e.id===x.e.id)).map(x=>x.e.id); l.a = [...l.a.filter(x=>!gone.includes(x.e.id) && !a.some(y=>y.e.id===x.e.id)), ...a]; l.t = T; }
+  else { H.h.push({t:T, b, a, own:histOwn}); H.h = H.h.slice(-20); }
+  redoSt = []; histSave(); }
+const touchGame0 = touchGame; touchGame = function(g){ histTouch(g); touchGame0(g); copyStale(g); };
+const renderLive0 = renderLive; renderLive = function(){ const g = liveGame(); if(g && !g.preview) histSync(g); renderLive0(); };
+function histPut(g, out, put){ const ids = new Set([...out, ...put].map(x=>x.e.id)); g.events = g.events.filter(e=>!ids.has(e.id)); for(const x of [...put].sort((p, q)=>p.ix-q.ix)) g.events.splice(Math.min(x.ix, g.events.length), 0, JSON.parse(JSON.stringify(x.e))); }
+const histTx = (g, xs) => esc(xs.map(x=>evText(g, x.e)).join(' + '));
+function histBar(w){ const g = liveGame(), l = H.h[H.h.length-1]; if(view!=='live' || !g || H.gid!==g.id || !l || Date.now()-l.t>1500) return; flash = {html:`${w} · ${histTx(g, l.a.length ? l.a : l.b)}`, kind:'plain', undo:true, until:Date.now()+6000}; renderStatus(); }
+const undo0 = undo, redo0 = redo, busy = f => { histBusy = 1; try{ return f(); }finally{ histBusy = 0; const g = liveGame(); if(g) histSync(g); } };
+undo = function(){ const g = liveGame(); if(!g || (flash && flash.nextSnap && Date.now()<flash.until)) return busy(undo0); const l = H.gid===g.id && H.h.pop();
+  if(!l){ if(H.old) return busy(undo0); toast('Nothing to undo'); return; }
+  busy(()=>{ const tx = l.b.length ? (l.a.length ? 'Changed back: ' : 'Back: ') + histTx(g, l.b) : 'Removed: ' + histTx(g, l.a); histPut(g, l.a, l.b); redoSt.push({gid:g.id, kind:'hist', l}); flash = {html:tx, kind:'plain', undo:false, until:Date.now()+2500}; reasonFor = null; touchGame(g); }); histSave(); renderLive(); };
+redo = function(){ const g = liveGame(), r = redoSt[redoSt.length-1]; if(!g || !r || r.gid!==g.id || r.kind!=='hist') return busy(redo0); redoSt.pop();
+  busy(()=>{ histPut(g, r.l.b, r.l.a); flash = {html:(r.l.a.length ? 'Again: ' + histTx(g, r.l.a) : 'Removed: ' + histTx(g, r.l.b)), kind:'plain', undo:false, until:Date.now()+2500}; touchGame(g); }); H.h.push(r.l); histSave(); buzz([40]); renderLive(); };
+ACT.undo = () => undo(); ACT.redo = () => redo();
+const delEv0 = ACT.delEv; ACT.delEv = el => { histOwn = 1; delEv0(el); histOwn = 0; histBar('🗑 Deleted'); };
+const unSub0 = unSub; unSub = function(side){ histOwn = 1; unSub0(side); histOwn = 0; if(flash && /^Sub removed/.test(flash.html)){ flash.undo = true; flash.until = Date.now()+5000; renderStatus(); } };
+
+/* A 2nd yellow from the pad: its red is saved right away, as part of the same action */
+const cardNum9 = cardNum; cardNum = function(g, e){ const n = g.events.length; cardNum9(g, e); if(g.events.length!==n) touchGame(g); };
+
+/* ---------- the pad waits when 2 numbers fit: 9 shows 9, 90, 91, 99 ---------- */
+const padAll = (g, side) => { const k = teamKey(g, side), st = savedTeam(k), hid = (g.hidden && g.hidden[side]) || []; return [...new Set([...numbersFor(g, side), ...Object.keys((st && st.players)||{}), ...Object.keys(numFreq(k))])].filter(n=>isNum(n) && !hid.includes(n)).sort(sortNums); };
+function padFilter(pad){ const q = $('#sheetBody .qpick'), g = liveGame(); if(!q || !g) return; const v = qBuf.v; if(q._all==null) q._all = q.innerHTML; if(!v){ q.innerHTML = q._all; return; }
+  const {type, side, ev} = pad.dataset, t = teamOf(g, side), k = teamKey(g, side); q.innerHTML = padAll(g, side).filter(n=>nDig(n).startsWith(v)).slice(0, 12).map(n=>{ const pn = playerName(g, side, n) || rosterName(k, n), so = sentOff(g, side, n);
+    return `<button class="qnum ${so ? 'so' : ''}" style="--cb:${t.color};--cf:${textOn(t.color)}" data-act="qNum" data-type="${esc(type)}" data-side="${esc(side)}" data-n="${esc(n)}" data-ev="${esc(ev||'')}">${esc(numLabel(n))}${pn ? `<small>${esc(pn)}</small>` : ''}${so ? '<i class="qy">🟥</i>' : pStats(g, side, n).y ? '<i class="qy">🟨</i>' : ''}</button>`; }).join(''); q.scrollTop = 0; }
+ACT.qKey = el => { const pad = el.closest('.qpad'), k = el.dataset.k, g = liveGame(); clearTimeout(qBuf.t); if(k==='✓') return qBuf.v ? qCommit(pad) : undefined;
+  qBuf.v = k==='⌫' ? qBuf.v.slice(0, -1) : (qBuf.v + k).slice(0, 3); const v = qBuf.v, d = $('#qDisp'); if(d) d.textContent = v; const more = !!g && !!v && padAll(g, pad.dataset.side).some(n=>nDig(n).length>v.length && nDig(n).startsWith(v));
+  if(k!=='⌫' && (v.length>=3 || (v.length===2 && v!=='00' && !more))) return qCommit(pad);
+  padFilter(pad); if(v && !more) qBuf.t = setTimeout(()=>{ if($('#qDisp') && qBuf.v) qCommit(pad); }, 1500); };
+
+/* ---------- PK and Own goal in the Goal window, always in the same place ---------- */
+const gwEv = () => { const g = liveGame(), q = $('#sheetBody .qpick'), e = g && q && q.dataset.ev && g.events.find(x=>x.id===q.dataset.ev); return e ? {g, e} : {}; };
+function gwHtml(g, e){ const w = esc(who(g, e.side, e.num||'')); return e.pkmiss ? `✗ PENALTY MISSED · ${w} · ${esc(e.min)}` : e.og ? `✓ OWN GOAL by ${w} → ${esc(teamOf(g, other(e.side)).name)} · ${esc(e.min)}` : `✓ GOAL ${w}${e.pk ? ' (PK)' : ''} · ${esc(e.min)}`; }
+const quickPick0 = quickPick;
+quickPick = function(type, side, evId){ const g = liveGame(), e = evId && g && g.events.find(x=>x.id===evId), was = mods.og; if(e && type==='goal') mods.og = !!e.og; quickPick0(type, side, evId); mods.og = was; if(!e || type!=='goal') return;
+  const p = $('#sheetBody .qph + p'); if(!p) return; const b = (k, l, on) => `<button class="mod ${on ? 'on' : ''}" data-act="gw" data-k="${k}">${l}</button>`;
+  p.outerHTML = `<div class="gwr"><span class="mute">${e.pkmiss ? '✗ <span>Missed</span>' : e.og ? `✓ <span>Goal for</span> <span data-nt>${esc(teamOf(g, other(e.side)).name)}</span>` : '✓ Saved · who?'}</span>${b('pk', 'PK', e.pk || e.pkmiss)}${e.pk || e.pkmiss ? b('miss', 'Missed', e.pkmiss) : b('og', 'Own goal', e.og)}</div>`; };
+ACT.gw = el => { const {g, e} = gwEv(), k = el.dataset.k; if(!e) return; const miss = on => { e.type = on ? 'note' : 'goal'; if(on){ e.pkmiss = true; e.text = 'Missed penalty'; e.pk = false; } else { delete e.pkmiss; delete e.text; e.pk = true; } };
+  if(k==='pk'){ if(e.pkmiss){ miss(false); e.pk = false; } else e.pk = !e.pk; } if(k==='miss') miss(!e.pkmiss); if(k==='og'){ e.og = !e.og; e.pk = false; e.side = other(e.side); e.num = ''; }
+  if(flash){ flash.html = gwHtml(g, e); flash.kind = e.pkmiss ? 'note' : 'goal'; if(flash.numFor) flash.numFor.side = e.side; } buzz([40]); touchGame(g); renderLive(); quickPick('goal', e.side, e.id); };
+const quickSet1 = quickSet;
+quickSet = function(type, side, n, evId){ quickSet1(type, side, n, evId); const g = liveGame(), e = evId && g && g.events.find(x=>x.id===evId); if(!e || !flash || !(e.og || e.pk || e.pkmiss) || String(e.num||'')!==String(n)) return; const x = flash.html.indexOf('<br>'); flash.html = gwHtml(g, e) + (x<0 ? '' : flash.html.slice(x)); if(e.pkmiss) reasonFor = null; renderLive(); };
+/* The row under the teams goes away when the Goal window has them (it stays for a picked player and the other screen styles) */
+const renderMods0 = renderMods;
+renderMods = function(){ renderMods0(); const el = $('#mods'); if(!el) return; const off = !el.classList.contains('reasons') && quickOn() && refLay()==='classic' && askOf('goal')==='pad' && !sel && !mods.pk && !mods.og; if(!off){ el.hidden = false; return; }
+  el.querySelectorAll('[data-act=mod]').forEach(b=>b.remove()); const nb = [...el.children].filter(c=>getComputedStyle(c).display!=='none').length; el.hidden = !nb; if(nb) el.style.setProperty('--mc', nb<=5 ? nb : Math.ceil(nb/2)); };
+
+/* ---------- the copied report stays right: a fix copies it again, or says so ---------- */
+const copyTx = ac => { const g = gameById(ac.gid); return !g ? '' : ac.day ? dayText(g.date) : gameText(g); };
+const autoCopyFinal0 = autoCopyFinal; autoCopyFinal = function(g){ autoCopyFinal0(g); if(autoCopy && autoCopy.gid===g.id) autoCopy.text = copyTx(autoCopy); };
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && autoCopy) autoCopy.left = true; });
+function copyNow(ac, own){ const tx = copyTx(ac), done = ok => { if(autoCopy!==ac) return; if(ok){ ac.ok = true; ac.text = tx; ac.left = false; toast('New report copied ✓'); } else { ac.ok = 'old'; if(own) copyText(tx); } if(view==='report') rerender(); }; try{ navigator.clipboard.writeText(tx).then(()=>done(true), ()=>done(false)); }catch(e){ done(false); } }
+function copyStale(g){ const ac = autoCopy; if(!ac || ac.text==null || (ac.ok!==true && ac.ok!=='old') || !g || g.status!=='final') return; const a = gameById(ac.gid); if(!a || a.status!=='final' || !(g.id===ac.gid || (ac.day && g.date===a.date))) return;
+  if(copyTx(ac)===ac.text){ if(ac.ok==='old') ac.ok = true; return; } const now = ac.ok===true && !ac.left; ac.ok = 'old'; if(now) copyNow(ac); }
+ACT.copyNew = () => { if(autoCopy) copyNow(autoCopy, 1); };
+const renderReport9 = renderReport;
+renderReport = function(){ renderReport9(); const ac = autoCopy, g = gameById(viewArg), b = $('#v-report .bar'); if(ac && ac.ok==='old' && b && g && g.status==='final' && (g.id===ac.gid || (ac.day && g.date===(gameById(ac.gid)||{}).date))) b.insertAdjacentHTML('afterend', '<button class="btn big cpo" data-act="copyNew">⚠ Report changed · Copy</button>'); };
+
+for(const [k, v] of Object.entries({'⚠ Report changed · Copy':'⚠ Informe cambió · Copiar','New report copied ✓':'Informe nuevo copiado ✓','Pick the team':'Elige el equipo','Nothing to undo':'Nada que deshacer','Goal for':'Gol para','Missed':'Fallado','⚠ Same name on 2 numbers':'⚠ Mismo nombre en 2 números'})) if(!(k in ES)) ES[k] = v;
+document.head.insertAdjacentHTML('beforeend', `<style>
+.gwr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;flex-shrink:0}.gwr .mod{min-height:46px;padding:0 14px;font-size:15px;white-space:nowrap}.gwr .mod.on{background:var(--fg)!important;color:var(--bg)!important}.gwr>.mute{min-width:0;font-size:14px;line-height:1.2}
+.qpad:not(.tpad) .qname{grid-column:1/3}.qpad:not(.tpad) .qdisp{grid-column:3/4;justify-content:center}.qpad:not(.tpad) .qdisp .mute{display:none}
+.cpo{font-size:18px!important;letter-spacing:0!important;background:#f97316!important;color:#111!important;border:0}#mods[hidden]{display:none}
 </style>`);
 
 /* ================= Boot ================= */
@@ -6923,7 +7036,7 @@ function autoOpenCheck(){
   if(AWAY || liveGame() || !START_V.includes(view)) return;   // only the ref's own phone jumps to the next game
   let seen = []; try{ seen = JSON.parse(sessionStorage.getItem('refAutoOpened')||'[]'); }catch(e){}
   const now = Date.now(), today = todayStr();
-  const f = (S.schedule||[]).filter(x=>x.date===today && !x.gameId && x.time && !seen.includes(x.id)).sort((a,b)=>a.time.localeCompare(b.time))
+  const f = (S.schedule||[]).filter(x=>x.date===today && fxOpen(x) && x.time && !seen.includes(x.id)).sort((a,b)=>a.time.localeCompare(b.time))
     .find(x=>{ const [h,m] = x.time.split(':').map(Number); const d = dateObj(today); d.setHours(h,m,0,0); return now >= d.getTime()-15*60000 && now <= d.getTime()+20*60000; });
   if(!f) return;
   seen.push(f.id); try{ sessionStorage.setItem('refAutoOpened', JSON.stringify(seen)); }catch(e){}
